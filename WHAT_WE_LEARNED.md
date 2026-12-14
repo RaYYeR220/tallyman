@@ -3,7 +3,7 @@
 Tallyman is an unattended, tool-heavy SDK application: one agent turn reads source, writes a script, runs it in
 two sandboxes, fixes it and submits it. That shape found the places where OpenMinion 0.1.26 still assumes an
 interactive operator. Everything here was hit while building, and each item has a reproduction or a recorded
-run. Items already tracked upstream are cited, not re-reported.
+run. Items already tracked upstream are cited, not re-reported. Three are new; each has a reproduction under `repro/` that needs no model.
 
 ## 1. Budget stops look like successful answers
 
@@ -45,7 +45,26 @@ generated config made every slot write to the first root's database, and two slo
 id blocked each other with `RuntimeSessionTurnBusyError`. A clean reproduction with the `echo` provider writes
 38 session rows into root A while root B gets no database ([`repro/storage_path_absolute.py`](repro/storage_path_absolute.py)). Our workaround is `config.retarget()`.
 
-## 4. Follow-up turns and small models
+## 4. No stdio MCP server works on Windows — new report, fix prepared
+
+Tallyman serves its verdicts over MCP. `openminion mcp test tallyman` failed on Windows with
+`OSError: [WinError 10038] An operation was attempted on something that is not a socket`. The stdio transport
+registers the server's stdout pipe with `selectors.DefaultSelector()` and calls `select()`
+(`tools/mcp/transport.py`, `_fill_read_buffer`); on Windows `select()` accepts sockets only, so the first read of
+**any** stdio MCP server fails. A 15-line server reproduces it ([`repro/mcp_stdio_windows.py`](repro/mcp_stdio_windows.py)),
+and the same script passes on Linux. The fix keeps the selector on POSIX and, on Windows, moves stdout chunks onto a
+queue from a daemon thread — the pattern the transport already uses for stderr — with unchanged timeout and error
+types; three regression tests exercise that path on any OS. The MCP integration itself is shown working on Linux in
+[`docs/mcp-demo.md`](docs/mcp-demo.md): an OpenMinion agent made 15 calls to Tallyman's tools and answered which
+fixes are proven.
+
+Two related notes: MCP tools without `readOnlyHint` are treated as unknown-reversibility writes and stop the turn
+for a confirmation (reasonable; Tallyman now declares its tools read-only), and a denied confirmation ends the
+whole turn ("Confirmation denied. The action was not run.") rather than returning a tool error the model could
+react to. An application that wants to refuse one call — Tallyman's per-issue trial budget, for example — has to
+refuse inside the tool, not through the approval path. We learned that by losing a batch of attempts to it.
+
+## 5. Follow-up turns and small models
 
 - A second message in the same session must carry a valid task-context amendment. With three of six models we
   tried, the runtime answered the follow-up with the canned *"I could not safely update the task conditions.
@@ -59,7 +78,7 @@ id blocked each other with `RuntimeSessionTurnBusyError`. A clean reproduction w
   followed the procedure. A code-enforced read budget (seven reads before the first trial run) fixed
   over-reading for every model.
 
-## 5. Smaller observations
+## 6. Smaller observations
 
 - `AgentRunResult.text` starts with `"openminion: "` (tracked as #1022, #567), and `metadata["model"]` reports
   `brain-orchestrator` instead of the model that answered, so the result alone cannot say which model ran.
@@ -69,6 +88,9 @@ id blocked each other with `RuntimeSessionTurnBusyError`. A clean reproduction w
 - Cold start on a fresh environment: `import openminion` + first `Agent` took 74 s before bytecode compilation;
   `openminion setup` took 32–45 s. Tallyman provisions wheels with `--compile-bytecode` and writes configs from a
   per-release template instead of running `setup` in every probe.
+- The provider request timeout defaults to 60 s. Writing a whole probe is one long completion, and it was cut off
+  ("openai request timed out: The read operation timed out"), which cost an attempt (same class as #898 for
+  local models). Tallyman sets 300 s.
 - In 0.1.26 `openminion.tools` exposes no plugin authoring API (it is marked unreleased in
   `API_COMPATIBILITY.md`), so a scheduled daemon turn cannot call application tools. Tallyman's release watch is an
   application loop.
@@ -79,7 +101,7 @@ id blocked each other with `RuntimeSessionTurnBusyError`. A clean reproduction w
   `TurnTimeoutError` after the deadline, so we could not reproduce it and did not report it; the sweep runs each
   issue in a watched subprocess instead.
 
-## 6. What the release backlog says about the product
+## 7. What the release backlog says about the product
 
 The awaiting-release queue is the strongest signal we found. Fixes reach PyPI every few days, and the
 maintainer's published-package acceptance is careful work — wheel hash, interpreter, import path, every installed
