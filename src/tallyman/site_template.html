@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tallyman — shipped OpenMinion fixes, verified on the published wheel</title>
 <meta name="description" content="Tallyman checks shipped OpenMinion fixes against the maintainer's acceptance notes on the published PyPI wheel, with the previous release as a negative control.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect x='1.5' y='1.5' width='13' height='13' rx='2' fill='none' stroke='%2316140f' stroke-width='1.5'/%3E%3Cpath d='M4.5 8.2l2.3 2.3 4.7-5' fill='none' stroke='%231d7a4f' stroke-width='1.6'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -29,16 +30,16 @@ nav{display:flex;align-items:center;justify-content:space-between;height:64px;bo
 .brand i:after{content:"";position:absolute;left:3px;top:1px;width:4px;height:7px;border:solid var(--ink);border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
 nav .links{display:flex;gap:22px;font-size:14px;color:var(--ink-2)}
 nav .links a{text-decoration:none}
-header.hero{padding:76px 0 24px}
+header.hero{padding:48px 0 4px}
 .eyebrow{font-family:var(--mono);font-size:12.5px;color:var(--ink-3);letter-spacing:.02em}
-h1{font-size:clamp(46px,7.2vw,96px);line-height:.98;letter-spacing:-.045em;font-weight:500;margin:18px 0 0;max-width:15ch}
+h1{font-size:clamp(40px,5.4vw,76px);line-height:1;letter-spacing:-.045em;font-weight:500;margin:14px 0 0;max-width:26ch}
 h1 em{font-style:normal;color:var(--ok)}
-.sub{font-size:19px;line-height:1.5;color:var(--ink-2);max-width:62ch;margin:24px 0 0}
-.cta{display:flex;gap:12px;margin-top:32px;flex-wrap:wrap}
+.sub{font-size:17.5px;line-height:1.5;color:var(--ink-2);max-width:66ch;margin:18px 0 0}
+.cta{display:flex;gap:12px;margin-top:24px;flex-wrap:wrap}
 .btn{font-size:15px;padding:11px 18px;border-radius:var(--r-s);border:1px solid var(--ink);text-decoration:none;background:var(--ink);color:var(--paper)}
 .btn.ghost{background:transparent;color:var(--ink)}
-.proof{font-family:var(--mono);font-size:12.5px;color:var(--ink-3);margin-top:22px}
-.rail-wrap{margin:44px 0 0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);background:var(--paper)}
+.proof{font-family:var(--mono);font-size:12.5px;color:var(--ink-3);margin-top:16px}
+.rail-wrap{margin:26px 0 0;border-top:1px solid var(--hair);border-bottom:1px solid var(--hair);background:var(--paper)}
 #rail{display:block;width:100%;height:330px}
 .rail-caption{display:flex;justify-content:space-between;gap:24px;padding:12px 0 14px;font-family:var(--mono);font-size:12.5px;color:var(--ink-2);flex-wrap:wrap}
 .rail-caption b{font-weight:500;color:var(--ink)}
@@ -169,11 +170,12 @@ const flipped = r => defects(r).filter(c => c.prev === false && c.fix === true).
 
 // headline numbers rendered from data, never typed
 if (shipped.length) {
-  document.getElementById('headline').innerHTML = `${shipped.length} shipped fixes.<br><em>${acc} proven</em> on the published wheel.`;
+  const pl = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  document.getElementById('headline').innerHTML = `${pl(shipped.length,'shipped fix','shipped fixes')}.<br><em>${acc} proven</em> on the published wheel.`;
 }
 const replays = rows.filter(r => r.replay); const sameReplay = replays.filter(r => r.replay === r.verdict).length;
 document.getElementById('proof').textContent = [
-  `${rows.length} issues checked`, `${acc} accepted`, `${rej} rejected`,
+  `${rows.length} ${rows.length===1?'issue':'issues'} checked`, `${acc} accepted`, `${rej} rejected`,
   replays.length ? `${sameReplay}/${replays.length} verdicts reproduced by a cold replay` : null,
   'OpenMinion 0.1.26 SDK'].filter(Boolean).join(' · ');
 document.getElementById('stats').innerHTML = [
