@@ -59,14 +59,41 @@ def python_for(version: str) -> Path:
     if version != "dev" and installed != version:
         raise EnvError(f"asked for {version}, environment reports {installed}")
     _write_config_template(py, root)
-    (root / "env.json").write_text(json.dumps({"version": installed, "import_path": import_path, "python": pyver}), encoding="utf-8")
+    ok, listed = verify_record(py)
+    (root / "env.json").write_text(json.dumps({"version": installed, "import_path": import_path, "python": pyver,
+                                               "record_ok": ok, "record_files": listed}), encoding="utf-8")
     marker.write_text("ok", encoding="utf-8")
     return py
 
 
+def verify_record(py: Path) -> tuple[int, int]:
+    """Hash every installed file listed in the package's RECORD; return (matching, listed-with-hash)."""
+    code = (
+        "import base64,hashlib,importlib.metadata as m,pathlib\n"
+        "d=m.distribution('openminion');ok=n=0\n"
+        "for f in d.files or []:\n"
+        "    if not f.hash: continue\n"
+        "    n+=1;p=pathlib.Path(f.locate())\n"
+        "    if p.exists():\n"
+        "        h=base64.urlsafe_b64encode(hashlib.new(f.hash.mode,p.read_bytes()).digest()).rstrip(b'=').decode()\n"
+        "        ok+=h==f.hash.value\n"
+        "print(ok,n)\n"
+    )
+    out = _run([str(py), "-c", code]).stdout.split()
+    return int(out[0]), int(out[1])
+
+
 def env_info(version: str) -> dict:
     p = env_dir(version) / "env.json"
-    return json.loads(p.read_text(encoding="utf-8")) if p.exists() else {}
+    if not p.exists():
+        return {}
+    info = json.loads(p.read_text(encoding="utf-8"))
+    if "record_files" not in info or "python" not in info:  # environments provisioned by an older Tallyman
+        py = _bin(env_dir(version), "python")
+        info["record_ok"], info["record_files"] = verify_record(py)
+        info.setdefault("python", _run([str(py), "-c", "import platform;print(platform.python_version())"]).stdout.strip())
+        p.write_text(json.dumps(info), encoding="utf-8")
+    return info
 
 
 def config_template(version: str) -> Path | None:

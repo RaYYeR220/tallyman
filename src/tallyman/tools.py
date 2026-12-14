@@ -1,0 +1,140 @@
+"""OpenMinion tools bound to one issue case. The agent sees only these; the runtime's policy gates each call."""
+from __future__ import annotations
+
+import fnmatch
+import re
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Any
+
+from openminion import tool
+
+from . import envs, sandbox
+from .models import IssueCase, ProbeRun, Thread
+
+MAX_READ_LINES = 240
+
+
+def package_root(version: str) -> Path:
+    envs.python_for(version)
+    info = envs.env_info(version)
+    return Path(info["import_path"]).parent
+
+
+def _inside(root: Path, rel: str) -> Path:
+    p = (root / rel.lstrip("/\\")).resolve()
+    if p != root.resolve() and root.resolve() not in p.parents:
+        raise ValueError(f"path escapes the installed package: {rel}")
+    return p
+
+
+def trial_table(prev: ProbeRun | None, fix: ProbeRun, r_prev: str | None, r_fix: str) -> str:
+    rows = [f"| id | bug_specific | scope | {r_prev or 'R_PREV'} | {r_fix} |", "|---|---|---|---|---|"]
+    prev_by = {c.id: c for c in prev.checks} if prev else {}
+    ids = [c.id for c in fix.checks] + [i for i in prev_by if i not in {c.id for c in fix.checks}]
+    fix_by = {c.id: c for c in fix.checks}
+    for i in ids:
+        f, p = fix_by.get(i), prev_by.get(i)
+        meta = f or p
+
+        def cell(c):
+            return "—" if c is None else f"{'PASS' if c.passed else 'FAIL'}: {c.observed[:140]}"
+
+        rows.append(f"| {i} | {meta.bug_specific} | {meta.scope} | {cell(p)} | {cell(f)} |")
+    for run in filter(None, (prev, fix)):
+        if run.crashed or run.exit_code not in (0, None):
+            rows.append(f"\n{run.version} exit={run.exit_code} stderr tail:\n{run.stderr_tail[-900:]}")
+    return "\n".join(rows)
+
+
+@dataclass
+class CaseTools:
+    case: IssueCase
+    thread: Thread
+    max_trials: int = 5
+    trials: list[dict[str, Any]] = field(default_factory=list)
+    submitted: dict[str, str] | None = None
+    approvals: list[dict[str, Any]] = field(default_factory=list)
+
+    def approval_callback(self, tool_name: str, args: dict[str, Any], approval_id: str) -> bool:
+        """Code-enforced policy: the sandboxed trial runner is the only gated tool this agent may use unattended."""
+        allowed = tool_name.endswith("tally_trial_run") and len(self.trials) < self.max_trials
+        self.approvals.append({"tool": tool_name, "approval_id": approval_id, "allowed": allowed})
+        return allowed
+
+    def build(self) -> list:
+        case, thread = self.case, self.thread
+        versions = [v for v in (case.r_prev, case.r_fix) if v]
+
+        @tool(name="tally_read_issue", min_scope="READ_ONLY", idempotent=True)
+        def tally_read_issue() -> str:
+            """Return the full GitHub issue thread, the maintainer's acceptance note and the two releases to compare."""
+            return (f"R_PREV = {case.r_prev}\nR_FIX = {case.r_fix}\nMerged fix PRs: "
+                    + ", ".join(f"#{m.number} ({m.merge_sha[:9]}, first in {m.first_release})" for m in case.merged_prs)
+                    + f"\n\n## Maintainer acceptance note\n{case.acceptance_note}\n\n## Full thread\n{thread.as_text(40_000)}")
+
+        @tool(name="tally_list_source", min_scope="READ_ONLY", idempotent=True)
+        def tally_list_source(version: str, subdir: str = "") -> str:
+            """List files and folders of the installed openminion package for one release (R_PREV or R_FIX)."""
+            if version not in versions:
+                return f"version must be one of {versions}"
+            d = _inside(package_root(version), subdir)
+            if not d.is_dir():
+                return f"not a directory: {subdir}"
+            names = sorted(p.name + ("/" if p.is_dir() else "") for p in d.iterdir() if p.name != "__pycache__")
+            return "\n".join(names[:400])
+
+        @tool(name="tally_read_source", min_scope="READ_ONLY", idempotent=True)
+        def tally_read_source(version: str, path: str, start_line: int = 1) -> str:
+            """Read up to 240 lines of a file inside the installed openminion package, starting at start_line."""
+            if version not in versions:
+                return f"version must be one of {versions}"
+            p = _inside(package_root(version), path)
+            if not p.is_file():
+                return f"no such file: {path}"
+            lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
+            s = max(1, int(start_line))
+            chunk = lines[s - 1: s - 1 + MAX_READ_LINES]
+            return "\n".join(f"{s + i}: {line}" for i, line in enumerate(chunk)) + (
+                f"\n... ({len(lines)} lines total)" if s - 1 + MAX_READ_LINES < len(lines) else "")
+
+        @tool(name="tally_grep_source", min_scope="READ_ONLY", idempotent=True)
+        def tally_grep_source(version: str, pattern: str, glob: str = "*.py") -> str:
+            """Search the installed openminion package of one release with a regular expression; returns path:line hits."""
+            if version not in versions:
+                return f"version must be one of {versions}"
+            root = package_root(version)
+            rx = re.compile(pattern)
+            hits = []
+            for p in root.rglob("*"):
+                if not p.is_file() or "__pycache__" in p.parts or not fnmatch.fnmatch(p.name, glob):
+                    continue
+                for i, line in enumerate(p.read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+                    if rx.search(line):
+                        hits.append(f"{p.relative_to(root).as_posix()}:{i}: {line.strip()[:200]}")
+                        if len(hits) >= 60:
+                            return "\n".join(hits) + "\n... (truncated at 60 hits)"
+            return "\n".join(hits) or "no matches"
+
+        @tool(name="tally_trial_run", min_scope="POWER_USER", idempotent=False)
+        def tally_trial_run(script: str) -> str:
+            """Run a probe script on R_PREV and R_FIX in isolated environments and return the per-check table."""
+            if len(self.trials) >= self.max_trials:
+                return "trial budget exhausted; submit the best probe with tally_submit_probe"
+            prev, fix = sandbox.run_pair(case.r_prev, case.r_fix, script)
+            table = trial_table(prev, fix, case.r_prev, case.r_fix)
+            self.trials.append({"script": script, "table": table,
+                                "prev": prev.model_dump(mode="json", by_alias=True) if prev else None,
+                                "fix": fix.model_dump(mode="json", by_alias=True)})
+            return f"trial {len(self.trials)}/{self.max_trials}\n{table}"
+
+        @tool(name="tally_submit_probe", min_scope="WRITE_SAFE", idempotent=True)
+        def tally_submit_probe(script: str, summary: str) -> str:
+            """Submit the final probe script and a two-sentence summary of what it verifies."""
+            if "CHECK" not in script:
+                return "rejected: the script prints no CHECK lines"
+            self.submitted = {"script": script, "summary": summary}
+            return "probe recorded; Tallyman will re-run it from scratch on both releases"
+
+        return [tally_read_issue, tally_list_source, tally_read_source, tally_grep_source,
+                tally_trial_run, tally_submit_probe]

@@ -72,6 +72,8 @@ class ProbeRun(BaseModel):
     python: str = ""
     import_path: str = ""
     wheel_sha256: str | None = None
+    record_ok: int | None = None
+    record_files: int | None = None
     checks: list[Check] = Field(default_factory=list)
     exit_code: int = 0
     seconds: float = 0.0

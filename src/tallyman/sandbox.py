@@ -96,6 +96,7 @@ def run_probe(version: str, script: str, timeout: int = DEFAULT_TIMEOUT) -> Prob
             python=platform.python_version() if not info else info.get("python", ""),
             import_path=info.get("import_path", ""),
             wheel_sha256=None if version == "dev" else releases.wheel_sha256(version),
+            record_ok=info.get("record_ok"), record_files=info.get("record_files"),
             checks=checks,
             exit_code=-9 if timed_out else proc.returncode,
             seconds=round(time.time() - started, 1),

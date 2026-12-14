@@ -1,0 +1,153 @@
+"""tallyman verify | sweep | replay | show | post | board"""
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+import time
+from pathlib import Path
+
+
+def _log(msg: str) -> None:
+    print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
+def _prepare_runtime() -> None:
+    os.environ.setdefault("OPENMINION_HOME", str(Path.cwd()))
+    os.environ.setdefault("OPENMINION_DATA_ROOT", str(Path.cwd() / ".openminion"))
+    # Probe authoring is iterative: lift the per-turn token (100k) and elapsed (300 s) defaults through the
+    # runtime's own environment overrides. Each turn is still bounded; Tallyman continues in the same session.
+    os.environ.setdefault("OPENMINION_BRAIN_MAX_TOTAL_LLM_TOKENS", "400000")
+    os.environ.setdefault("OPENMINION_BRAIN_MAX_ELAPSED_MS", "900000")
+    if sys.stdout.encoding and sys.stdout.encoding.lower() != "utf-8":
+        try:
+            sys.stdout.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
+
+
+def cmd_verify(a: argparse.Namespace) -> int:
+    from .pipeline import verify
+    from .report import comment_markdown
+    from . import store
+    parent = None
+    if a.delegate:
+        from .agent import clerk
+        parent = clerk(a.model)
+    try:
+        for n in a.issues:
+            v = verify(n, model=a.model, reuse_probe=not a.fresh, linux=a.linux, parent=parent, log=_log)
+            if a.show:
+                print("\n" + comment_markdown(v, store.read_case(n)) + "\n")
+    finally:
+        if parent is not None:
+            parent.close()
+    return 0
+
+
+def cmd_sweep(a: argparse.Namespace) -> int:
+    from .sweep import run_sweep
+    run_sweep(label=a.label, limit=a.limit, model=a.model, linux=a.linux, only=a.issues, log=_log, shards=a.shards,
+              fresh=a.fresh)
+    return 0
+
+
+def cmd_replay(a: argparse.Namespace) -> int:
+    from . import store
+    from .pipeline import replay
+    issues = a.issues or [v.issue for v in store.all_verdicts() if store.read_probe(v.issue)]
+    same = 0
+    for n in issues:
+        old = store.read_verdict(n)
+        v = replay(n, log=_log, linux=a.linux)
+        same += bool(old and old.verdict == v.verdict)
+    print(f"\nreplayed {len(issues)} probes; {same} reproduced their recorded verdict")
+    return 0
+
+
+def cmd_show(a: argparse.Namespace) -> int:
+    from . import store
+    from .report import comment_markdown
+    v, case = store.read_verdict(a.issue), store.read_case(a.issue)
+    if not v or not case:
+        print(f"no recorded verdict for #{a.issue}; run `tallyman verify {a.issue}` first")
+        return 1
+    print(comment_markdown(v, case))
+    return 0
+
+
+def cmd_post(a: argparse.Namespace) -> int:
+    from .publish import post_with_approval
+    return 0 if post_with_approval(a.issue, model=a.model, log=_log) else 1
+
+
+def cmd_init(a: argparse.Namespace) -> int:
+    from .config import init
+    path = init(a.preset, a.model, a.extra_model or [])
+    print(f"openminion config written to {path} (brain: autonomous budget extension, no fact extraction)")
+    return 0
+
+
+def cmd_board(a: argparse.Namespace) -> int:
+    from .board import render
+    out = render(Path(a.out))
+    print(f"board written to {out}")
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    _prepare_runtime()
+    p = argparse.ArgumentParser(prog="tallyman", description=(
+        "Check shipped openminion fixes against the maintainer's acceptance notes on the published wheel, "
+        "with the previous release as a negative control."))
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    i = sub.add_parser("init", help="write the openminion config Tallyman runs on")
+    i.add_argument("--preset", choices=["venice", "cortensor-portal", "openrouter"], default="venice")
+    i.add_argument("--model", default="qwen3-coder-480b-a35b-instruct-turbo")
+    i.add_argument("--extra-model", action="append")
+    i.set_defaults(fn=cmd_init)
+
+    v = sub.add_parser("verify", help="verify one or more issues end to end")
+    v.add_argument("issues", type=int, nargs="+")
+    v.add_argument("--model", help="model id from the openminion config (default: the config's default)")
+    v.add_argument("--fresh", action="store_true", help="author a new probe even if one is stored")
+    v.add_argument("--linux", action="store_true", help="repeat the fixed release under Linux (WSL)")
+    v.add_argument("--show", action="store_true", help="print the closure-ready report")
+    v.add_argument("--delegate", action="store_true", help="author through a bounded subagent of a parent agent")
+    v.set_defaults(fn=cmd_verify)
+
+    s = sub.add_parser("sweep", help="verify every issue with a label (delegates one bounded subagent per issue)")
+    s.add_argument("--label", default="status:awaiting-release")
+    s.add_argument("--limit", type=int, default=0)
+    s.add_argument("--model")
+    s.add_argument("--linux", action="store_true")
+    s.add_argument("--shards", type=int, default=None, help="parallel slots (default 3)")
+    s.add_argument("--fresh", action="store_true", help="author new probes even where one is stored")
+    s.add_argument("issues", type=int, nargs="*", help="restrict to these issues")
+    s.set_defaults(fn=cmd_sweep)
+
+    r = sub.add_parser("replay", help="re-run stored probes on fresh environments (no model, no keys)")
+    r.add_argument("issues", type=int, nargs="*")
+    r.add_argument("--linux", action="store_true")
+    r.set_defaults(fn=cmd_replay)
+
+    sh = sub.add_parser("show", help="print the closure-ready report for a verified issue")
+    sh.add_argument("issue", type=int)
+    sh.set_defaults(fn=cmd_show)
+
+    po = sub.add_parser("post", help="post the report to the issue (asks for approval first)")
+    po.add_argument("issue", type=int)
+    po.add_argument("--model")
+    po.set_defaults(fn=cmd_post)
+
+    b = sub.add_parser("board", help="render the static release board from results/")
+    b.add_argument("--out", default="site")
+    b.set_defaults(fn=cmd_board)
+
+    a = p.parse_args(argv)
+    return a.fn(a)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
