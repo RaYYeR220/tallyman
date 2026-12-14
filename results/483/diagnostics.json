@@ -1,0 +1,56 @@
+{
+  "author": {
+    "attempts": [
+      {
+        "attempt": 1,
+        "session_id": "tallyman-issue-483-a1",
+        "error": "ProviderError: TIMEOUT The configured model provider timed out before it could return a decision (openai request timed out: The read operation timed out). Please retry."
+      },
+      {
+        "attempt": 2,
+        "session_id": "tallyman-issue-483-a2",
+        "error": "ProviderError: TIMEOUT The configured model provider timed out before it could return a decision (openai request timed out: The read operation timed out). Please retry."
+      },
+      {
+        "attempt": 3,
+        "session_id": "tallyman-issue-483-a3",
+        "run_id": "6fe5fac6dd0a446dac105258b231d3ff",
+        "thread_id": "tallyman-issue-483-a3:dbe499557a1c4b5f8169d214e6d436ea",
+        "run_state": "completed",
+        "stats": {
+          "input_tokens": 13374,
+          "output_tokens": 1005,
+          "cache_read_tokens": 6400,
+          "llm_calls": 2,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "duration_ms": 8577
+        },
+        "reply": "openminion: I could not safely update the task conditions. Please restate the current task and its required conditions.",
+        "stream_events": 9,
+        "stream_kinds": [
+          "PhaseStatus"
+        ],
+        "provider": "openai",
+        "model": "brain-orchestrator",
+        "llm_calls_count": "2",
+        "tool_calls_count": "0",
+        "llm_call_counts_by_purpose": "{\"act\": 0, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
+        "total_input_tokens_used": "13374",
+        "total_output_tokens_used": "1005",
+        "total_tokens_used": "14379",
+        "elapsed_ms": "8577",
+        "tool_loop_termination_reason": "model_final",
+        "finish_reason": "stop",
+        "respond_kind": "assistant"
+      }
+    ],
+    "wall_seconds": 437.2,
+    "requested_model": "minimax-m3-1-flash"
+  },
+  "error": "ProviderError: TIMEOUT The configured model provider timed out before it could return a decision (openai request timed out: The read operation timed out). Please retry.",
+  "summary": "",
+  "reply": "openminion: I could not safely update the task conditions. Please restate the current task and its required conditions.",
+  "approvals": [],
+  "trials": []
+}

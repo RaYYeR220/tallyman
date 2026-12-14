@@ -1,0 +1,167 @@
+{
+  "author": {
+    "attempts": [
+      {
+        "attempt": 1,
+        "session_id": "tallyman-issue-950-a1",
+        "run_id": "283062f2fa6546f09cb84031a0e12062",
+        "thread_id": "tallyman-issue-950-a1:484330dce9b4414a98441ada5981f51d",
+        "run_state": "completed",
+        "stats": {
+          "input_tokens": 143612,
+          "output_tokens": 11728,
+          "cache_read_tokens": 100992,
+          "llm_calls": 9,
+          "tool_calls": 13,
+          "tool_errors": 0,
+          "duration_ms": 99111
+        },
+        "reply": "openminion: Confirmation denied. The action was not run.",
+        "stream_events": 82,
+        "stream_kinds": [
+          "PhaseStatus",
+          "budget_event",
+          "tool_completed",
+          "tool_started"
+        ],
+        "provider": "openai",
+        "model": "brain-orchestrator",
+        "llm_calls_count": "9",
+        "tool_calls_count": "13",
+        "llm_call_counts_by_purpose": "{\"act\": 7, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
+        "total_input_tokens_used": "143612",
+        "total_output_tokens_used": "11728",
+        "total_tokens_used": "155340",
+        "elapsed_ms": "99111",
+        "tool_loop_termination_reason": "model_final",
+        "finish_reason": "stop",
+        "respond_kind": "assistant"
+      },
+      {
+        "attempt": 2,
+        "session_id": "tallyman-issue-950-a2",
+        "run_id": "e975c4af6d6046e783367dce03a40184",
+        "thread_id": "tallyman-issue-950-a2:bd1e0666d87244e0be39fdf409fd3ea7",
+        "run_state": "completed",
+        "stats": {
+          "input_tokens": 87799,
+          "output_tokens": 2796,
+          "cache_read_tokens": 56576,
+          "llm_calls": 6,
+          "tool_calls": 7,
+          "tool_errors": 0,
+          "duration_ms": 25066
+        },
+        "reply": "openminion: Confirmation denied. The action was not run.",
+        "stream_events": 52,
+        "stream_kinds": [
+          "PhaseStatus",
+          "budget_event",
+          "tool_completed",
+          "tool_started"
+        ],
+        "provider": "openai",
+        "model": "brain-orchestrator",
+        "llm_calls_count": "6",
+        "tool_calls_count": "7",
+        "llm_call_counts_by_purpose": "{\"act\": 4, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
+        "total_input_tokens_used": "87799",
+        "total_output_tokens_used": "2796",
+        "total_tokens_used": "90595",
+        "elapsed_ms": "25066",
+        "tool_loop_termination_reason": "model_final",
+        "finish_reason": "stop",
+        "respond_kind": "assistant"
+      },
+      {
+        "attempt": 3,
+        "session_id": "tallyman-issue-950-a3",
+        "run_id": "a10a9bc611684b549d5752193386f948",
+        "thread_id": "tallyman-issue-950-a3:6034072d110d49e1aa61f3244499ce63",
+        "run_state": "completed",
+        "stats": {
+          "input_tokens": 86051,
+          "output_tokens": 3719,
+          "cache_read_tokens": 55424,
+          "llm_calls": 6,
+          "tool_calls": 7,
+          "tool_errors": 0,
+          "duration_ms": 32099
+        },
+        "reply": "openminion: Confirmation denied. The action was not run.",
+        "stream_events": 52,
+        "stream_kinds": [
+          "PhaseStatus",
+          "budget_event",
+          "tool_completed",
+          "tool_started"
+        ],
+        "provider": "openai",
+        "model": "brain-orchestrator",
+        "llm_calls_count": "6",
+        "tool_calls_count": "7",
+        "llm_call_counts_by_purpose": "{\"act\": 4, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
+        "total_input_tokens_used": "86051",
+        "total_output_tokens_used": "3719",
+        "total_tokens_used": "89770",
+        "elapsed_ms": "32099",
+        "tool_loop_termination_reason": "model_final",
+        "finish_reason": "stop",
+        "respond_kind": "assistant"
+      }
+    ],
+    "wall_seconds": 167.2,
+    "requested_model": "minimax-m3-1-flash"
+  },
+  "error": null,
+  "summary": "",
+  "reply": "openminion: Confirmation denied. The action was not run.",
+  "approvals": [
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_90c5851f39c94836bc7af1d2",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_acc9555b97d5421aa8a95334",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_90aecd1919d4430f8d2e5633",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_2d1106bf3fdf4d19b95c9539",
+      "allowed": false
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_60093813ab2c45eeba4dfacb",
+      "allowed": false
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_37cccc5febba4f9bb7665203",
+      "allowed": false
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_5ce0ce58539b4c4e9fd9edd3",
+      "allowed": false
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_ce99e85bb07e4ba899a2fc4f",
+      "allowed": false
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_dc27d47fdf1f47f2acee7dc3",
+      "allowed": false
+    }
+  ],
+  "trials": []
+}

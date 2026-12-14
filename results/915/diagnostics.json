@@ -1,0 +1,126 @@
+{
+  "author": {
+    "attempts": [
+      {
+        "attempt": 1,
+        "session_id": "tallyman-issue-915-a1",
+        "error": "TurnTimeoutError:  Turn execution timed out after 900.00 seconds."
+      },
+      {
+        "attempt": 2,
+        "session_id": "tallyman-issue-915-a2",
+        "run_id": "13f7386d8a2a4151ac1dbcaf75b5d643",
+        "thread_id": "tallyman-issue-915-a2:3638f1388eed4b5c97ab90f4435cc092",
+        "run_state": "completed",
+        "stats": {
+          "input_tokens": 55279,
+          "output_tokens": 2207,
+          "cache_read_tokens": 30976,
+          "llm_calls": 5,
+          "tool_calls": 6,
+          "tool_errors": 0,
+          "duration_ms": 19136
+        },
+        "reply": "openminion: Confirmation denied. The action was not run.",
+        "stream_events": 45,
+        "stream_kinds": [
+          "PhaseStatus",
+          "budget_event",
+          "tool_completed",
+          "tool_started"
+        ],
+        "provider": "openai",
+        "model": "brain-orchestrator",
+        "llm_calls_count": "5",
+        "tool_calls_count": "6",
+        "llm_call_counts_by_purpose": "{\"act\": 3, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
+        "total_input_tokens_used": "55279",
+        "total_output_tokens_used": "2207",
+        "total_tokens_used": "57486",
+        "elapsed_ms": "19136",
+        "tool_loop_termination_reason": "model_final",
+        "finish_reason": "stop",
+        "respond_kind": "assistant"
+      },
+      {
+        "attempt": 3,
+        "session_id": "tallyman-issue-915-a3",
+        "run_id": "6519c43d5f77484bbfd4b74ed80066dd",
+        "thread_id": "tallyman-issue-915-a3:42c8c329e0274e3d8ecd98d61614c908",
+        "run_state": "completed",
+        "stats": {
+          "input_tokens": 67509,
+          "output_tokens": 2598,
+          "cache_read_tokens": 39168,
+          "llm_calls": 5,
+          "tool_calls": 6,
+          "tool_errors": 0,
+          "duration_ms": 21370
+        },
+        "reply": "openminion: Confirmation denied. The action was not run.",
+        "stream_events": 45,
+        "stream_kinds": [
+          "PhaseStatus",
+          "budget_event",
+          "tool_completed",
+          "tool_started"
+        ],
+        "provider": "openai",
+        "model": "brain-orchestrator",
+        "llm_calls_count": "5",
+        "tool_calls_count": "6",
+        "llm_call_counts_by_purpose": "{\"act\": 3, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
+        "total_input_tokens_used": "67509",
+        "total_output_tokens_used": "2598",
+        "total_tokens_used": "70107",
+        "elapsed_ms": "21370",
+        "tool_loop_termination_reason": "model_final",
+        "finish_reason": "stop",
+        "respond_kind": "assistant"
+      }
+    ],
+    "wall_seconds": 949.2,
+    "requested_model": "minimax-m3-1-flash"
+  },
+  "error": "TurnTimeoutError:  Turn execution timed out after 900.00 seconds.",
+  "summary": "",
+  "reply": "openminion: Confirmation denied. The action was not run.",
+  "approvals": [
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_15b65914a90c462f8aa1c299",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_f24ad36d09844997b2ac0152",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_ed37ad99446c456fbc99ba36",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_60890df35306463baa6f0526",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_de4df933aa38403797501526",
+      "allowed": false
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_5174ac1195f3413b964acbd7",
+      "allowed": false
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_a247a66fd13344e7b0409ebc",
+      "allowed": false
+    }
+  ],
+  "trials": []
+}

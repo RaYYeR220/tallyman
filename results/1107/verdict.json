@@ -1,0 +1,14 @@
+{
+  "issue": 1107,
+  "verdict": "NOT_SHIPPED",
+  "reasons": [
+    "merged but in no published release: #1108"
+  ],
+  "r_prev": null,
+  "r_fix": null,
+  "prev": null,
+  "fix": null,
+  "linux_fix": null,
+  "probe_sha256": null,
+  "decided_at": "2026-12-14T19:38:31+00:00"
+}

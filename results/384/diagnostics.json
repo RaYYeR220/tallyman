@@ -1,0 +1,82 @@
+{
+  "author": {
+    "attempts": [
+      {
+        "attempt": 1,
+        "session_id": "tallyman-issue-384-a1",
+        "error": "TurnTimeoutError:  Turn execution timed out after 900.00 seconds."
+      },
+      {
+        "attempt": 2,
+        "session_id": "tallyman-issue-384-a2",
+        "error": "ProviderError: TIMEOUT The configured model provider timed out before it could return a decision (openai request timed out: The read operation timed out). Please retry."
+      },
+      {
+        "attempt": 3,
+        "session_id": "tallyman-issue-384-a3",
+        "run_id": "c66dcc26faaa441e9940aa90acd4554b",
+        "thread_id": "tallyman-issue-384-a3:21fa845b84764294abf12bd0fa497e12",
+        "run_state": "completed",
+        "stats": {
+          "input_tokens": 20446,
+          "output_tokens": 915,
+          "cache_read_tokens": 11136,
+          "llm_calls": 2,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "duration_ms": 10838
+        },
+        "reply": "openminion: This request is too long to start as a task: it has 14,895 characters, and the task context holds a new request word for word only up to 12,000. Please shorten it or split it into smaller requests.",
+        "stream_events": 9,
+        "stream_kinds": [
+          "PhaseStatus"
+        ],
+        "provider": "openai",
+        "model": "brain-orchestrator",
+        "llm_calls_count": "2",
+        "tool_calls_count": "0",
+        "llm_call_counts_by_purpose": "{\"act\": 0, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
+        "total_input_tokens_used": "20446",
+        "total_output_tokens_used": "915",
+        "total_tokens_used": "21361",
+        "elapsed_ms": "10838",
+        "tool_loop_termination_reason": "model_final",
+        "finish_reason": "stop",
+        "respond_kind": "assistant"
+      }
+    ],
+    "wall_seconds": 1142.9,
+    "requested_model": "minimax-m3-1-flash"
+  },
+  "error": "ProviderError: TIMEOUT The configured model provider timed out before it could return a decision (openai request timed out: The read operation timed out). Please retry.",
+  "summary": "(not submitted by the agent; last trial-run script)",
+  "reply": "openminion: This request is too long to start as a task: it has 14,895 characters, and the task context holds a new request word for word only up to 12,000. Please shorten it or split it into smaller requests.",
+  "approvals": [
+    {
+      "tool": "tally_trial_run",
+      "approval_id": "call_390c60de46b84b349912ae38",
+      "allowed": true
+    },
+    {
+      "tool": "tally_trial_run",
+      "approval_id": "call_2878dec000a6420fa243c067",
+      "allowed": true
+    },
+    {
+      "tool": "tally_trial_run",
+      "approval_id": "call_4279f1d5cb644701b3514ae5",
+      "allowed": true
+    }
+  ],
+  "trials": [
+    {
+      "table": "| id | bug_specific | scope | 0.1.11 | 0.1.12 |\n|---|---|---|---|---|\n| crash | False | here | FAIL: tion: Optional[str] = None, min_scope: Optional[str] = None, dangerous: bool = False, idempotent: bool = False, tags: tuple[str, ...] = (),  | FAIL: tion: Optional[str] = None, min_scope: Optional[str] = None, dangerous: bool = False, idempotent: bool = False, tags: tuple[str, ...] = (),  |\n\n0.1.11 exit=1 stderr tail:\nion.api.core ['bootstrap', 'deps', 'exposure', 'infrastructure', 'lifecycle', 'profiles', 'turn_execution', 'validation']\nTOOL DECORATOR ('openminion', 'tool') <function tool at 0x000002DDA4395E40> (func: collections.abc.Callable[..., typing.Any] | None = None, *, name: Optional[str] = None, description: Optional[str] = None, min_scope: Optional[str] = None, dangerous: bool = False, idempotent: bool = False, tags: tuple[str, ...] = (), capabilities: tuple[str, ...] = ()) -> Any\nTraceback (most recent call last):\n  File \"C:\\Users\\egori\\AppData\\Local\\Temp\\tallyman-probe-qz8j1mw7\\probe.py\", line 95, in <module>\n    cfg = configure_openminion(sp.base_url)\n                               ^^^^^^^^^^^\n  File \"C:\\Users\\egori\\AppData\\Local\\Temp\\tallyman-probe-qz8j1mw7\\scripted_provider.py\", line 35, in base_url\n    assert self._server is not None\n           ^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n\n\n0.1.12 exit=1 stderr tail:\nion.api.core ['bootstrap', 'deps', 'exposure', 'infrastructure', 'lifecycle', 'profiles', 'turn_execution', 'validation']\nTOOL DECORATOR ('openminion', 'tool') <function tool at 0x000001FA1093EC00> (func: collections.abc.Callable[..., typing.Any] | None = None, *, name: Optional[str] = None, description: Optional[str] = None, min_scope: Optional[str] = None, dangerous: bool = False, idempotent: bool = False, tags: tuple[str, ...] = (), capabilities: tuple[str, ...] = ()) -> Any\nTraceback (most recent call last):\n  File \"C:\\Users\\egori\\AppData\\Local\\Temp\\tallyman-probe-sumd5ef5\\probe.py\", line 95, in <module>\n    cfg = configure_openminion(sp.base_url)\n                               ^^^^^^^^^^^\n  File \"C:\\Users\\egori\\AppData\\Local\\Temp\\tallyman-probe-sumd5ef5\\scripted_provider.py\", line 35, in base_url\n    assert self._server is not None\n           ^^^^^^^^^^^^^^^^^^^^^^^^\nAssertionError\n"
+    },
+    {
+      "table": "| id | bug_specific | scope | 0.1.11 | 0.1.12 |\n|---|---|---|---|---|\n| crash | False | here | FAIL: REATE INDEX idx_event_run_facts_session ;; migrations.py:542:ON event_run_facts(session_id, event_id) ;; migrations.py:545:CREATE INDEX idx_ | FAIL: REATE INDEX idx_event_run_facts_session ;; migrations.py:543:ON event_run_facts(session_id, event_id) ;; migrations.py:546:CREATE INDEX idx_ |\n\n0.1.11 exit=0 stderr tail:\n, runtime: 'APIRuntime | None' = None, config_path: 'str | None' = None, agent_id: \nRSGREP \nFACTS migrations.py:10:from .session_store.run_facts import backfill_event_run_facts ;; migrations.py:522:name=\"add_event_run_facts\", ;; migrations.py:525:CREATE TABLE event_run_facts ( ;; migrations.py:541:CREATE INDEX idx_event_run_facts_session ;; migrations.py:542:ON event_run_facts(session_id, event_id) ;; migrations.py:545:CREATE INDEX idx_event_run_facts_run ;; migrations.py:546:ON event_run_facts(session_id, run_ke\nAPIS runs RunQueryError,list_run_events,list_runs\nAPIS sessions SessionQueryError,append_session_event,list_session_context_traces,list_session_events,list_session_messages\nRTM activate_tool_profile,add_agent_model,agent_discovery_snapshot,apply_provider_setup,capability_report,capability_runtime_diagnostics,close,deactivate_tool_profile,evict_agent,evict_agent_run\nRES_END done\n\n\n0.1.12 exit=0 stderr tail:\ne' = None, agent_id: \nRSGREP flow_persistence.py:339:failed = run_state == RUN_STATE_FAILED\nFACTS migrations.py:11:from .session_store.run_facts import backfill_event_run_facts ;; migrations.py:523:name=\"add_event_run_facts\", ;; migrations.py:526:CREATE TABLE event_run_facts ( ;; migrations.py:542:CREATE INDEX idx_event_run_facts_session ;; migrations.py:543:ON event_run_facts(session_id, event_id) ;; migrations.py:546:CREATE INDEX idx_event_run_facts_run ;; migrations.py:547:ON event_run_facts(session_id, run_ke\nAPIS runs RunQueryError,list_run_events,list_runs\nAPIS sessions SessionQueryError,append_session_event,list_session_context_traces,list_session_events,list_session_messages\nRTM activate_tool_profile,add_agent_model,agent_discovery_snapshot,apply_provider_setup,capability_report,capability_runtime_diagnostics,close,deactivate_tool_profile,evict_agent,evict_agent_run\nRES_END done\n"
+    },
+    {
+      "table": "| id | bug_specific | scope | 0.1.11 | 0.1.12 |\n|---|---|---|---|---|\n| crash | False | here | FAIL:  \\\"2026-12-14T19:18:50.819850+00:00\\\", \\\"canonical_event_id\\\": null}, {\\\"id\\\": 47, \\\"session_id\\\": \\\"s_ok\\\", \\\"event_type\\\": \\\"session.conte | FAIL:  \\\"2026-12-14T19:18:49.304826+00:00\\\", \\\"canonical_event_id\\\": null}, {\\\"id\\\": 47, \\\"session_id\\\": \\\"s_ok\\\", \\\"event_type\\\": \\\"session.conte |\n\n0.1.11 exit=0 stderr tail:\non_events\": \"{\\\"session_id\\\": \\\"s_ok\\\", \\\"events\\\": [{\\\"id\\\": 45, \\\"session_id\\\": \\\"s_ok\\\", \\\"event_type\\\": \\\"thread.decision\\\", \\\"created_at\\\": \\\"2026-12-14T19:18:50.815845+00:00\\\", \\\"canonical_event_id\\\": null}, {\\\"id\\\": 46, \\\"session_id\\\": \\\"s_ok\\\", \\\"event_type\\\": \\\"run.queued\\\", \\\"created_at\\\": \\\"2026-12-14T19:18:50.819850+00:00\\\", \\\"canonical_event_id\\\": null}, {\\\"id\\\": 47, \\\"session_id\\\": \\\"s_ok\\\", \\\"event_type\\\": \\\"session.context.budget\\\", \\\"created_at\\\": \\\"2026-12-14T19:18:50.837409+00:00\\\", \\\"canonical_event_id\\\": null}, {\\\"id\\\": 48, \\\"session_id\\\": \\\"s_ok\\\", \\\"event_type\\\": \\\"memory.context.built\\\", \\\"created_at\\\": \\\"2026-12-14T19:18:50.935548+00:00\\\", \\\"canonical_event_id\\\": null}, {\\\"id\\\": 49, \\\"session_id\\\": \\\"s_ok\\\", \\\"event_type\\\": \\\"knowledge_graph.source.resolved\\\", \\\"created_at\\\": \\\"2026-12-14T19:18:50.938363+00:00\\\", \\\"canonical_event_id\\\": null}, {\\\"id\\\": 50, \\\"ses\n\n\n0.1.12 exit=0 stderr tail:\non_events\": \"{\\\"session_id\\\": \\\"s_ok\\\", \\\"events\\\": [{\\\"id\\\": 45, \\\"session_id\\\": \\\"s_ok\\\", \\\"event_type\\\": \\\"thread.decision\\\", \\\"created_at\\\": \\\"2026-12-14T19:18:49.301306+00:00\\\", \\\"canonical_event_id\\\": null}, {\\\"id\\\": 46, \\\"session_id\\\": \\\"s_ok\\\", \\\"event_type\\\": \\\"run.queued\\\", \\\"created_at\\\": \\\"2026-12-14T19:18:49.304826+00:00\\\", \\\"canonical_event_id\\\": null}, {\\\"id\\\": 47, \\\"session_id\\\": \\\"s_ok\\\", \\\"event_type\\\": \\\"session.context.budget\\\", \\\"created_at\\\": \\\"2026-12-14T19:18:49.320449+00:00\\\", \\\"canonical_event_id\\\": null}, {\\\"id\\\": 48, \\\"session_id\\\": \\\"s_ok\\\", \\\"event_type\\\": \\\"memory.context.built\\\", \\\"created_at\\\": \\\"2026-12-14T19:18:49.450096+00:00\\\", \\\"canonical_event_id\\\": null}, {\\\"id\\\": 49, \\\"session_id\\\": \\\"s_ok\\\", \\\"event_type\\\": \\\"knowledge_graph.source.resolved\\\", \\\"created_at\\\": \\\"2026-12-14T19:18:49.454611+00:00\\\", \\\"canonical_event_id\\\": null}, {\\\"id\\\": 50, \\\"ses\n"
+    }
+  ]
+}

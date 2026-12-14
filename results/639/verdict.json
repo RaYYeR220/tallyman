@@ -1,0 +1,394 @@
+{
+  "issue": 639,
+  "verdict": "VACUOUS",
+  "reasons": [
+    "no bug-specific check fails on 0.1.23; the probe does not detect the original defect"
+  ],
+  "r_prev": "0.1.23",
+  "r_fix": "0.1.24",
+  "prev": {
+    "version": "0.1.23",
+    "platform": "Windows 11 (AMD64)",
+    "python": "3.12.11",
+    "import_path": "C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.23\\Lib\\site-packages\\openminion\\__init__.py",
+    "wheel_sha256": "04e5e0a8af9645b74fac1b74adb680508ce3de367739f23eac4ffa220d53affa",
+    "record_ok": 2804,
+    "record_files": 2804,
+    "checks": [
+      {
+        "id": "a1",
+        "claim": "Source of modules/tool/executor.py lines 263-300 (execution fact stamping / denial classification).",
+        "pass": true,
+        "observed": "263:def _stamp_execution_facts(\n264:    result: ToolExecutionResult,\n265:    *,\n266:    started_at: float,\n267:) -> ToolExecutionResult:\n268:    ended_at = time.time()\n269:    result.started_at = started_at\n270:    result.ended_at = ended_at\n271:    result.duration_ms = int(max(0.0, (ended",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "a1b",
+        "claim": "Source of modules/tool/executor.py lines 263-300 (execution fact stamping / denial classification).",
+        "pass": true,
+        "observed": "_at - started_at)) * 1000)\n272:    if result.ok:\n273:        result.state = \"ok\"\n274:    else:\n275:        data = result.data if isinstance(result.data, Mapping) else {}\n276:        reason_code = str(data.get(\"reason_code\", \"\") or \"\").upper()\n277:        error_code = str(data.get(\"error_co",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "a1c",
+        "claim": "Source of modules/tool/executor.py lines 263-300 (execution fact stamping / denial classification).",
+        "pass": true,
+        "observed": "de\", \"\") or \"\").lower()\n278:        if reason_code.startswith(\"POLICY_\") or error_code in {\n279:            \"policy_denied\",\n280:            \"approval_denied\",\n281:            \"confirm_required\",\n282:            \"require_approval\",\n283:            \"tool_exposure_denied\",\n284:        }:\n285",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "a1d",
+        "claim": "Source of modules/tool/executor.py lines 263-300 (execution fact stamping / denial classification).",
+        "pass": true,
+        "observed": ":            result.state = \"denied\"\n286:        else:\n287:            result.state = \"error\"\n288:    return result\n289:\n290:\n291:def _emit_tool_execution_counter(\n292:    context: ToolExecutionContext,\n293:    *,\n294:    counter_name: str,\n295:    status: str,\n296:    extra: Mapping[str, ",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "a1e",
+        "claim": "Source of modules/tool/executor.py lines 263-300 (execution fact stamping / denial classification).",
+        "pass": true,
+        "observed": "Any] | None = None,\n297:) -> bool:\n298:    telemetryctl = getattr(context, \"telemetryctl\", None)\n299:    if telemetryctl is None:\n300:        return False",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "b1",
+        "claim": "Source of modules/tool/executor.py lines 300-345 (continuation of execution fact stamping).",
+        "pass": true,
+        "observed": "300:        return False\n301:    metadata = context.metadata if isinstance(context.metadata, Mapping) else {}\n302:\n303:    def _emit(method_name: str, *args: Any, **kwargs: Any) -> bool:\n304:        return emit_module_telemetry(\n305:            telemetryctl,\n306:            method_name,\n30",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "b1b",
+        "claim": "Source of modules/tool/executor.py lines 300-345 (continuation of execution fact stamping).",
+        "pass": true,
+        "observed": "7:            *args,\n308:            logger=logging.getLogger(__name__),\n309:            **kwargs,\n310:        )\n311:\n312:    return emit_module_counter(\n313:        emit_module_telemetry_fn=_emit,\n314:        session_id=str(context.session_id or metadata.get(\"session_id\") or \"\"),\n315:    ",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "b1c",
+        "claim": "Source of modules/tool/executor.py lines 300-345 (continuation of execution fact stamping).",
+        "pass": true,
+        "observed": "    turn_id=str(metadata.get(\"turn_id\") or metadata.get(\"trace_id\") or \"\"),\n316:        module_id=\"openminion-tool\",\n317:        counter_name=counter_name,\n318:        value=1.0,\n319:        status=status,\n320:        extra=dict(extra or {}),\n321:    )\n322:\n323:\n324:def _is_timeout_result(",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "b1d",
+        "claim": "Source of modules/tool/executor.py lines 300-345 (continuation of execution fact stamping).",
+        "pass": true,
+        "observed": "result: ToolExecutionResult) -> bool:\n325:    data = result.data if isinstance(result.data, Mapping) else {}\n326:    tokens = {\n327:        str(data.get(\"error_code\", \"\") or \"\").lower(),\n328:        str(data.get(\"reason_code\", \"\") or \"\").lower(),\n329:        str(result.error or \"\").lower()",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "b1e",
+        "claim": "Source of modules/tool/executor.py lines 300-345 (continuation of execution fact stamping).",
+        "pass": true,
+        "observed": ",\n330:    }\n331:    return any(\"timeout\" in token or \"timed out\" in token for token in tokens)\n332:\n333:\n334:def _stamp_and_emit_tool_result(\n335:    context: ToolExecutionContext,\n336:    *,\n337:    result: ToolExecutionResult,\n338:    started_at: float,\n339:) -> ToolExecutionResult:\n340:",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "b1f",
+        "claim": "Source of modules/tool/executor.py lines 300-345 (continuation of execution fact stamping).",
+        "pass": true,
+        "observed": "    stamped = _stamp_execution_facts(result, started_at=started_at)\n341:    if stamped.ok:\n342:        counter_name = \"tool_execution_success\"\n343:        status = \"ok\"\n344:    elif _is_timeout_result(stamped):\n345:        counter_name = \"tool_execution_timeout\"",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c1",
+        "claim": "Source of modules/brain/tools/executor/tool.py lines 866-915 (tool.completed terminal telemetry).",
+        "pass": true,
+        "observed": "866:            session_id=prepared_dispatch.session_id,\n867:            trace_id=prepared_dispatch.trace_id,\n868:        )\n869:    duration_ms = int((time.monotonic() - started) * 1000)\n870:    error_payload = (\n871:        dict(raw.get(\"error\"))\n872:        if isinstance(raw, dict) and i",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c1b",
+        "claim": "Source of modules/brain/tools/executor/tool.py lines 866-915 (tool.completed terminal telemetry).",
+        "pass": true,
+        "observed": "sinstance(raw.get(\"error\"), dict)\n873:        else None\n874:    )\n875:    artifacts = (\n876:        tuple(raw.get(\"artifact_refs\", []) or []) if isinstance(raw, dict) else tuple()\n877:    )\n878:    return RawToolResult(\n879:        command_id=prepared_dispatch.command_id,\n880:        tool_",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c1c",
+        "claim": "Source of modules/brain/tools/executor/tool.py lines 866-915 (tool.completed terminal telemetry).",
+        "pass": true,
+        "observed": "name=prepared_dispatch.tool_name,\n881:        raw_output=raw,\n882:        timing={\"duration_ms\": duration_ms},\n883:        artifacts=artifacts,\n884:        error_payload=error_payload,\n885:    )\n886:\n887:\n888:def finalize_tool_result(\n889:    runner: \"BrainRunner\",\n890:    *,\n891:    state",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c1d",
+        "claim": "Source of modules/brain/tools/executor/tool.py lines 866-915 (tool.completed terminal telemetry).",
+        "pass": true,
+        "observed": ": WorkingState,\n892:    prepared_dispatch: PreparedToolDispatch,\n893:    raw_result: RawToolResult,\n894:    logger: CanonicalEventLogger,\n895:) -> CommandExecutionOutcome:\n896:    normalized, job = runner._normalize_execution_result(\n897:        command_id=prepared_dispatch.command_id,\n898",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c1e",
+        "claim": "Source of modules/brain/tools/executor/tool.py lines 866-915 (tool.completed terminal telemetry).",
+        "pass": true,
+        "observed": ":        raw=raw_result.raw_output,\n899:        provider=\"tool\",\n900:        tool_name=prepared_dispatch.tool_name,\n901:    )\n902:    if job is None:\n903:        logger.emit(\n904:            \"tool.completed\",\n905:            {\n906:                \"status\": normalized.status,\n907:          ",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c1f",
+        "claim": "Source of modules/brain/tools/executor/tool.py lines 866-915 (tool.completed terminal telemetry).",
+        "pass": true,
+        "observed": "      \"summary\": normalized.summary,\n908:                **prepared_dispatch.lineage,\n909:            },\n910:            trace_id=state.trace_id,\n911:            artifact_refs=[a.ref for a in normalized.artifact_refs],\n912:            memory_refs=normalized.memory_refs,\n913:            sta",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c1g",
+        "claim": "Source of modules/brain/tools/executor/tool.py lines 866-915 (tool.completed terminal telemetry).",
+        "pass": true,
+        "observed": "tus=\"ok\"\n914:            if normalized.status == BRAIN_ACTION_STATUS_SUCCESS\n915:            else \"error\",",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "d1",
+        "claim": "Files defining the tool result class.",
+        "pass": true,
+        "observed": "ToolResult files: modules/llm/providers/envelope_v2.py, modules/tool/interfaces.py, modules/tool/plugin_api.py, modules/tool/plugin_contract/invocation.py",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "e1",
+        "claim": "Top-level function inventory of modules/tool/executor.py.",
+        "pass": true,
+        "observed": "_runtime_env_from_metadata@84, _registry_snapshot@102, is_retry_eligible_for_fallback@125, dependency_error_result@149, _runtime_resolution_data@175, _tool_contract_metadata@193, _unknown_tool_result@205, _hidden_tool_result@240, _stamp_execution_facts@263, _emit_tool_execution_counter@291",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "e1b",
+        "claim": "Top-level function inventory of modules/tool/executor.py.",
+        "pass": true,
+        "observed": ", _is_timeout_result@324, _stamp_and_emit_tool_result@334, _emit_tool_execution_started@405, _start_tool_execution@427, _runtime_direct_allowed@443, _sidecar_start_failure@466, execute_single_call@510, execute_calls_with_dependencies@710, record_external_tool_results@768, _dependency_graph",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "e1c",
+        "claim": "Top-level function inventory of modules/tool/executor.py.",
+        "pass": true,
+        "observed": "_for_calls@786, _add_dependency_graph_node@800, _normalized_dependency_nodes@823, _record_unknown_dependency@844, _record_dependency_cycle_results@861, _execute_ready_dependency_node@877, _failed_dependency_refs@910, _duplicate_call_id_results@925, execute_calls@947",
+        "bug_specific": false,
+        "scope": "here"
+      }
+    ],
+    "exit_code": 0,
+    "seconds": 1.9,
+    "stdout_tail": "880:        tool_\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c1c\", \"claim\": \"Source of modules/brain/tools/executor/tool.py lines 866-915 (tool.completed terminal telemetry).\", \"pass\": true, \"observed\": \"name=prepared_dispatch.tool_name,\\n881:        raw_output=raw,\\n882:        timing={\\\"duration_ms\\\": duration_ms},\\n883:        artifacts=artifacts,\\n884:        error_payload=error_payload,\\n885:    )\\n886:\\n887:\\n888:def finalize_tool_result(\\n889:    runner: \\\"BrainRunner\\\",\\n890:    *,\\n891:    state\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c1d\", \"claim\": \"Source of modules/brain/tools/executor/tool.py lines 866-915 (tool.completed terminal telemetry).\", \"pass\": true, \"observed\": \": WorkingState,\\n892:    prepared_dispatch: PreparedToolDispatch,\\n893:    raw_result: RawToolResult,\\n894:    logger: CanonicalEventLogger,\\n895:) -> CommandExecutionOutcome:\\n896:    normalized, job = runner._normalize_execution_result(\\n897:        command_id=prepared_dispatch.command_id,\\n898\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c1e\", \"claim\": \"Source of modules/brain/tools/executor/tool.py lines 866-915 (tool.completed terminal telemetry).\", \"pass\": true, \"observed\": \":        raw=raw_result.raw_output,\\n899:        provider=\\\"tool\\\",\\n900:        tool_name=prepared_dispatch.tool_name,\\n901:    )\\n902:    if job is None:\\n903:        logger.emit(\\n904:            \\\"tool.completed\\\",\\n905:            {\\n906:                \\\"status\\\": normalized.status,\\n907:          \", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c1f\", \"claim\": \"Source of modules/brain/tools/executor/tool.py lines 866-915 (tool.completed terminal telemetry).\", \"pass\": true, \"observed\": \"      \\\"summary\\\": normalized.summary,\\n908:                **prepared_dispatch.lineage,\\n909:            },\\n910:            trace_id=state.trace_id,\\n911:            artifact_refs=[a.ref for a in normalized.artifact_refs],\\n912:            memory_refs=normalized.memory_refs,\\n913:            sta\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c1g\", \"claim\": \"Source of modules/brain/tools/executor/tool.py lines 866-915 (tool.completed terminal telemetry).\", \"pass\": true, \"observed\": \"tus=\\\"ok\\\"\\n914:            if normalized.status == BRAIN_ACTION_STATUS_SUCCESS\\n915:            else \\\"error\\\",\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d1\", \"claim\": \"Files defining the tool result class.\", \"pass\": true, \"observed\": \"ToolResult files: modules/llm/providers/envelope_v2.py, modules/tool/interfaces.py, modules/tool/plugin_api.py, modules/tool/plugin_contract/invocation.py\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"e1\", \"claim\": \"Top-level function inventory of modules/tool/executor.py.\", \"pass\": true, \"observed\": \"_runtime_env_from_metadata@84, _registry_snapshot@102, is_retry_eligible_for_fallback@125, dependency_error_result@149, _runtime_resolution_data@175, _tool_contract_metadata@193, _unknown_tool_result@205, _hidden_tool_result@240, _stamp_execution_facts@263, _emit_tool_execution_counter@291\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"e1b\", \"claim\": \"Top-level function inventory of modules/tool/executor.py.\", \"pass\": true, \"observed\": \", _is_timeout_result@324, _stamp_and_emit_tool_result@334, _emit_tool_execution_started@405, _start_tool_execution@427, _runtime_direct_allowed@443, _sidecar_start_failure@466, execute_single_call@510, execute_calls_with_dependencies@710, record_external_tool_results@768, _dependency_graph\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"e1c\", \"claim\": \"Top-level function inventory of modules/tool/executor.py.\", \"pass\": true, \"observed\": \"_for_calls@786, _add_dependency_graph_node@800, _normalized_dependency_nodes@823, _record_unknown_dependency@844, _record_dependency_cycle_results@861, _execute_ready_dependency_node@877, _failed_dependency_refs@910, _duplicate_call_id_results@925, execute_calls@947\", \"bug_specific\": false, \"scope\": \"here\"}\nDONE\n",
+    "stderr_tail": ""
+  },
+  "fix": {
+    "version": "0.1.24",
+    "platform": "Windows 11 (AMD64)",
+    "python": "3.12.11",
+    "import_path": "C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.24\\Lib\\site-packages\\openminion\\__init__.py",
+    "wheel_sha256": "d93caac70fa0daed97bc32362dd9769ef607a5c75ab34e9c240dc59ce016c2ff",
+    "record_ok": 2812,
+    "record_files": 2812,
+    "checks": [
+      {
+        "id": "a1",
+        "claim": "Source of modules/tool/executor.py lines 263-300 (execution fact stamping / denial classification).",
+        "pass": true,
+        "observed": "263:def _stamp_execution_facts(\n264:    result: ToolExecutionResult,\n265:    *,\n266:    started_at: float,\n267:) -> ToolExecutionResult:\n268:    ended_at = time.time()\n269:    result.started_at = started_at\n270:    result.ended_at = ended_at\n271:    result.duration_ms = int(max(0.0, (ended",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "a1b",
+        "claim": "Source of modules/tool/executor.py lines 263-300 (execution fact stamping / denial classification).",
+        "pass": true,
+        "observed": "_at - started_at)) * 1000)\n272:    if result.ok:\n273:        result.state = \"ok\"\n274:    else:\n275:        data = result.data if isinstance(result.data, Mapping) else {}\n276:        reason_code = str(data.get(\"reason_code\", \"\") or \"\").upper()\n277:        error_code = str(data.get(\"error_co",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "a1c",
+        "claim": "Source of modules/tool/executor.py lines 263-300 (execution fact stamping / denial classification).",
+        "pass": true,
+        "observed": "de\", \"\") or \"\").lower()\n278:        source, kind = data.get(\"denial_source\"), data.get(\"blocked_kind\")\n279:        error_denied = error_code in {\n280:            \"policy_denied\",\n281:            \"approval_denied\",\n282:            \"confirm_required\",\n283:            \"require_approval\",\n284:",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "a1d",
+        "claim": "Source of modules/tool/executor.py lines 263-300 (execution fact stamping / denial classification).",
+        "pass": true,
+        "observed": "            \"tool_exposure_denied\",\n285:        }\n286:        denied = (\n287:            reason_code.startswith(\"POLICY_\")\n288:            or error_denied\n289:            or source in (\"policy\", \"budget\")\n290:            or kind in (\"policy_denied\", \"approval_required\")\n291:        )\n292: ",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "a1e",
+        "claim": "Source of modules/tool/executor.py lines 263-300 (execution fact stamping / denial classification).",
+        "pass": true,
+        "observed": "       result.state = \"denied\" if denied else \"error\"\n293:    return result\n294:\n295:\n296:def _emit_tool_execution_counter(\n297:    context: ToolExecutionContext,\n298:    *,\n299:    counter_name: str,\n300:    status: str,",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "b1",
+        "claim": "Source of modules/tool/executor.py lines 300-345 (continuation of execution fact stamping).",
+        "pass": true,
+        "observed": "300:    status: str,\n301:    extra: Mapping[str, Any] | None = None,\n302:) -> bool:\n303:    telemetryctl = getattr(context, \"telemetryctl\", None)\n304:    if telemetryctl is None:\n305:        return False\n306:    metadata = context.metadata if isinstance(context.metadata, Mapping) else {}\n3",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "b1b",
+        "claim": "Source of modules/tool/executor.py lines 300-345 (continuation of execution fact stamping).",
+        "pass": true,
+        "observed": "07:\n308:    def _emit(method_name: str, *args: Any, **kwargs: Any) -> bool:\n309:        return emit_module_telemetry(\n310:            telemetryctl,\n311:            method_name,\n312:            *args,\n313:            logger=logging.getLogger(__name__),\n314:            **kwargs,\n315:        ",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "b1c",
+        "claim": "Source of modules/tool/executor.py lines 300-345 (continuation of execution fact stamping).",
+        "pass": true,
+        "observed": ")\n316:\n317:    return emit_module_counter(\n318:        emit_module_telemetry_fn=_emit,\n319:        session_id=str(context.session_id or metadata.get(\"session_id\") or \"\"),\n320:        turn_id=str(metadata.get(\"turn_id\") or metadata.get(\"trace_id\") or \"\"),\n321:        module_id=\"openminion-t",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "b1d",
+        "claim": "Source of modules/tool/executor.py lines 300-345 (continuation of execution fact stamping).",
+        "pass": true,
+        "observed": "ool\",\n322:        counter_name=counter_name,\n323:        value=1.0,\n324:        status=status,\n325:        extra=dict(extra or {}),\n326:    )\n327:\n328:\n329:def _is_timeout_result(result: ToolExecutionResult) -> bool:\n330:    data = result.data if isinstance(result.data, Mapping) else {}\n33",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "b1e",
+        "claim": "Source of modules/tool/executor.py lines 300-345 (continuation of execution fact stamping).",
+        "pass": true,
+        "observed": "1:    tokens = {\n332:        str(data.get(\"error_code\", \"\") or \"\").lower(),\n333:        str(data.get(\"reason_code\", \"\") or \"\").lower(),\n334:        str(result.error or \"\").lower(),\n335:    }\n336:    return any(\"timeout\" in token or \"timed out\" in token for token in tokens)\n337:\n338:\n339:de",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "b1f",
+        "claim": "Source of modules/tool/executor.py lines 300-345 (continuation of execution fact stamping).",
+        "pass": true,
+        "observed": "f _stamp_and_emit_tool_result(\n340:    context: ToolExecutionContext,\n341:    *,\n342:    result: ToolExecutionResult,\n343:    started_at: float,\n344:) -> ToolExecutionResult:\n345:    stamped = _stamp_execution_facts(result, started_at=started_at)",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c1",
+        "claim": "Source of modules/brain/tools/executor/tool.py lines 866-915 (tool.completed terminal telemetry).",
+        "pass": true,
+        "observed": "866:            session_id=prepared_dispatch.session_id,\n867:            trace_id=prepared_dispatch.trace_id,\n868:        )\n869:    duration_ms = int((time.monotonic() - started) * 1000)\n870:    error_payload = (\n871:        dict(raw.get(\"error\"))\n872:        if isinstance(raw, dict) and i",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c1b",
+        "claim": "Source of modules/brain/tools/executor/tool.py lines 866-915 (tool.completed terminal telemetry).",
+        "pass": true,
+        "observed": "sinstance(raw.get(\"error\"), dict)\n873:        else None\n874:    )\n875:    artifacts = (\n876:        tuple(raw.get(\"artifact_refs\", []) or []) if isinstance(raw, dict) else tuple()\n877:    )\n878:    return RawToolResult(\n879:        command_id=prepared_dispatch.command_id,\n880:        tool_",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c1c",
+        "claim": "Source of modules/brain/tools/executor/tool.py lines 866-915 (tool.completed terminal telemetry).",
+        "pass": true,
+        "observed": "name=prepared_dispatch.tool_name,\n881:        raw_output=raw,\n882:        timing={\"duration_ms\": duration_ms},\n883:        artifacts=artifacts,\n884:        error_payload=error_payload,\n885:    )\n886:\n887:\n888:def finalize_tool_result(\n889:    runner: \"BrainRunner\",\n890:    *,\n891:    state",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c1d",
+        "claim": "Source of modules/brain/tools/executor/tool.py lines 866-915 (tool.completed terminal telemetry).",
+        "pass": true,
+        "observed": ": WorkingState,\n892:    prepared_dispatch: PreparedToolDispatch,\n893:    raw_result: RawToolResult,\n894:    logger: CanonicalEventLogger,\n895:) -> CommandExecutionOutcome:\n896:    normalized, job = runner._normalize_execution_result(\n897:        command_id=prepared_dispatch.command_id,\n898",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c1e",
+        "claim": "Source of modules/brain/tools/executor/tool.py lines 866-915 (tool.completed terminal telemetry).",
+        "pass": true,
+        "observed": ":        raw=raw_result.raw_output,\n899:        provider=\"tool\",\n900:        tool_name=prepared_dispatch.tool_name,\n901:    )\n902:    if job is None:\n903:        logger.emit(\n904:            \"tool.completed\",\n905:            {\n906:                \"status\": normalized.status,\n907:          ",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c1f",
+        "claim": "Source of modules/brain/tools/executor/tool.py lines 866-915 (tool.completed terminal telemetry).",
+        "pass": true,
+        "observed": "      \"summary\": normalized.summary,\n908:                **prepared_dispatch.lineage,\n909:            },\n910:            trace_id=state.trace_id,\n911:            artifact_refs=[a.ref for a in normalized.artifact_refs],\n912:            memory_refs=normalized.memory_refs,\n913:            sta",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c1g",
+        "claim": "Source of modules/brain/tools/executor/tool.py lines 866-915 (tool.completed terminal telemetry).",
+        "pass": true,
+        "observed": "tus=\"ok\"\n914:            if normalized.status == BRAIN_ACTION_STATUS_SUCCESS\n915:            else \"error\",",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "d1",
+        "claim": "Files defining the tool result class.",
+        "pass": true,
+        "observed": "ToolResult files: modules/llm/providers/envelope_v2.py, modules/tool/interfaces.py, modules/tool/plugin_api.py, modules/tool/plugin_contract/invocation.py",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "e1",
+        "claim": "Top-level function inventory of modules/tool/executor.py.",
+        "pass": true,
+        "observed": "_runtime_env_from_metadata@84, _registry_snapshot@102, is_retry_eligible_for_fallback@125, dependency_error_result@149, _runtime_resolution_data@175, _tool_contract_metadata@193, _unknown_tool_result@205, _hidden_tool_result@240, _stamp_execution_facts@263, _emit_tool_execution_counter@296",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "e1b",
+        "claim": "Top-level function inventory of modules/tool/executor.py.",
+        "pass": true,
+        "observed": ", _is_timeout_result@329, _stamp_and_emit_tool_result@339, _emit_tool_execution_started@410, _start_tool_execution@432, _runtime_direct_allowed@448, _sidecar_start_failure@471, execute_single_call@515, execute_calls_with_dependencies@715, record_external_tool_results@773, _dependency_graph",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "e1c",
+        "claim": "Top-level function inventory of modules/tool/executor.py.",
+        "pass": true,
+        "observed": "_for_calls@791, _add_dependency_graph_node@805, _normalized_dependency_nodes@828, _record_unknown_dependency@849, _record_dependency_cycle_results@866, _execute_ready_dependency_node@882, _failed_dependency_refs@915, _duplicate_call_id_results@930, execute_calls@952",
+        "bug_specific": false,
+        "scope": "here"
+      }
+    ],
+    "exit_code": 0,
+    "seconds": 2.2,
+    "stdout_tail": "880:        tool_\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c1c\", \"claim\": \"Source of modules/brain/tools/executor/tool.py lines 866-915 (tool.completed terminal telemetry).\", \"pass\": true, \"observed\": \"name=prepared_dispatch.tool_name,\\n881:        raw_output=raw,\\n882:        timing={\\\"duration_ms\\\": duration_ms},\\n883:        artifacts=artifacts,\\n884:        error_payload=error_payload,\\n885:    )\\n886:\\n887:\\n888:def finalize_tool_result(\\n889:    runner: \\\"BrainRunner\\\",\\n890:    *,\\n891:    state\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c1d\", \"claim\": \"Source of modules/brain/tools/executor/tool.py lines 866-915 (tool.completed terminal telemetry).\", \"pass\": true, \"observed\": \": WorkingState,\\n892:    prepared_dispatch: PreparedToolDispatch,\\n893:    raw_result: RawToolResult,\\n894:    logger: CanonicalEventLogger,\\n895:) -> CommandExecutionOutcome:\\n896:    normalized, job = runner._normalize_execution_result(\\n897:        command_id=prepared_dispatch.command_id,\\n898\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c1e\", \"claim\": \"Source of modules/brain/tools/executor/tool.py lines 866-915 (tool.completed terminal telemetry).\", \"pass\": true, \"observed\": \":        raw=raw_result.raw_output,\\n899:        provider=\\\"tool\\\",\\n900:        tool_name=prepared_dispatch.tool_name,\\n901:    )\\n902:    if job is None:\\n903:        logger.emit(\\n904:            \\\"tool.completed\\\",\\n905:            {\\n906:                \\\"status\\\": normalized.status,\\n907:          \", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c1f\", \"claim\": \"Source of modules/brain/tools/executor/tool.py lines 866-915 (tool.completed terminal telemetry).\", \"pass\": true, \"observed\": \"      \\\"summary\\\": normalized.summary,\\n908:                **prepared_dispatch.lineage,\\n909:            },\\n910:            trace_id=state.trace_id,\\n911:            artifact_refs=[a.ref for a in normalized.artifact_refs],\\n912:            memory_refs=normalized.memory_refs,\\n913:            sta\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c1g\", \"claim\": \"Source of modules/brain/tools/executor/tool.py lines 866-915 (tool.completed terminal telemetry).\", \"pass\": true, \"observed\": \"tus=\\\"ok\\\"\\n914:            if normalized.status == BRAIN_ACTION_STATUS_SUCCESS\\n915:            else \\\"error\\\",\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d1\", \"claim\": \"Files defining the tool result class.\", \"pass\": true, \"observed\": \"ToolResult files: modules/llm/providers/envelope_v2.py, modules/tool/interfaces.py, modules/tool/plugin_api.py, modules/tool/plugin_contract/invocation.py\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"e1\", \"claim\": \"Top-level function inventory of modules/tool/executor.py.\", \"pass\": true, \"observed\": \"_runtime_env_from_metadata@84, _registry_snapshot@102, is_retry_eligible_for_fallback@125, dependency_error_result@149, _runtime_resolution_data@175, _tool_contract_metadata@193, _unknown_tool_result@205, _hidden_tool_result@240, _stamp_execution_facts@263, _emit_tool_execution_counter@296\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"e1b\", \"claim\": \"Top-level function inventory of modules/tool/executor.py.\", \"pass\": true, \"observed\": \", _is_timeout_result@329, _stamp_and_emit_tool_result@339, _emit_tool_execution_started@410, _start_tool_execution@432, _runtime_direct_allowed@448, _sidecar_start_failure@471, execute_single_call@515, execute_calls_with_dependencies@715, record_external_tool_results@773, _dependency_graph\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"e1c\", \"claim\": \"Top-level function inventory of modules/tool/executor.py.\", \"pass\": true, \"observed\": \"_for_calls@791, _add_dependency_graph_node@805, _normalized_dependency_nodes@828, _record_unknown_dependency@849, _record_dependency_cycle_results@866, _execute_ready_dependency_node@882, _failed_dependency_refs@915, _duplicate_call_id_results@930, execute_calls@952\", \"bug_specific\": false, \"scope\": \"here\"}\nDONE\n",
+    "stderr_tail": ""
+  },
+  "linux_fix": null,
+  "probe_sha256": "f23ec2e65ea54fdd42e8e1e41d0e86a36c86cdb068debb04dfa3bb654aabf51c",
+  "decided_at": "2026-12-14T20:04:46+00:00"
+}

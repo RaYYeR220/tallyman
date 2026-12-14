@@ -1,0 +1,14 @@
+{
+  "issue": 483,
+  "verdict": "PROBE_ERROR",
+  "reasons": [
+    "the agent produced no probe (ProviderError: TIMEOUT The configured model provider timed out before it could return a decision (openai request timed out: The read operation timed out). Please retry.)"
+  ],
+  "r_prev": "0.1.23",
+  "r_fix": "0.1.24",
+  "prev": null,
+  "fix": null,
+  "linux_fix": null,
+  "probe_sha256": null,
+  "decided_at": "2026-12-14T19:12:57+00:00"
+}
