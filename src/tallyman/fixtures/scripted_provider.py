@@ -105,16 +105,34 @@ class ScriptedProvider:
 
 
 def configure_openminion(base_url: str, model: str = "scripted-model") -> str:
-    """Write a project config for this provider with the installed openminion CLI; return its path."""
-    env = dict(os.environ, OPENAI_COMPATIBLE_API_KEY="placeholder-not-a-secret")
+    """Write an openminion config that points at `base_url`; return its path.
+
+    Uses the per-release template Tallyman generated with that release's own `setup` command
+    (TALLYMAN_CONFIG_TEMPLATE); falls back to running `openminion setup` when no template exists.
+    """
+    os.environ["OPENAI_COMPATIBLE_API_KEY"] = "placeholder-not-a-secret"
+    root = Path(os.environ.get("OPENMINION_DATA_ROOT") or Path(os.environ.get("OPENMINION_HOME", ".")) / ".openminion")
+    root.mkdir(parents=True, exist_ok=True)
+    cfg = root / "agents.json"
+    template = os.environ.get("TALLYMAN_CONFIG_TEMPLATE")
+    if template and Path(template).exists():
+        data = json.loads(Path(template).read_text(encoding="utf-8"))
+
+        def patch(node: Any) -> Any:
+            if isinstance(node, dict):
+                return {k: (base_url if k == "base_url" and isinstance(v, str) else patch(v)) for k, v in node.items()}
+            if isinstance(node, list):
+                return [model if x == "scripted-model" else patch(x) for x in node]
+            return node
+
+        cfg.write_text(json.dumps(patch(data), indent=2), encoding="utf-8")
+        return str(cfg)
+    env = dict(os.environ)
     cmd = [sys.executable, "-m", "openminion", "setup", "--no-chat", "--provider", "custom-openai-compatible",
            "--base-url", base_url, "--model", model]
     r = subprocess.run(cmd, capture_output=True, text=True, env=env)
     if r.returncode != 0:
         raise RuntimeError(f"openminion setup failed: {r.stderr or r.stdout}")
-    os.environ["OPENAI_COMPATIBLE_API_KEY"] = "placeholder-not-a-secret"
-    root = Path(os.environ.get("OPENMINION_DATA_ROOT") or Path(os.environ.get("OPENMINION_HOME", ".")) / ".openminion")
-    cfg = root / "agents.json"
     if not cfg.exists():
         found = list(Path(os.environ.get("OPENMINION_HOME", ".")).rglob("agents.json"))
         if not found:

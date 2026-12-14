@@ -1,0 +1,62 @@
+from tallyman.models import Check, IssueCase, ProbeRun
+from tallyman.verdict import decide
+
+CASE = IssueCase(number=1, title="t", url="u", acceptance_note="n", r_prev="0.1.25", r_fix="0.1.26")
+
+
+def run(version, *checks):
+    return ProbeRun(version=version, platform="p", checks=[Check.model_validate(c) for c in checks])
+
+
+def chk(i, ok, bug=True, scope="here"):
+    return {"id": i, "pass": ok, "bug_specific": bug, "scope": scope, "claim": f"claim {i}"}
+
+
+def test_accepted_when_bug_check_flips():
+    v = decide(CASE, run("0.1.25", chk("c1", False), chk("c2", True, bug=False)),
+               run("0.1.26", chk("c1", True), chk("c2", True, bug=False)))
+    assert v.verdict == "ACCEPTED" and "c1 fails on 0.1.25" in v.reasons[0]
+
+
+def test_rejected_when_any_runnable_check_fails_on_fix():
+    v = decide(CASE, run("0.1.25", chk("c1", False)), run("0.1.26", chk("c1", True), chk("c2", False, bug=False)))
+    assert v.verdict == "REJECTED" and v.reasons[0].startswith("c2 fails on published 0.1.26")
+
+
+def test_vacuous_when_prev_also_passes():
+    v = decide(CASE, run("0.1.25", chk("c1", True)), run("0.1.26", chk("c1", True)))
+    assert v.verdict == "VACUOUS"
+
+
+def test_prev_crash_counts_as_failing_there():
+    # e.g. Agent.run(resume=True) raising TypeError on the release that lacks the parameter
+    v = decide(CASE, run("0.1.25", {"id": "crash", "pass": False, "observed": "TypeError: unexpected keyword 'resume'"}),
+               run("0.1.26", chk("c1", True)))
+    assert v.verdict == "ACCEPTED"
+
+
+def test_not_shipped():
+    case = CASE.model_copy(update={"r_fix": None, "not_shipped_reason": "merged but in no published release: #9"})
+    assert decide(case, None, None).verdict == "NOT_SHIPPED"
+
+
+def test_probe_error_when_fix_run_has_no_checks():
+    v = decide(CASE, run("0.1.25", chk("c1", False)), run("0.1.26", {"id": "crash", "pass": False, "observed": "SyntaxError"}))
+    assert v.verdict == "PROBE_ERROR" and "SyntaxError" in v.reasons[0]
+
+
+def test_env_missing_only_is_not_verifiable_here():
+    v = decide(CASE, run("0.1.25", chk("c1", False, scope="env-missing")), run("0.1.26", chk("c1", False, scope="env-missing")))
+    assert v.verdict == "NOT_VERIFIABLE_HERE"
+
+
+def test_partial_acceptance_lists_env_missing_items():
+    v = decide(CASE, run("0.1.25", chk("c1", False)),
+               run("0.1.26", chk("c1", True), chk("c9", False, scope="env-missing")))
+    assert v.verdict == "ACCEPTED" and v.reasons[-1].startswith("partial: c9")
+
+
+def test_timeout_on_fix_is_not_accepted():
+    v = decide(CASE, run("0.1.25", chk("c1", False)),
+               run("0.1.26", chk("c1", True), {"id": "timeout", "pass": False, "observed": "killed after 600s"}))
+    assert v.verdict == "PROBE_ERROR" and "timed out" in v.reasons[0]

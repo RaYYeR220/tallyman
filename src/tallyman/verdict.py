@@ -1,0 +1,69 @@
+"""Decide a verdict from the same probe run on the release before the fix and on the fixing release."""
+from __future__ import annotations
+
+from datetime import datetime, timezone
+
+from .models import IssueCase, ProbeRun, Verdict
+
+RUNNABLE = ("here", "provider-scripted")
+
+
+def _ids(run: ProbeRun | None) -> dict:
+    return {c.id: c for c in run.checks} if run else {}
+
+
+def decide(case: IssueCase, prev: ProbeRun | None, fix: ProbeRun | None, probe_sha256: str | None = None) -> Verdict:
+    v = Verdict(issue=case.number, verdict="PROBE_ERROR", r_prev=case.r_prev, r_fix=case.r_fix, prev=prev, fix=fix,
+                probe_sha256=probe_sha256, decided_at=datetime.now(timezone.utc).isoformat(timespec="seconds"))
+    if not case.shipped:
+        v.verdict, v.reasons = "NOT_SHIPPED", [case.not_shipped_reason or "fix is not in a published release"]
+        return v
+    if fix is None or fix.crashed:
+        v.reasons = ["the probe produced no checks on the fixing release"
+                     + (f": {fix.checks[0].observed[:200]}" if fix and fix.checks else "")]
+        return v
+
+    fix_checks = [c for c in fix.checks if c.id not in ("timeout",)]
+    runnable = [c for c in fix_checks if c.scope in RUNNABLE]
+    env_missing = [c for c in fix_checks if c.scope == "env-missing"]
+    failing = [c for c in runnable if not c.passed]
+    timeout = fix.check("timeout")
+    if failing:
+        v.verdict = "REJECTED"
+        v.reasons = [f"{c.id} fails on published {case.r_fix}: {c.claim} — observed: {c.observed[:200]}" for c in failing]
+        if timeout:
+            v.reasons.append(timeout.observed)
+        return v
+    if timeout:
+        v.reasons = [f"probe timed out on {case.r_fix} before finishing: {timeout.observed}"]
+        return v
+
+    prev_by_id = _ids(prev)
+    discriminating = []
+    for c in runnable:
+        if not c.bug_specific:
+            continue
+        before = prev_by_id.get(c.id)
+        # A check that could not even run on the older release (crash, missing API, timeout) counts as failing there.
+        failed_before = before is None or not before.passed
+        if failed_before:
+            discriminating.append(c)
+
+    if prev is None:
+        v.verdict = "ACCEPTED" if runnable else "NOT_VERIFIABLE_HERE"
+        v.reasons = ["no earlier published release exists, so there is no negative control"]
+        return v
+    if not discriminating:
+        if not runnable and env_missing:
+            v.verdict = "NOT_VERIFIABLE_HERE"
+            v.reasons = [f"{c.id} needs an environment not available here: {c.claim}" for c in env_missing]
+        else:
+            v.verdict = "VACUOUS"
+            v.reasons = [f"no bug-specific check fails on {case.r_prev}; the probe does not detect the original defect"]
+        return v
+
+    v.verdict = "ACCEPTED"
+    v.reasons = [f"{c.id} fails on {case.r_prev} and passes on {case.r_fix}: {c.claim}" for c in discriminating]
+    if env_missing:
+        v.reasons.append("partial: " + "; ".join(f"{c.id} not verifiable here ({c.claim})" for c in env_missing))
+    return v
