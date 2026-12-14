@@ -47,6 +47,22 @@ def trial_table(prev: ProbeRun | None, fix: ProbeRun, r_prev: str | None, r_fix:
     return "\n".join(rows)
 
 
+def trial_hint(case: IssueCase, prev: ProbeRun | None, fix: ProbeRun) -> str:
+    """What the verdict rules would say about this trial, so the agent knows whether it is done."""
+    from .verdict import decide
+    v = decide(case, prev, fix)
+    if v.verdict == "ACCEPTED":
+        return ("Status: this probe would be ACCEPTED (" + "; ".join(v.reasons[:2]) + "). If every acceptance item "
+                "has a check, call tally_submit_probe now.")
+    if v.verdict == "VACUOUS":
+        return ("Status: VACUOUS. No defect check fails on R_PREV, so the probe does not reproduce the original bug. "
+                "Make at least one bug_specific check exercise exactly what was broken before the fix.")
+    if v.verdict == "REJECTED":
+        return ("Status: checks fail on R_FIX: " + "; ".join(r.split(":")[0] for r in v.reasons[:4]) + ". If that is "
+                "a probe mistake, fix it. If the published fix really fails the item, keep the check and submit.")
+    return f"Status: {v.verdict}. " + (v.reasons[0] if v.reasons else "")
+
+
 def summary_line(prev: ProbeRun | None, fix: ProbeRun) -> str:
     def marks(run: ProbeRun | None) -> str:
         if run is None:
@@ -166,7 +182,7 @@ class CaseTools:
             self.trials.append({"script": script, "table": table,
                                 "prev": prev.model_dump(mode="json", by_alias=True) if prev else None,
                                 "fix": fix.model_dump(mode="json", by_alias=True)})
-            return f"trial {len(self.trials)}/{self.max_trials}\n{table}"
+            return f"trial {len(self.trials)}/{self.max_trials}\n{table}\n\n{trial_hint(case, prev, fix)}"
 
         @tool(name="tally_submit_probe", min_scope="WRITE_SAFE", idempotent=True)
         def tally_submit_probe(script: str, summary: str) -> str:

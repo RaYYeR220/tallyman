@@ -50,6 +50,7 @@ def test_trial_budget_and_approval_policy(monkeypatch):
     assert box.approval_callback("tally_submit_probe", {}, "a4") is True
     out = f["tally_trial_run"]("print('CHECK {}')")
     assert "| c1 | True | here | FAIL" in out and "PASS" in out
+    assert "would be ACCEPTED" in out
     f["tally_trial_run"]("x")
     assert "budget exhausted" in f["tally_trial_run"]("y")
     assert len(calls) == 2
