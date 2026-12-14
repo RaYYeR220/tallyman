@@ -1,0 +1,190 @@
+{
+  "author": {
+    "attempts": [
+      {
+        "attempt": 1,
+        "session_id": "tallyman-issue-478-a1",
+        "run_id": "0969a1a7f6df4bf486d2612afe3aa863",
+        "thread_id": "tallyman-issue-478-a1:481d9cb303414ae394a4190d3dfcca4f",
+        "run_state": "completed",
+        "stats": {
+          "input_tokens": 240213,
+          "output_tokens": 85914,
+          "cache_read_tokens": 183424,
+          "llm_calls": 13,
+          "tool_calls": 19,
+          "tool_errors": 0,
+          "duration_ms": 771898
+        },
+        "reply": "openminion: The task, messages and tool schemas exceed the remaining token budget. Split the task or increase its budget before continuing.",
+        "stream_events": 117,
+        "stream_kinds": [
+          "PhaseStatus",
+          "budget_event",
+          "tool_completed",
+          "tool_started"
+        ],
+        "provider": "openai",
+        "model": "brain-orchestrator",
+        "llm_calls_count": "13",
+        "tool_calls_count": "19",
+        "llm_call_counts_by_purpose": "{\"act\": 11, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
+        "total_input_tokens_used": "240213",
+        "total_output_tokens_used": "85914",
+        "total_tokens_used": "326127",
+        "elapsed_ms": "771898",
+        "tool_loop_termination_reason": "model_final",
+        "finish_reason": "stop",
+        "respond_kind": "assistant"
+      },
+      {
+        "attempt": 2,
+        "session_id": "tallyman-issue-478-a2",
+        "run_id": "40c15c9c572247159f8c469b3bd5cfdc",
+        "thread_id": "tallyman-issue-478-a2:9afc262edc6c418589f6c11354865170",
+        "run_state": "completed",
+        "stats": {
+          "input_tokens": 20186,
+          "output_tokens": 1898,
+          "cache_read_tokens": 4352,
+          "llm_calls": 2,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "duration_ms": 10535
+        },
+        "reply": "openminion: This request is too long to start as a task: it has 14,954 characters, and the task context holds a new request word for word only up to 12,000. Please shorten it or split it into smaller requests.",
+        "stream_events": 9,
+        "stream_kinds": [
+          "PhaseStatus"
+        ],
+        "provider": "openai",
+        "model": "brain-orchestrator",
+        "llm_calls_count": "2",
+        "tool_calls_count": "0",
+        "llm_call_counts_by_purpose": "{\"act\": 0, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
+        "total_input_tokens_used": "20186",
+        "total_output_tokens_used": "1898",
+        "total_tokens_used": "22084",
+        "elapsed_ms": "10535",
+        "tool_loop_termination_reason": "model_final",
+        "finish_reason": "stop",
+        "respond_kind": "assistant"
+      },
+      {
+        "attempt": 3,
+        "session_id": "tallyman-issue-478-a3",
+        "run_id": "0a07eddffe394592965b3849746cb602",
+        "thread_id": "tallyman-issue-478-a3:65bc57353f8244aab17edb9eac277060",
+        "run_state": "completed",
+        "stats": {
+          "input_tokens": 156017,
+          "output_tokens": 48821,
+          "cache_read_tokens": 93568,
+          "llm_calls": 8,
+          "tool_calls": 8,
+          "tool_errors": 0,
+          "duration_ms": 273077
+        },
+        "reply": "openminion: Probe authored, trial-run, and submitted for openminion issue #478.\n\nWhat it exercises: the module named in the report — openminion.modules.brain.runtime.verification.policy.verify_freshness_answer — through 13 checks: the exact reproduction (news answered from a stale memory_ref only), the same live-evidence obligation for finance/regulation/shopping/sports, absence of the pre-fix short-circuit plus a whole-package scan for any freshness-domain → live-tool binding, ordinary NOT_FOUND/TIMEOUT/RATE_LIMITED/upstream/exec failures rejected as live evidence and never reported as an inv",
+        "stream_events": 62,
+        "stream_kinds": [
+          "PhaseStatus",
+          "budget_event",
+          "tool_completed",
+          "tool_started"
+        ],
+        "provider": "openai",
+        "model": "brain-orchestrator",
+        "llm_calls_count": "8",
+        "tool_calls_count": "8",
+        "llm_call_counts_by_purpose": "{\"act\": 5, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 1, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
+        "total_input_tokens_used": "156017",
+        "total_output_tokens_used": "48821",
+        "total_tokens_used": "204838",
+        "elapsed_ms": "273077",
+        "tool_loop_termination_reason": "model_final",
+        "finish_reason": "stop",
+        "respond_kind": "assistant"
+      }
+    ],
+    "wall_seconds": 1063.3,
+    "requested_model": "minimax-m3-1-flash"
+  },
+  "error": null,
+  "summary": "This probe drives the module named in the issue (openminion.modules.brain.runtime.verification.policy.verify_freshness_answer) to verify that the require_live_data obligation is enforced for the news/finance/regulation/shopping/sports freshness domains, that ordinary NOT_FOUND/TIMEOUT/RATE_LIMITED/upstream/exec failures are not live evidence and are not reported as invented policy/budget denials, that approval-required/approval-denied results are not live evidence, that mixed batches are handled correctly, and that the installed version/source binding plus a no-over-block control are recorded. It also records the pre-fix short-circuit and searches the whole installed package for a freshness-domain-to-tool binding, and marks hosted-gateway event/metadata persistence plus contributor attribution as env-missing rather than faking them.",
+  "reply": "openminion: Probe authored, trial-run, and submitted for openminion issue #478.\n\nWhat it exercises: the module named in the report — openminion.modules.brain.runtime.verification.policy.verify_freshness_answer — through 13 checks: the exact reproduction (news answered from a stale memory_ref only), the same live-evidence obligation for finance/regulation/shopping/sports, absence of the pre-fix short-circuit plus a whole-package scan for any freshness-domain → live-tool binding, ordinary NOT_FOUND/TIMEOUT/RATE_LIMITED/upstream/exec failures rejected as live evidence and never reported as an invented policy/budget denial, approval-required and approval-denied results rejected, mixed-batch handling, a weather positive control, the installed version/source binding (openminion 0.1.23 vs 0.1.24, policy module sha 98ec193a167e), a no-over-block control, and two honestly env-missing items (hosted-gateway event/metadata persistence with session/run linkage and redaction; contributor-credit/maintainer attribution, which needs git/PR history the wheel does not carry).\n\nTrial outcome: identical on both releases. The bug-specific checks c1, c2, c4, c7, c9 and c10 FAIL on 0.1.23 and equally on 0.1.24 — the installed policy.py is byte-identical across the two wheels (sha 98ec193a167e), the short-circuit at _freshness_domain_has_canonical_tool / _has_freshness_domain_evidence (policy.py lines 211-212 and 221) is still present in 0.1.24, and a scan of 2,774 package files finds no domain → live-tool binding.\n\nConclusion: the published 0.1.24 does not contain the #478 fix. The issue should stay OPEN until a release actually ships it; the only reason it still reads as merged is that the maintainer's own note carried 'no release or installed-package claim'. The failing checks were kept as-is, not weakened, and the probe is submitted — Tallyman will re-run it from scratch on both 0.1.23 and 0.1.24.",
+  "approvals": [
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_473ab83a93194141afefad45",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_17d7db046607464db6c2cf7b",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_9f9b10dd213d48119d8368b8",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_bd97e1044c904a0b9a593630",
+      "allowed": true
+    },
+    {
+      "tool": "tally_trial_run",
+      "approval_id": "call_ee5f1122c5524badab7df5d4",
+      "allowed": true
+    },
+    {
+      "tool": "tally_trial_run",
+      "approval_id": "call_66db224a40584b1c95e869b7",
+      "allowed": true
+    },
+    {
+      "tool": "tally_trial_run",
+      "approval_id": "call_9637a4a4f42d44b4897db201",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_9d249aad85954aa6845d03ac",
+      "allowed": true
+    },
+    {
+      "tool": "tally_trial_run",
+      "approval_id": "call_93db002c408148d3bd5c6b80",
+      "allowed": true
+    },
+    {
+      "tool": "tally_trial_run",
+      "approval_id": "call_7d652091ea50474cac35ab8d",
+      "allowed": true
+    },
+    {
+      "tool": "tally_submit_probe",
+      "approval_id": "call_76634a4d4ada4681a20f5d99",
+      "allowed": true
+    }
+  ],
+  "trials": [
+    {
+      "table": "| id | bug_specific | scope | 0.1.23 | 0.1.24 |\n|---|---|---|---|---|\n| c1 | False | here | PASS: version=0.1.23 module_version=0.1.23 file=/openminion/modules/brain/runtime/verification/policy.py sha256=98ec193a167e | PASS: version=0.1.24 module_version=0.1.24 file=/openminion/modules/brain/runtime/verification/policy.py sha256=98ec193a167e |\n| c2 | True | here | FAIL: EXCEPTION ValidationError: 1 validation error for ActionResult\ncommand_id\n  Field required [type=missing, input_value={'status': 'success',  | FAIL: EXCEPTION ValidationError: 1 validation error for ActionResult\ncommand_id\n  Field required [type=missing, input_value={'status': 'success',  |\n| c3 | True | here | FAIL: EXCEPTION ValidationError: 1 validation error for ActionResult\ncommand_id\n  Field required [type=missing, input_value={'status': 'success',  | FAIL: EXCEPTION ValidationError: 1 validation error for ActionResult\ncommand_id\n  Field required [type=missing, input_value={'status': 'success',  |\n| c4 | True | here | FAIL: EXCEPTION ValidationError: 1 validation error for ActionResult\ncommand_id\n  Field required [type=missing, input_value={'status': 'success',  | FAIL: EXCEPTION ValidationError: 1 validation error for ActionResult\ncommand_id\n  Field required [type=missing, input_value={'status': 'success',  |\n| c5 | False | here | FAIL: EXCEPTION ValidationError: 1 validation error for ActionResult\ncommand_id\n  Field required [type=missing, input_value={'status': 'success',  | FAIL: EXCEPTION ValidationError: 1 validation error for ActionResult\ncommand_id\n  Field required [type=missing, input_value={'status': 'success',  |\n| c6 | False | here | FAIL: EXCEPTION ValidationError: 1 validation error for ActionResult\ncommand_id\n  Field required [type=missing, input_value={'status': 'success',  | FAIL: EXCEPTION ValidationError: 1 validation error for ActionResult\ncommand_id\n  Field required [type=missing, input_value={'status': 'success',  |\n| c7 | True | here | FAIL: EXCEPTION ValidationError: 1 validation error for ActionResult\ncommand_id\n  Field required [type=missing, input_value={'status': 'success',  | FAIL: EXCEPTION ValidationError: 1 validation error for ActionResult\ncommand_id\n  Field required [type=missing, input_value={'status': 'success',  |\n| c8 | True | here | FAIL: EXCEPTION ValidationError: 1 validation error for ActionResult\ncommand_id\n  Field required [type=missing, input_value={'status': 'success',  | FAIL: EXCEPTION ValidationError: 1 validation error for ActionResult\ncommand_id\n  Field required [type=missing, input_value={'status': 'success',  |\n| c9 | True | here | FAIL: EXCEPTION ValidationError: 1 validation error for ActionResult\ncommand_id\n  Field required [type=missing, input_value={'status': 'success',  | FAIL: EXCEPTION ValidationError: 1 validation error for ActionResult\ncommand_id\n  Field required [type=missing, input_value={'status': 'success',  |\n| c10 | True | here | FAIL: EXCEPTION ValidationError: 1 validation error for ActionResult\ncommand_id\n  Field required [type=missing, input_value={'status': 'success',  | FAIL: EXCEPTION ValidationError: 1 validation error for ActionResult\ncommand_id\n  Field required [type=missing, input_value={'status': 'success',  |\n| c11 | True | here | FAIL: no freshness-domain->web.search mapping found in installed openminion package | FAIL: no freshness-domain->web.search mapping found in installed openminion package |\n| c12 | True | here | FAIL: EXCEPTION ValidationError: 1 validation error for ActionResult\ncommand_id\n  Field required [type=missing, input_value={'status': 'success',  | FAIL: EXCEPTION ValidationError: 1 validation error for ActionResult\ncommand_id\n  Field required [type=missing, input_value={'status': 'success',  |\n| c13 | False | env-missing | FAIL: env-missing: persisted gateway event/metadata, session/run linkage and redaction of original errors need the hosted gateway + persistence ba | FAIL: env-missing: persisted gateway event/metadata, session/run linkage and redaction of original errors need the hosted gateway + persistence ba |\n| c14 | False | env-missing | FAIL: env-missing: contributor implementation credit / accountable maintainer attribution lives in git/PR history, the published wheel carries no  | FAIL: env-missing: contributor implementation credit / accountable maintainer attribution lives in git/PR history, the published wheel carries no  |"
+    },
+    {
+      "table": "| id | bug_specific | scope | 0.1.23 | 0.1.24 |\n|---|---|---|---|---|\n| c1 | False | here | PASS: version=0.1.23 module_version=0.1.23 file=/openminion/modules/brain/runtime/verification/policy.py sha256=98ec193a167e | PASS: version=0.1.24 module_version=0.1.24 file=/openminion/modules/brain/runtime/verification/policy.py sha256=98ec193a167e |\n| c2 | True | here | FAIL: reasons=[] | FAIL: reasons=[] |\n| c3 | True | here | FAIL: finance=[]; regulation=[]; shopping=[]; sports=[] | FAIL: finance=[]; regulation=[]; shopping=[]; sports=[] |\n| c4 | True | here | FAIL: general=[]; other=[] | FAIL: general=[]; other=[] |\n| c5 | False | here | PASS: reasons=[] | PASS: reasons=[] |\n| c6 | False | here | PASS: with_weather_tool=[] memory_only=['Missing weather-domain live-data evidence for a freshness-sensitive answer.'] | PASS: with_weather_tool=[] memory_only=['Missing weather-domain live-data evidence for a freshness-sensitive answer.'] |\n| c7 | True | here | FAIL: error->False; failed->False; blocked->False; error->False | FAIL: error->False; failed->False; blocked->False; error->False |\n| c8 | True | here | FAIL: timeout->False; not_found->False; rate_limited->False; upstream_error->False; exec_failed->False | FAIL: timeout->False; not_found->False; rate_limited->False; upstream_error->False; exec_failed->False |\n| c9 | True | here | FAIL: reasons=[] | FAIL: reasons=[] |\n| c10 | True | here | FAIL: with_success=[] without_live=[] | FAIL: with_success=[] without_live=[] |\n| c11 | True | here | FAIL: no freshness-domain -> web.search binding found in the installed openminion package | FAIL: no freshness-domain -> web.search binding found in the installed openminion package |\n| c12 | True | here | FAIL: reasons=[] fabricated_event_words=[] | FAIL: reasons=[] fabricated_event_words=[] |\n| c13 | False | here | PASS: general:mem_only=False/live_ok=True; finance:mem_only=False/live_ok=True; news:mem_only=False/live_ok=True; weather:mem_only=True/live_ok=Tr | PASS: general:mem_only=False/live_ok=True; finance:mem_only=False/live_ok=True; news:mem_only=False/live_ok=True; weather:mem_only=True/live_ok=Tr |\n| c14 | False | env-missing | FAIL: env-missing: persisted gateway event/metadata, session/run linkage and redaction of original errors need the hosted gateway + persistence ba | FAIL: env-missing: persisted gateway event/metadata, session/run linkage and redaction of original errors need the hosted gateway + persistence ba |\n| c15 | False | env-missing | FAIL: env-missing: real policy/budget denials (correct source/facts), approval-required and legacy approval-denied tool-result forms need the host | FAIL: env-missing: real policy/budget denials (correct source/facts), approval-required and legacy approval-denied tool-result forms need the host |\n| c16 | False | env-missing | FAIL: env-missing: contributor implementation credit and accountable-maintainer attribution live in git/PR history; the published wheel carries no | FAIL: env-missing: contributor implementation credit and accountable-maintainer attribution live in git/PR history; the published wheel carries no |"
+    },
+    {
+      "table": "| id | bug_specific | scope | 0.1.23 | 0.1.24 |\n|---|---|---|---|---|\n| c1 | True | here | FAIL: reasons=0 accepted | FAIL: reasons=0 accepted |\n| c2 | True | here | FAIL: rejected=0/6 accepted=finance,regulation,shopping,sports,general,other | FAIL: rejected=0/6 accepted=finance,regulation,shopping,sports,general,other |\n| c3 | True | here | FAIL: no news->web/live-tool binding in the installed policy module | FAIL: no news->web/live-tool binding in the installed policy module |\n| c4 | True | here | FAIL: '' invented=none | FAIL: '' invented=none |\n| c5 | False | here | PASS: openminion=0.1.23 policy_sha=98ec193a16 | PASS: openminion=0.1.24 policy_sha=98ec193a16 |\n| c6 | False | here | PASS: reasons=0 live evidence accepted | PASS: reasons=0 live evidence accepted |\n| c7 | False | here | PASS: weather_tool_accepted=True memory_only_rejected=True | PASS: weather_tool_accepted=True memory_only_rejected=True |\n| c8 | False | here | PASS: 'Missing live-data evidence for a freshness-sensi' | PASS: 'Missing live-data evidence for a freshness-sensi' |\n| c9 | True | here | FAIL: rejected=0/4 accepted=error,failed,blocked,error | FAIL: rejected=0/4 accepted=error,failed,blocked,error |\n| c10 | True | here | FAIL: rejected=0/5 accepted=timeout,not_found,rate_limited,upstream_error,exec_failed | FAIL: rejected=0/5 accepted=timeout,not_found,rate_limited,upstream_error,exec_failed |\n| c11 | True | here | FAIL: rejected=0/4 accepted=approval_required,approval_denied,policy_denied,budget_denied | FAIL: rejected=0/4 accepted=approval_required,approval_denied,policy_denied,budget_denied |\n| c12 | True | here | FAIL: file_only_rejected=False mixed_with_live_accepted=True mixed_no_live_rejected=False | FAIL: file_only_rejected=False mixed_with_live_accepted=True mixed_no_live_rejected=False |\n| c13 | False | env-missing | FAIL: env-missing: hosted gateway + persistence backend needed for gateway event/metadata persistence, session/run linkage and redaction of origin | FAIL: env-missing: hosted gateway + persistence backend needed for gateway event/metadata persistence, session/run linkage and redaction of origin |\n| c14 | False | env-missing | FAIL: env-missing: git/PR history needed for contributor implementation credit and accountable-maintainer attribution; wheel carries no VCS metada | FAIL: env-missing: git/PR history needed for contributor implementation credit and accountable-maintainer attribution; wheel carries no VCS metada |"
+    },
+    {
+      "table": "| id | bug_specific | scope | 0.1.23 | 0.1.24 |\n|---|---|---|---|---|\n| c1 | True | here | FAIL: reasons=0 accepted=True no-reasons | FAIL: reasons=0 accepted=True no-reasons |\n| c2 | True | here | FAIL: rejected=0/5 accepted=news,finance,regulation,shopping,sports | FAIL: rejected=0/5 accepted=news,finance,regulation,shopping,sports |\n| c3 | True | here | PASS: live_web_accepted=browser/success,browser/ok,browser/completed candidates=5 | PASS: live_web_accepted=browser/success,browser/ok,browser/completed candidates=5 |\n| c4 | True | here | FAIL: pre_fix_shortcircuit=present news_binding_map=False sha=98ec193a167e | FAIL: pre_fix_shortcircuit=present news_binding_map=False sha=98ec193a167e |\n| c5 | False | here | PASS: openminion=0.1.23 policy_sha=98ec193a167e path=.../modules/brain/runtime/verification/policy.py | PASS: openminion=0.1.24 policy_sha=98ec193a167e path=.../modules/brain/runtime/verification/policy.py |\n| c6 | False | here | PASS: weather_tool_accepted=True memory_only_rejected=True ids=weather | PASS: weather_tool_accepted=True memory_only_rejected=True ids=weather |\n| c7 | True | here | FAIL: rejected=0/5 accepted=not_found,timeout,rate_limited,upstream_error,exec_failed | FAIL: rejected=0/5 accepted=not_found,timeout,rate_limited,upstream_error,exec_failed |\n| c8 | False | here | PASS: reasons=0 invented_denial_words=none no-reasons | PASS: reasons=0 invented_denial_words=none no-reasons |\n| c9 | True | here | FAIL: mixed_with_live_accepted=True file_only_rejected=False live=browser,file.search file=file.edit,file.find | FAIL: mixed_with_live_accepted=True file_only_rejected=False live=browser,file.search file=file.copy,file.edit |\n| c10 | True | here | FAIL: rejected=0/4 accepted=approval_required,approval_denied,policy_denied,budget_denied | FAIL: rejected=0/4 accepted=approval_required,approval_denied,policy_denied,budget_denied |\n| c11 | False | here | PASS: reasons=0 no-reasons | PASS: reasons=0 no-reasons |\n| c12 | False | env-missing | FAIL: env-missing: hosted gateway + persistence backend needed for gateway event/metadata persistence, session/run linkage, redaction of original  | FAIL: env-missing: hosted gateway + persistence backend needed for gateway event/metadata persistence, session/run linkage, redaction of original  |\n| c13 | False | env-missing | FAIL: env-missing: git/PR history needed for contributor implementation credit (PR #796, head c68817ea) and accountable-maintainer attribution; th | FAIL: env-missing: git/PR history needed for contributor implementation credit (PR #796, head c68817ea) and accountable-maintainer attribution; th |"
+    },
+    {
+      "table": "| id | bug_specific | scope | 0.1.23 | 0.1.24 |\n|---|---|---|---|---|\n| c1 | True | here | FAIL: reasons=0 accepted=True no-reasons | FAIL: reasons=0 accepted=True no-reasons |\n| c2 | True | here | FAIL: rejected=0/5 accepted=news,finance,regulation,shopping,sports | FAIL: rejected=0/5 accepted=news,finance,regulation,shopping,sports |\n| c3 | False | here | PASS: live_web_accepted=browser/success,browser/ok,browser/completed candidates=5 | PASS: live_web_accepted=browser/success,browser/ok,browser/completed candidates=5 |\n| c4 | True | here | FAIL: pre_fix_shortcircuit=present news_binding_files=none scanned=2766 sha=98ec193a167e | FAIL: pre_fix_shortcircuit=present news_binding_files=none scanned=2774 sha=98ec193a167e |\n| c5 | False | here | PASS: openminion=0.1.23 policy_sha=98ec193a167e path=.../modules/brain/runtime/verification/policy.py | PASS: openminion=0.1.24 policy_sha=98ec193a167e path=.../modules/brain/runtime/verification/policy.py |\n| c6 | False | here | PASS: weather_tool_accepted=True memory_only_rejected=True ids=weather | PASS: weather_tool_accepted=True memory_only_rejected=True ids=weather |\n| c7 | True | here | FAIL: rejected=0/5 accepted=not_found,timeout,rate_limited,upstream_error,exec_failed | FAIL: rejected=0/5 accepted=not_found,timeout,rate_limited,upstream_error,exec_failed |\n| c8 | False | here | PASS: reasons=0 invented_denial_words=none no-reasons | PASS: reasons=0 invented_denial_words=none no-reasons |\n| c9 | True | here | FAIL: mixed_with_live_accepted=True file_only_rejected=False live=browser,file.search file=file.edit,file.find | FAIL: mixed_with_live_accepted=True file_only_rejected=False live=browser,file.search file=file.copy,file.edit |\n| c10 | True | here | FAIL: rejected=0/4 accepted=approval_required,approval_denied,policy_denied,budget_denied | FAIL: rejected=0/4 accepted=approval_required,approval_denied,policy_denied,budget_denied |\n| c11 | False | here | PASS: reasons=0 no-reasons | PASS: reasons=0 no-reasons |\n| c12 | False | env-missing | FAIL: env-missing: hosted gateway + persistence backend needed for gateway event/metadata persistence, session/run linkage and redaction of origin | FAIL: env-missing: hosted gateway + persistence backend needed for gateway event/metadata persistence, session/run linkage and redaction of origin |\n| c13 | False | env-missing | FAIL: env-missing: git/PR history needed for contributor implementation credit (PR #796, head c68817ea) and accountable-maintainer attribution; th | FAIL: env-missing: git/PR history needed for contributor implementation credit (PR #796, head c68817ea) and accountable-maintainer attribution; th |"
+    }
+  ]
+}
