@@ -51,8 +51,8 @@ the package behaves the way the acceptance note asks. Tallyman runs the check th
    and checks which published releases contain each merge commit. `R_FIX` is the first release that contains all
    of them; `R_PREV` is the release before it. A fix that is on `dev` but in no release is `NOT_SHIPPED`; no model
    call is made.
-2. **Probe.** An OpenMinion agent gets the acceptance note and six tools: read the thread, list/read/grep the
-   installed `R_FIX` package, trial-run a probe on both releases, submit the probe. It must write at least one
+2. **Probe.** An OpenMinion agent gets the acceptance note and seven tools: read the thread, list/read/grep the
+   installed `R_FIX` package, run an exploratory snippet, trial-run a probe on both releases, submit the probe. It must write at least one
    check that reproduces the original defect. Trial runs execute in sandboxes with an empty home and no
    credentials; a model-backed check talks to a scripted OpenAI-compatible endpoint on 127.0.0.1.
 3. **Prove.** The submitted probe runs again from scratch on both releases (and optionally under Linux via WSL).
@@ -107,7 +107,7 @@ tallyman post 857                  # asks you before posting anything
 | Building block | How Tallyman uses it |
 |---|---|
 | Agent execution | one bounded `Agent.run_stream` turn per authoring attempt; `subagent()` per issue under a parent agent in sweeps |
-| Tools | six `@tool` functions bound to one issue; reads are `READ_ONLY`, the sandboxed runner is gated |
+| Tools | seven `@tool` functions bound to one issue; reads are `READ_ONLY`, the sandboxed runner is gated |
 | Permissions | `approval_callback` allows only the trial runner and only within its budget; posting is `dangerous=True` and needs a human |
 | Sessions | one session per issue attempt (`tallyman-issue-N-aK`); run ids, thread ids and stats go into the evidence |
 | Models | provider-neutral config: Venice, OpenRouter, or the `cortensor-portal` preset |

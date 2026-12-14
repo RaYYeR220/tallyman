@@ -46,7 +46,8 @@ Procedure:
    thread if you need more). List each item the note asks to verify.
 2. Find the exact names you need in the installed R_FIX package with tally_grep_source and tally_read_source
    (paths are relative to the installed `openminion` package). Budget: at most 6 reads/greps before your first
-   tally_trial_run. A trial run shows import and API mistakes faster than reading does.
+   tally_trial_run. To learn an API by running code (print a signature, a default, a return value), use
+   tally_explore: it runs a snippet on R_FIX and does not use up trial runs.
 3. Write the probe (contract below): at least one bug_specific check that reproduces the original defect, plus
    one check per acceptance item that can run here. Mark items that cannot run here as scope "env-missing".
 4. Call tally_trial_run with the full script. It runs the script on R_PREV and R_FIX and returns a table.

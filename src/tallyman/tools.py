@@ -55,8 +55,12 @@ def trial_hint(case: IssueCase, prev: ProbeRun | None, fix: ProbeRun) -> str:
         return ("Status: this probe would be ACCEPTED (" + "; ".join(v.reasons[:2]) + "). If every acceptance item "
                 "has a check, call tally_submit_probe now.")
     if v.verdict == "VACUOUS":
-        return ("Status: VACUOUS. No defect check fails on R_PREV, so the probe does not reproduce the original bug. "
-                "Make at least one bug_specific check exercise exactly what was broken before the fix.")
+        has_defect_check = any(c.bug_specific for c in fix.checks)
+        return ("Status: VACUOUS. " + ("No defect check fails on R_PREV, so the probe does not reproduce the original "
+                "bug. " if has_defect_check else "The probe has no bug_specific check at all; printing what you "
+                "discovered is not a check (use tally_explore for that). ") +
+                "Write at least one bug_specific check that exercises exactly what was broken before the fix "
+                "and asserts the fixed behaviour.")
     if v.verdict == "REJECTED":
         return ("Status: checks fail on R_FIX: " + "; ".join(r.split(":")[0] for r in v.reasons[:4]) + ". If that is "
                 "a probe mistake, fix it. If the published fix really fails the item, keep the check and submit.")
@@ -80,6 +84,8 @@ class CaseTools:
     submitted: dict[str, str] | None = None
     approvals: list[dict[str, Any]] = field(default_factory=list)
     log: Callable[[str], None] = lambda msg: None
+    max_explores: int = 3
+    explores: int = 0
     first_read_budget: int = 7
     read_budget_after_trial: int = 4
     reads_since_trial: int = 0
@@ -100,6 +106,8 @@ class CaseTools:
         name = tool_name.split(".")[-1]
         if name == "tally_trial_run":
             allowed = len(self.trials) < self.max_trials
+        elif name == "tally_explore":
+            allowed = self.explores < self.max_explores
         else:
             allowed = name == "tally_submit_probe"
         self.approvals.append({"tool": tool_name, "approval_id": approval_id, "allowed": allowed})
@@ -193,9 +201,26 @@ class CaseTools:
             """Submit the final probe script and a two-sentence summary of what it verifies."""
             if "CHECK" not in script:
                 return "rejected: the script prints no CHECK lines"
+            last = next((t for t in reversed(self.trials) if t["script"] == script), None)
+            if last is not None and not any(c.get("bug_specific") for c in (last["fix"] or {}).get("checks", [])):
+                return ("rejected: this probe has no bug_specific check, so it cannot show the defect on R_PREV. "
+                        "Add a check that reproduces the original bug, trial-run it, then submit.")
             self.submitted = {"script": script, "summary": summary}
             self.log(f"    agent · submits the probe: {summary[:140]}")
             return "probe recorded; Tallyman will re-run it from scratch on both releases"
 
+        @tool(name="tally_explore", min_scope="WRITE_SAFE", idempotent=False)
+        def tally_explore(snippet: str) -> str:
+            """Run a short exploratory Python snippet on R_FIX only (e.g. print a signature or a default) and return
+            its output. Use it to learn the API; it does not count as a trial run."""
+            if self.explores >= self.max_explores:
+                return "explore budget exhausted; write the probe and call tally_trial_run"
+            self.explores += 1
+            self.log(f"    agent · explores {case.r_fix} ({self.explores}/{self.max_explores})")
+            run = sandbox.run_probe(case.r_fix, snippet, timeout=120)
+            out = (run.stdout_tail or "")[-2500:]
+            err = (run.stderr_tail or "")[-1200:]
+            return f"exit={run.exit_code}\nstdout:\n{out}\nstderr:\n{err}"
+
         return [tally_read_issue, tally_list_source, tally_read_source, tally_grep_source,
-                tally_trial_run, tally_submit_probe]
+                tally_explore, tally_trial_run, tally_submit_probe]

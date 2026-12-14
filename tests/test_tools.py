@@ -79,3 +79,15 @@ def test_rescue_script_takes_the_last_probe_block():
     text = "Here it is:\n```python\nprint('x')\n```\nand\n```python\nprint('CHECK ' + '{}')\nprint('DONE')\n```"
     assert rescue_script(text).startswith("print('CHECK '")
     assert rescue_script("no code") is None
+
+
+def test_submit_rejects_probe_without_defect_check(monkeypatch):
+    def fake_pair(prev, fix, script, timeout=0):
+        mk = lambda v: ProbeRun(version=v, platform="p", checks=[Check(id="c1", passed=True, bug_specific=False)])
+        return mk(prev), mk(fix)
+    monkeypatch.setattr(tools.sandbox, "run_pair", fake_pair)
+    box = tools.CaseTools(case=CASE, thread=THREAD)
+    f = by_name(box)
+    out = f["tally_trial_run"]("print('CHECK {}')")
+    assert "no bug_specific check at all" in out
+    assert f["tally_submit_probe"]("print('CHECK {}')", "s").startswith("rejected: this probe has no bug_specific")
