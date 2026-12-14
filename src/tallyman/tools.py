@@ -105,6 +105,17 @@ class CaseTools:
         self.approvals.append({"tool": tool_name, "approval_id": approval_id, "allowed": allowed})
         return allowed
 
+    def run_trial(self, script: str) -> str:
+        case = self.case
+        prev, fix = sandbox.run_pair(case.r_prev, case.r_fix, script)
+        self.reads_since_trial = 0
+        table = trial_table(prev, fix, case.r_prev, case.r_fix)
+        self.log("      " + summary_line(prev, fix))
+        self.trials.append({"script": script, "table": table,
+                            "prev": prev.model_dump(mode="json", by_alias=True) if prev else None,
+                            "fix": fix.model_dump(mode="json", by_alias=True)})
+        return f"trial {len(self.trials)}/{self.max_trials}\n{table}\n\n{trial_hint(case, prev, fix)}"
+
     def build(self) -> list:
         case, thread = self.case, self.thread
         versions = [v for v in (case.r_prev, case.r_fix) if v]
@@ -175,14 +186,7 @@ class CaseTools:
             if len(self.trials) >= self.max_trials:
                 return "trial budget exhausted; submit the best probe with tally_submit_probe"
             self.log(f"    agent · trial run {len(self.trials) + 1}/{self.max_trials} on {case.r_prev} and {case.r_fix}")
-            prev, fix = sandbox.run_pair(case.r_prev, case.r_fix, script)
-            self.reads_since_trial = 0
-            table = trial_table(prev, fix, case.r_prev, case.r_fix)
-            self.log("      " + summary_line(prev, fix))
-            self.trials.append({"script": script, "table": table,
-                                "prev": prev.model_dump(mode="json", by_alias=True) if prev else None,
-                                "fix": fix.model_dump(mode="json", by_alias=True)})
-            return f"trial {len(self.trials)}/{self.max_trials}\n{table}\n\n{trial_hint(case, prev, fix)}"
+            return self.run_trial(script)
 
         @tool(name="tally_submit_probe", min_scope="WRITE_SAFE", idempotent=True)
         def tally_submit_probe(script: str, summary: str) -> str:

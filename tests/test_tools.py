@@ -72,3 +72,10 @@ def test_read_budget_forces_a_trial(fake_pkg):
     f["tally_grep_source"]("0.1.25", "close")
     f["tally_read_source"]("0.1.25", "modules/store.py")
     assert f["tally_read_source"]("0.1.25", "modules/store.py").startswith("Read budget reached")
+
+
+def test_rescue_script_takes_the_last_probe_block():
+    from tallyman.agent import rescue_script
+    text = "Here it is:\n```python\nprint('x')\n```\nand\n```python\nprint('CHECK ' + '{}')\nprint('DONE')\n```"
+    assert rescue_script(text).startswith("print('CHECK '")
+    assert rescue_script("no code") is None

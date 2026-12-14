@@ -37,6 +37,14 @@ class AuthorResult:
     diagnostics: dict[str, Any] = field(default_factory=dict)
 
 
+def rescue_script(text: str) -> str | None:
+    """The last ```python block in a reply that prints CHECK lines, if any."""
+    import re
+    blocks = re.findall(r"```(?:python|py)?\s*\n(.*?)```", text or "", re.S)
+    good = [b for b in blocks if "CHECK" in b and "print" in b]
+    return good[-1] if good else None
+
+
 def clerk(model: str | None = None) -> Agent:
     """The parent agent a sweep delegates from: it owns the config, model choice and runtime."""
     return Agent(config_path=config_path(), model=model, name="tallyman",
@@ -77,6 +85,8 @@ def author_probe(case: IssueCase, thread: Thread, *, model: str | None = None, p
             kind = event.get("kind") or event.get("type") if isinstance(event, dict) else type(event).__name__
             events.append(str(kind))
 
+        if k > 1:  # a new attempt gets a fresh, smaller read allowance
+            box.reads_since_trial = max(0, box.first_read_budget - box.read_budget_after_trial)
         log(f"  attempt {k}/{max_attempts} · session {sid}")
         try:
             with worker:
@@ -88,6 +98,12 @@ def author_probe(case: IssueCase, thread: Thread, *, model: str | None = None, p
                              "stream_events": len(events), "stream_kinds": sorted(set(events)),
                              **{key: md.get(key) for key in DIAG_KEYS if key in md}})
             result.reply = r.text
+            rescued = rescue_script(r.text)
+            if rescued and not box.submitted and len(box.trials) < max_trials:
+                # The model wrote the probe into its reply instead of calling the runner: run it for it, so the
+                # next attempt starts from a real trial table instead of from scratch.
+                log("    tallyman · the reply contains a probe; trial-running it")
+                box.run_trial(rescued)
         except (ProviderError, TurnTimeoutError) as exc:
             result.error = f"{type(exc).__name__}: {getattr(exc, 'code', '')} {getattr(exc, 'message', exc)}"
             attempts.append({"attempt": k, "session_id": sid, "error": result.error})
