@@ -20,12 +20,16 @@ def collect_rows() -> list[dict]:
         d = store.results_dir(v.issue)
         diag = json.loads((d / "diagnostics.json").read_text(encoding="utf-8")) if (d / "diagnostics.json").exists() else {}
         replay = store.read_model(d / "replay.json", type(v))
+        thread = store.read_thread(v.issue)
+        labels = thread.labels if thread else []
         rows.append({
             "issue": v.issue,
             "title": case.title,
             "url": case.url,
             "verdict": v.verdict,
             "reasons": v.reasons,
+            "labels": labels,
+            "cortensor": "cortensor" in (case.title + " " + " ".join(labels)).lower(),
             "r_prev": case.r_prev,
             "r_fix": case.r_fix,
             "fix_prs": [m.number for m in case.merged_prs],

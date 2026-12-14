@@ -252,7 +252,7 @@ const order = {REJECTED:0,ACCEPTED:1,VACUOUS:2,NOT_VERIFIABLE_HERE:3,PROBE_ERROR
 let filter = 'ALL';
 function renderTable(){
   tbody.innerHTML='';
-  rows.filter(r => filter==='ALL' || r.verdict===filter).sort((a,b)=>(order[a.verdict]-order[b.verdict])||(b.issue-a.issue)).forEach(r => {
+  rows.filter(r => filter==='ALL' || r.verdict===filter || (filter==='CORTENSOR' && r.cortensor)).sort((a,b)=>(order[a.verdict]-order[b.verdict])||(b.issue-a.issue)).forEach(r => {
     const d = defects(r); const passFix = r.checks.filter(c=>c.fix).length;
     const tr = document.createElement('tr'); tr.className='row';
     tr.innerHTML = `<td><span class="pill v-${r.verdict}">${r.verdict.replaceAll('_',' ').toLowerCase()}</span></td>
@@ -273,9 +273,9 @@ function renderTable(){
   });
 }
 const fs = document.getElementById('filters');
-['ALL','ACCEPTED','REJECTED','VACUOUS','NOT_VERIFIABLE_HERE','PROBE_ERROR','NOT_SHIPPED'].forEach(v => {
-  const n = v==='ALL' ? rows.length : count(v); if (v!=='ALL' && !n) return;
-  const b = document.createElement('button'); b.textContent = `${v.replaceAll('_',' ').toLowerCase()} ${n}`; b.className = v===filter?'on':'';
+['ALL','ACCEPTED','REJECTED','VACUOUS','NOT_VERIFIABLE_HERE','PROBE_ERROR','NOT_SHIPPED','CORTENSOR'].forEach(v => {
+  const n = v==='ALL' ? rows.length : v==='CORTENSOR' ? rows.filter(r=>r.cortensor).length : count(v); if (v!=='ALL' && !n) return;
+  const b = document.createElement('button'); b.textContent = v==='CORTENSOR' ? `cortensor provider ${n}` : `${v.replaceAll('_',' ').toLowerCase()} ${n}`; b.className = v===filter?'on':'';
   b.onclick = () => { filter=v; [...fs.children].forEach(x=>x.className=''); b.className='on'; renderTable(); };
   fs.appendChild(b);
 });
