@@ -54,7 +54,7 @@ def test_trial_budget_and_approval_policy(monkeypatch):
     f["tally_trial_run"]("x")
     assert "budget exhausted" in f["tally_trial_run"]("y")
     assert len(calls) == 2
-    assert box.approval_callback("tally_trial_run", {}, "a3") is False  # budget spent: deny further runs
+    assert box.approval_callback("tally_trial_run", {}, "a3") is True  # the tool itself refuses past its budget
 
 
 def test_submit_requires_check_lines():

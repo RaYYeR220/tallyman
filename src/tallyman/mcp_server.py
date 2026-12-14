@@ -15,6 +15,11 @@ from .report import comment_markdown
 
 def build_server():
     from mcp.server.mcpserver import MCPServer
+    from mcp.types import ToolAnnotations
+
+    # Declared read-only, idempotent and closed-world, so MCP clients (OpenMinion derives tool risk from these
+    # hints) can call them without a write confirmation.
+    read_only = ToolAnnotations(readOnlyHint=True, destructiveHint=False, idempotentHint=True, openWorldHint=False)
 
     server = MCPServer(
         name="tallyman",
@@ -22,7 +27,7 @@ def build_server():
                       "asks on the published PyPI wheel, with the previous release as a negative control."),
     )
 
-    @server.tool(name="tallyman_verdict", description="Recorded release-acceptance verdict for one openminion issue.")
+    @server.tool(name="tallyman_verdict", annotations=read_only, description="Recorded release-acceptance verdict for one openminion issue.")
     def tallyman_verdict(issue: int) -> dict:
         v, case = store.read_verdict(issue), store.read_case(issue)
         if not v or not case:
@@ -32,12 +37,12 @@ def build_server():
                 "checks": [{"id": c.id, "claim": c.claim, "passed_on_fix": c.passed, "defect_check": c.bug_specific,
                             "scope": c.scope} for c in (v.fix.checks if v.fix else [])]}
 
-    @server.tool(name="tallyman_report", description="Closure-ready markdown report for one verified issue.")
+    @server.tool(name="tallyman_report", annotations=read_only, description="Closure-ready markdown report for one verified issue.")
     def tallyman_report(issue: int) -> str:
         v, case = store.read_verdict(issue), store.read_case(issue)
         return comment_markdown(v, case) if v and case else f"#{issue} has no recorded verdict."
 
-    @server.tool(name="tallyman_board", description="Counts per verdict and the issues in each, across all recorded results.")
+    @server.tool(name="tallyman_board", annotations=read_only, description="Counts per verdict and the issues in each, across all recorded results.")
     def tallyman_board() -> dict:
         vs = store.all_verdicts()
         by: dict[str, list[int]] = {}

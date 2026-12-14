@@ -100,16 +100,11 @@ class CaseTools:
         return None
 
     def approval_callback(self, tool_name: str, args: dict[str, Any], approval_id: str) -> bool:
-        """Code-enforced policy for unattended runs: the sandboxed trial runner (within its budget) and the
-        submission into Tallyman's own results are the only gated calls this agent may make. Everything else,
-        including anything that could reach GitHub, is denied."""
+        """Code-enforced policy for unattended runs: only Tallyman's own gated tools are allowed; anything else,
+        including anything that could reach GitHub, is denied. Budgets are enforced inside the tools, which answer
+        "budget exhausted" instead of running: a denied confirmation would end the whole turn."""
         name = tool_name.split(".")[-1]
-        if name == "tally_trial_run":
-            allowed = len(self.trials) < self.max_trials
-        elif name == "tally_explore":
-            allowed = self.explores < self.max_explores
-        else:
-            allowed = name == "tally_submit_probe"
+        allowed = name in {"tally_trial_run", "tally_explore", "tally_submit_probe"}
         self.approvals.append({"tool": tool_name, "approval_id": approval_id, "allowed": allowed})
         return allowed
 
