@@ -1,0 +1,234 @@
+{
+  "issue": 602,
+  "verdict": "REJECTED",
+  "reasons": [
+    "c5 fails on published 0.1.23: The canonical termination vocabulary must contain a value denoting truncated or safety-filtered output. — observed: vocab=[] @ []"
+  ],
+  "r_prev": "0.1.22",
+  "r_fix": "0.1.23",
+  "prev": {
+    "version": "0.1.22",
+    "platform": "Windows 11 (AMD64)",
+    "python": "3.12.11",
+    "import_path": "C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.22\\Lib\\site-packages\\openminion\\__init__.py",
+    "wheel_sha256": "5f3ec671b74febf07818350aadcd4bfbf4c54d0706fcbfba6572605781683f4b",
+    "record_ok": 2804,
+    "record_files": 2804,
+    "checks": [
+      {
+        "id": "c0",
+        "claim": "The artifact under test is an identifiable published openminion release.",
+        "pass": true,
+        "observed": "openminion==0.1.22 @ openminion",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c1",
+        "claim": "A provider answer cut off with finish_reason=length must not be reported as an ordinary stop.",
+        "pass": false,
+        "observed": "fr=stop tool_loop=model_final",
+        "bug_specific": true,
+        "scope": "provider-scripted"
+      },
+      {
+        "id": "c2",
+        "claim": "A truncated turn must retain the provider's finish reason (length).",
+        "pass": false,
+        "observed": "fr=stop",
+        "bug_specific": true,
+        "scope": "provider-scripted"
+      },
+      {
+        "id": "c3",
+        "claim": "A provider answer stopped by a safety filter (finish_reason=content_filter) must not be reported as an ordinary stop.",
+        "pass": false,
+        "observed": "fr=stop tool_loop=model_final",
+        "bug_specific": true,
+        "scope": "provider-scripted"
+      },
+      {
+        "id": "c4",
+        "claim": "A safety-filtered turn must retain the provider's finish reason (content_filter).",
+        "pass": false,
+        "observed": "fr=stop",
+        "bug_specific": true,
+        "scope": "provider-scripted"
+      },
+      {
+        "id": "c5",
+        "claim": "The canonical termination vocabulary must contain a value denoting truncated or safety-filtered output.",
+        "pass": false,
+        "observed": "vocab=[] @ []",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c6",
+        "claim": "The canonical termination vocabulary must keep its pre-existing stop/tool_calls/error values (error/tool precedence contract).",
+        "pass": false,
+        "observed": "missing=['error', 'stop', 'tool_calls'] size=0",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c7",
+        "claim": "An ordinary completed provider turn must still be reported as an ordinary stop.",
+        "pass": true,
+        "observed": "fr=stop",
+        "bug_specific": false,
+        "scope": "provider-scripted"
+      },
+      {
+        "id": "c8",
+        "claim": "A failed provider call must keep error precedence and must not be reported as an ordinary successful stop.",
+        "pass": true,
+        "observed": "provider error raised: ProviderError",
+        "bug_specific": false,
+        "scope": "provider-scripted"
+      },
+      {
+        "id": "c9",
+        "claim": "The public brain StepOutput schema must remain importable and structurally intact.",
+        "pass": true,
+        "observed": "brain fields=['action_result', 'kind', 'memory_capture_bundle_result', 'message']",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c10",
+        "claim": "The cut-off answer must be delivered unchanged (byte-identical) while the provider reason is retained, so a byte-identical meta/freshness substitution cannot reset it.",
+        "pass": false,
+        "observed": "answer@output fr=stop",
+        "bug_specific": false,
+        "scope": "provider-scripted"
+      },
+      {
+        "id": "c11",
+        "claim": "The brain meta/freshness substitution surface must remain available with its existing public names.",
+        "pass": true,
+        "observed": "meta types=['MetaDirective', 'MetaMetrics', 'MetaResult']",
+        "bug_specific": false,
+        "scope": "here"
+      }
+    ],
+    "exit_code": 0,
+    "seconds": 52.1,
+    "stdout_tail": "CHECK {\"id\": \"c0\", \"claim\": \"The artifact under test is an identifiable published openminion release.\", \"pass\": true, \"observed\": \"openminion==0.1.22 @ openminion\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c1\", \"claim\": \"A provider answer cut off with finish_reason=length must not be reported as an ordinary stop.\", \"pass\": false, \"observed\": \"fr=stop tool_loop=model_final\", \"bug_specific\": true, \"scope\": \"provider-scripted\"}\nCHECK {\"id\": \"c2\", \"claim\": \"A truncated turn must retain the provider's finish reason (length).\", \"pass\": false, \"observed\": \"fr=stop\", \"bug_specific\": true, \"scope\": \"provider-scripted\"}\nCHECK {\"id\": \"c3\", \"claim\": \"A provider answer stopped by a safety filter (finish_reason=content_filter) must not be reported as an ordinary stop.\", \"pass\": false, \"observed\": \"fr=stop tool_loop=model_final\", \"bug_specific\": true, \"scope\": \"provider-scripted\"}\nCHECK {\"id\": \"c4\", \"claim\": \"A safety-filtered turn must retain the provider's finish reason (content_filter).\", \"pass\": false, \"observed\": \"fr=stop\", \"bug_specific\": true, \"scope\": \"provider-scripted\"}\nCHECK {\"id\": \"c5\", \"claim\": \"The canonical termination vocabulary must contain a value denoting truncated or safety-filtered output.\", \"pass\": false, \"observed\": \"vocab=[] @ []\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c6\", \"claim\": \"The canonical termination vocabulary must keep its pre-existing stop/tool_calls/error values (error/tool precedence contract).\", \"pass\": false, \"observed\": \"missing=['error', 'stop', 'tool_calls'] size=0\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c7\", \"claim\": \"An ordinary completed provider turn must still be reported as an ordinary stop.\", \"pass\": true, \"observed\": \"fr=stop\", \"bug_specific\": false, \"scope\": \"provider-scripted\"}\nCHECK {\"id\": \"c8\", \"claim\": \"A failed provider call must keep error precedence and must not be reported as an ordinary successful stop.\", \"pass\": true, \"observed\": \"provider error raised: ProviderError\", \"bug_specific\": false, \"scope\": \"provider-scripted\"}\nCHECK {\"id\": \"c9\", \"claim\": \"The public brain StepOutput schema must remain importable and structurally intact.\", \"pass\": true, \"observed\": \"brain fields=['action_result', 'kind', 'memory_capture_bundle_result', 'message']\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c10\", \"claim\": \"The cut-off answer must be delivered unchanged (byte-identical) while the provider reason is retained, so a byte-identical meta/freshness substitution cannot reset it.\", \"pass\": false, \"observed\": \"answer@output fr=stop\", \"bug_specific\": false, \"scope\": \"provider-scripted\"}\nCHECK {\"id\": \"c11\", \"claim\": \"The brain meta/freshness substitution surface must remain available with its existing public names.\", \"pass\": true, \"observed\": \"meta types=['MetaDirective', 'MetaMetrics', 'MetaResult']\", \"bug_specific\": false, \"scope\": \"here\"}\nDONE\n",
+    "stderr_tail": ""
+  },
+  "fix": {
+    "version": "0.1.23",
+    "platform": "Windows 11 (AMD64)",
+    "python": "3.12.11",
+    "import_path": "C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.23\\Lib\\site-packages\\openminion\\__init__.py",
+    "wheel_sha256": "04e5e0a8af9645b74fac1b74adb680508ce3de367739f23eac4ffa220d53affa",
+    "record_ok": 2804,
+    "record_files": 2804,
+    "checks": [
+      {
+        "id": "c0",
+        "claim": "The artifact under test is an identifiable published openminion release.",
+        "pass": true,
+        "observed": "openminion==0.1.23 @ openminion",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c1",
+        "claim": "A provider answer cut off with finish_reason=length must not be reported as an ordinary stop.",
+        "pass": true,
+        "observed": "fr=length tool_loop=model_final",
+        "bug_specific": true,
+        "scope": "provider-scripted"
+      },
+      {
+        "id": "c2",
+        "claim": "A truncated turn must retain the provider's finish reason (length).",
+        "pass": true,
+        "observed": "fr=length",
+        "bug_specific": true,
+        "scope": "provider-scripted"
+      },
+      {
+        "id": "c3",
+        "claim": "A provider answer stopped by a safety filter (finish_reason=content_filter) must not be reported as an ordinary stop.",
+        "pass": true,
+        "observed": "fr=content_filter tool_loop=model_final",
+        "bug_specific": true,
+        "scope": "provider-scripted"
+      },
+      {
+        "id": "c4",
+        "claim": "A safety-filtered turn must retain the provider's finish reason (content_filter).",
+        "pass": true,
+        "observed": "fr=content_filter",
+        "bug_specific": true,
+        "scope": "provider-scripted"
+      },
+      {
+        "id": "c5",
+        "claim": "The canonical termination vocabulary must contain a value denoting truncated or safety-filtered output.",
+        "pass": false,
+        "observed": "vocab=[] @ []",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c6",
+        "claim": "The canonical termination vocabulary must keep its pre-existing stop/tool_calls/error values (error/tool precedence contract).",
+        "pass": false,
+        "observed": "missing=['error', 'stop', 'tool_calls'] size=0",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c7",
+        "claim": "An ordinary completed provider turn must still be reported as an ordinary stop.",
+        "pass": true,
+        "observed": "fr=stop",
+        "bug_specific": false,
+        "scope": "provider-scripted"
+      },
+      {
+        "id": "c8",
+        "claim": "A failed provider call must keep error precedence and must not be reported as an ordinary successful stop.",
+        "pass": true,
+        "observed": "provider error raised: ProviderError",
+        "bug_specific": false,
+        "scope": "provider-scripted"
+      },
+      {
+        "id": "c9",
+        "claim": "The public brain StepOutput schema must remain importable and structurally intact.",
+        "pass": true,
+        "observed": "brain fields=['action_result', 'kind', 'memory_capture_bundle_result', 'message']",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c10",
+        "claim": "The cut-off answer must be delivered unchanged (byte-identical) while the provider reason is retained, so a byte-identical meta/freshness substitution cannot reset it.",
+        "pass": true,
+        "observed": "answer@output fr=length",
+        "bug_specific": false,
+        "scope": "provider-scripted"
+      },
+      {
+        "id": "c11",
+        "claim": "The brain meta/freshness substitution surface must remain available with its existing public names.",
+        "pass": true,
+        "observed": "meta types=['MetaDirective', 'MetaMetrics', 'MetaResult']",
+        "bug_specific": false,
+        "scope": "here"
+      }
+    ],
+    "exit_code": 0,
+    "seconds": 51.7,
+    "stdout_tail": "CHECK {\"id\": \"c0\", \"claim\": \"The artifact under test is an identifiable published openminion release.\", \"pass\": true, \"observed\": \"openminion==0.1.23 @ openminion\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c1\", \"claim\": \"A provider answer cut off with finish_reason=length must not be reported as an ordinary stop.\", \"pass\": true, \"observed\": \"fr=length tool_loop=model_final\", \"bug_specific\": true, \"scope\": \"provider-scripted\"}\nCHECK {\"id\": \"c2\", \"claim\": \"A truncated turn must retain the provider's finish reason (length).\", \"pass\": true, \"observed\": \"fr=length\", \"bug_specific\": true, \"scope\": \"provider-scripted\"}\nCHECK {\"id\": \"c3\", \"claim\": \"A provider answer stopped by a safety filter (finish_reason=content_filter) must not be reported as an ordinary stop.\", \"pass\": true, \"observed\": \"fr=content_filter tool_loop=model_final\", \"bug_specific\": true, \"scope\": \"provider-scripted\"}\nCHECK {\"id\": \"c4\", \"claim\": \"A safety-filtered turn must retain the provider's finish reason (content_filter).\", \"pass\": true, \"observed\": \"fr=content_filter\", \"bug_specific\": true, \"scope\": \"provider-scripted\"}\nCHECK {\"id\": \"c5\", \"claim\": \"The canonical termination vocabulary must contain a value denoting truncated or safety-filtered output.\", \"pass\": false, \"observed\": \"vocab=[] @ []\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c6\", \"claim\": \"The canonical termination vocabulary must keep its pre-existing stop/tool_calls/error values (error/tool precedence contract).\", \"pass\": false, \"observed\": \"missing=['error', 'stop', 'tool_calls'] size=0\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c7\", \"claim\": \"An ordinary completed provider turn must still be reported as an ordinary stop.\", \"pass\": true, \"observed\": \"fr=stop\", \"bug_specific\": false, \"scope\": \"provider-scripted\"}\nCHECK {\"id\": \"c8\", \"claim\": \"A failed provider call must keep error precedence and must not be reported as an ordinary successful stop.\", \"pass\": true, \"observed\": \"provider error raised: ProviderError\", \"bug_specific\": false, \"scope\": \"provider-scripted\"}\nCHECK {\"id\": \"c9\", \"claim\": \"The public brain StepOutput schema must remain importable and structurally intact.\", \"pass\": true, \"observed\": \"brain fields=['action_result', 'kind', 'memory_capture_bundle_result', 'message']\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c10\", \"claim\": \"The cut-off answer must be delivered unchanged (byte-identical) while the provider reason is retained, so a byte-identical meta/freshness substitution cannot reset it.\", \"pass\": true, \"observed\": \"answer@output fr=length\", \"bug_specific\": false, \"scope\": \"provider-scripted\"}\nCHECK {\"id\": \"c11\", \"claim\": \"The brain meta/freshness substitution surface must remain available with its existing public names.\", \"pass\": true, \"observed\": \"meta types=['MetaDirective', 'MetaMetrics', 'MetaResult']\", \"bug_specific\": false, \"scope\": \"here\"}\nDONE\n",
+    "stderr_tail": ""
+  },
+  "linux_fix": null,
+  "probe_sha256": "1d241a06c76be98748a31f20891d3ee652402b4d19254135f9b93ffb7656e804",
+  "decided_at": "2026-12-14T21:10:45+00:00"
+}
