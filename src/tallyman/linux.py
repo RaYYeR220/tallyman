@@ -30,6 +30,13 @@ fi
 W=$(mktemp -d); cp "$SRC/probe.py" "$SRC/scripted_provider.py" "$W/"
 cd "$W"
 echo "TALLYMAN_INFO $("$ENV/bin/python" -c 'import openminion,platform;print(openminion.__version__+"|"+openminion.__file__+"|"+platform.python_version()+"|"+platform.platform())')"
+echo "TALLYMAN_RECORD $("$ENV/bin/python" -c 'import base64,hashlib,importlib.metadata as m,pathlib
+d=m.distribution("openminion");ok=n=0
+for f in d.files or []:
+    if not f.hash: continue
+    n+=1;p=pathlib.Path(f.locate())
+    if p.exists(): ok+=base64.urlsafe_b64encode(hashlib.new(f.hash.mode,p.read_bytes()).digest()).rstrip(b"=").decode()==f.hash.value
+print(ok,n)')"
 env -i PATH=/usr/bin:/bin HOME="$W" OPENMINION_HOME="$W" OPENMINION_DATA_ROOT="$W/.openminion" PYTHONIOENCODING=utf-8 \
   NO_PROXY=127.0.0.1,localhost TALLYMAN_PROBE=1 TALLYMAN_CONFIG_TEMPLATE="$ENV/agents.template.json" \
   timeout "$TIMEOUT" "$ENV/bin/python" probe.py
@@ -62,6 +69,7 @@ def run_probe(version: str, script: str, timeout: int = sandbox.DEFAULT_TIMEOUT)
         exit_line = next((l for l in out.splitlines() if l.startswith("TALLYMAN_EXIT ")), "TALLYMAN_EXIT 1")
         code = int(exit_line.split()[1])
         ver, path, py, plat = (info.split("|") + ["", "", "", ""])[:4]
+        rec = next((l.split()[1:3] for l in out.splitlines() if l.startswith("TALLYMAN_RECORD ")), None)
         checks = sandbox.parse_checks(out)
         if code == 124:
             checks.append(Check(id="timeout", claim="probe finished within the time budget", passed=False,
@@ -71,6 +79,8 @@ def run_probe(version: str, script: str, timeout: int = sandbox.DEFAULT_TIMEOUT)
                                 observed=(r.stderr or out)[-600:]))
         return ProbeRun(version=version, platform=f"Linux via WSL ({plat})", python=py, import_path=path,
                         wheel_sha256=releases.wheel_sha256(version), checks=checks, exit_code=code,
+                        record_ok=int(rec[0]) if rec and len(rec) == 2 else None,
+                        record_files=int(rec[1]) if rec and len(rec) == 2 else None,
                         seconds=round(time.time() - started, 1), stdout_tail=out[-4000:], stderr_tail=r.stderr[-4000:])
     except subprocess.TimeoutExpired:
         return None
