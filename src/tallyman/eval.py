@@ -99,3 +99,17 @@ def summarize(pos: list[dict], neg: list[dict]) -> dict:
     }
     store.write_json(store.results_root() / "eval.json", summary)
     return summary
+
+
+def summarize_recorded(positive: list[int], negative: list[int]) -> dict:
+    """Backtest summary from verdicts already recorded under the current results root."""
+    pos, neg = [], []
+    for n in positive:
+        v = store.read_verdict(n)
+        pos.append({"issue": n, "outcome": v.verdict if v else "MISSING", "r_prev": v.r_prev if v else None,
+                    "r_fix": v.r_fix if v else None})
+    for n in negative:
+        v = store.read_verdict(n)
+        outcome = v.verdict if v else "MISSING"
+        neg.append({"issue": n, "outcome": outcome, "defect_on_published": outcome == "ACCEPTED" and v.r_fix == "dev"})
+    return summarize(pos, neg)

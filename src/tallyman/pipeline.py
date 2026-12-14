@@ -64,9 +64,19 @@ def save(case: IssueCase, v: Verdict, script: str | None, extra: dict | None = N
     return d
 
 
+def against_dev_case(case: IssueCase) -> IssueCase:
+    """Negative control for a merged-but-unreleased fix: latest published wheel vs the `dev` branch."""
+    latest = releases.published_versions()[-1]
+    return case.model_copy(update={"r_prev": latest, "r_fix": "dev", "not_shipped_reason": None})
+
+
 def verify(n: int, *, model: str | None = None, reuse_probe: bool = True, parent=None, linux: bool = False,
-           log: Log = _noop) -> Verdict:
+           against_dev: bool = False, log: Log = _noop) -> Verdict:
     thread, case = collect(n, log=log)
+    if against_dev and not case.shipped and case.merged_prs:
+        case = against_dev_case(case)
+        store.write_json(store.results_dir(n) / "case.json", case)
+        log(f"#{n}: fix not released; checking published {case.r_prev} against dev")
     if not case.shipped:
         v = decide(case, None, None)
         save(case, v, None)

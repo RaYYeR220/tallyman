@@ -48,12 +48,14 @@ def _kill_tree(pid: int) -> None:
             pass
 
 
-def _run_issue(n: int, slot: int, model: str | None, linux: bool, fresh: bool, log: Log) -> str:
+def _run_issue(n: int, slot: int, model: str | None, linux: bool, fresh: bool, log: Log,
+               against_dev: bool = False) -> str:
     root = slot_root(slot)
     env = dict(os.environ, OPENMINION_HOME=str(root), OPENMINION_DATA_ROOT=str(root),
                TALLYMAN_CONFIG=str(root / "agents.json"))
     cmd = [sys.executable, "-m", "tallyman.cli", "verify", str(n), "--delegate"]
     cmd += (["--model", model] if model else []) + (["--linux"] if linux else []) + (["--fresh"] if fresh else [])
+    cmd += ["--against-dev"] if against_dev else []
     logs = store.results_dir(n) / "worker.log"
     with logs.open("w", encoding="utf-8") as fh:
         kw = {"start_new_session": True} if os.name != "nt" else {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
@@ -76,7 +78,8 @@ def _run_issue(n: int, slot: int, model: str | None, linux: bool, fresh: bool, l
 
 
 def run_sweep(*, label: str, limit: int, model: str | None, linux: bool, only: list[int] | None, log: Log,
-              shards: int | None = None, fresh: bool = False, reverse: bool = False) -> dict[int, str]:
+              shards: int | None = None, fresh: bool = False, reverse: bool = False,
+              against_dev: bool = False) -> dict[int, str]:
     issues = sorted(set(only or github.issues_with_label(label)), reverse=reverse)
     if limit:
         issues = issues[:limit]
@@ -94,7 +97,7 @@ def run_sweep(*, label: str, limit: int, model: str | None, linux: bool, only: l
             if done and not fresh and done.verdict != "PROBE_ERROR" and store.read_probe(n):
                 result[n] = done.verdict  # another sweep already authored and ran this one
                 continue
-            result[n] = _run_issue(n, slot, model, linux, fresh, log)
+            result[n] = _run_issue(n, slot, model, linux, fresh, log, against_dev)
 
     with ThreadPoolExecutor(max_workers=slots) as pool:
         list(pool.map(drain, range(slots)))

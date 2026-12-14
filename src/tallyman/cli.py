@@ -37,7 +37,8 @@ def cmd_verify(a: argparse.Namespace) -> int:
         parent = clerk(a.model)
     try:
         for n in a.issues:
-            v = verify(n, model=a.model, reuse_probe=not a.fresh, linux=a.linux, parent=parent, log=_log)
+            v = verify(n, model=a.model, reuse_probe=not a.fresh, linux=a.linux, parent=parent,
+                       against_dev=a.against_dev, log=_log)
             if a.show:
                 print("\n" + comment_markdown(v, store.read_case(n)) + "\n")
     finally:
@@ -49,7 +50,7 @@ def cmd_verify(a: argparse.Namespace) -> int:
 def cmd_sweep(a: argparse.Namespace) -> int:
     from .sweep import run_sweep
     run_sweep(label=a.label, limit=a.limit, model=a.model, linux=a.linux, only=a.issues, log=_log, shards=a.shards,
-              fresh=a.fresh, reverse=a.reverse)
+              fresh=a.fresh, reverse=a.reverse, against_dev=a.against_dev)
     return 0
 
 
@@ -80,6 +81,14 @@ def cmd_show(a: argparse.Namespace) -> int:
 def cmd_post(a: argparse.Namespace) -> int:
     from .publish import post_with_approval
     return 0 if post_with_approval(a.issue, model=a.model, log=_log) else 1
+
+
+def cmd_eval_summary(a: argparse.Namespace) -> int:
+    from . import store
+    from .eval import summarize_recorded
+    s = summarize_recorded(a.positive or [], a.negative or [])
+    print(json.dumps({k: {kk: vv for kk, vv in v.items() if kk != "rows"} for k, v in s.items()}, indent=2))
+    return 0
 
 
 def cmd_eval(a: argparse.Namespace) -> int:
@@ -183,6 +192,8 @@ def main(argv: list[str] | None = None) -> int:
     v.add_argument("--linux", action="store_true", help="repeat the fixed release under Linux (WSL)")
     v.add_argument("--show", action="store_true", help="print the closure-ready report")
     v.add_argument("--delegate", action="store_true", help="author through a bounded subagent of a parent agent")
+    v.add_argument("--against-dev", action="store_true",
+                   help="for a merged but unreleased fix: latest published wheel vs the dev branch")
     v.set_defaults(fn=cmd_verify)
 
     s = sub.add_parser("sweep", help="verify every issue with a label (delegates one bounded subagent per issue)")
@@ -193,6 +204,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--shards", type=int, default=None, help="parallel slots (default 3)")
     s.add_argument("--fresh", action="store_true", help="author new probes even where one is stored")
     s.add_argument("--reverse", action="store_true", help="work from the highest issue number down")
+    s.add_argument("--against-dev", action="store_true", help="pass --against-dev to every worker")
     s.add_argument("issues", type=int, nargs="*", help="restrict to these issues")
     s.set_defaults(fn=cmd_sweep)
 
@@ -241,6 +253,11 @@ def main(argv: list[str] | None = None) -> int:
 
     m = sub.add_parser("mcp", help="serve recorded verdicts over MCP stdio (read-only)")
     m.set_defaults(fn=cmd_mcp)
+
+    es = sub.add_parser("eval-summary", help="summarize recorded backtest verdicts (no runs)")
+    es.add_argument("--positive", type=int, nargs="*")
+    es.add_argument("--negative", type=int, nargs="*")
+    es.set_defaults(fn=cmd_eval_summary)
 
     b = sub.add_parser("board", help="render the static release board from results/")
     b.add_argument("--out", default="site")
