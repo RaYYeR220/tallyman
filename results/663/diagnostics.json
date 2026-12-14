@@ -1,0 +1,117 @@
+{
+  "author": {
+    "attempts": [
+      {
+        "attempt": 1,
+        "session_id": "tallyman-issue-663-a1",
+        "error": "TurnTimeoutError:  Turn execution timed out after 900.00 seconds."
+      },
+      {
+        "attempt": 2,
+        "session_id": "tallyman-issue-663-a2",
+        "error": "TurnTimeoutError:  Turn execution timed out after 900.00 seconds."
+      },
+      {
+        "attempt": 3,
+        "session_id": "tallyman-issue-663-a3",
+        "run_id": "e7df5fa3e21a4b21a782052f95f7a684",
+        "thread_id": "tallyman-issue-663-a3:be873265327e4b3db862ad029da50182",
+        "run_state": "completed",
+        "stats": {
+          "input_tokens": 23888,
+          "output_tokens": 744,
+          "cache_read_tokens": 7296,
+          "llm_calls": 2,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "duration_ms": 6102
+        },
+        "reply": "openminion: This request is too long to start as a task: it has 17,489 characters, and the task context holds a new request word for word only up to 12,000. Please shorten it or split it into smaller requests.",
+        "stream_events": 9,
+        "stream_kinds": [
+          "PhaseStatus"
+        ],
+        "provider": "openai",
+        "model": "brain-orchestrator",
+        "llm_calls_count": "2",
+        "tool_calls_count": "0",
+        "llm_call_counts_by_purpose": "{\"act\": 0, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
+        "total_input_tokens_used": "23888",
+        "total_output_tokens_used": "744",
+        "total_tokens_used": "24632",
+        "elapsed_ms": "6102",
+        "tool_loop_termination_reason": "model_final",
+        "finish_reason": "stop",
+        "respond_kind": "assistant"
+      }
+    ],
+    "wall_seconds": 1810.7,
+    "requested_model": "minimax-m3-1-flash"
+  },
+  "error": "TurnTimeoutError:  Turn execution timed out after 900.00 seconds.",
+  "summary": "(not submitted by the agent; last trial-run script)",
+  "reply": "openminion: This request is too long to start as a task: it has 17,489 characters, and the task context holds a new request word for word only up to 12,000. Please shorten it or split it into smaller requests.",
+  "approvals": [
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_d6cc1e392d8045668a0e1498",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_f4a1adf3e7c64d8c82ecb6b8",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_b8d38ece86144e9ba21a83f0",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_79b67eaf60aa46209ec63d5b",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_c3e0e65461cc43babba6a7ae",
+      "allowed": true
+    },
+    {
+      "tool": "tally_trial_run",
+      "approval_id": "call_aad3c47fadc94f2fb96df4c4",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_4388836aa2e3413f999685aa",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_a35b19580ca2453eb9374098",
+      "allowed": true
+    },
+    {
+      "tool": "tally_trial_run",
+      "approval_id": "call_c62d078deab74c6291f24474",
+      "allowed": true
+    },
+    {
+      "tool": "tally_trial_run",
+      "approval_id": "call_7f5f093788684fa09e52f978",
+      "allowed": true
+    }
+  ],
+  "trials": [
+    {
+      "table": "| id | bug_specific | scope | 0.1.23 | 0.1.24 |\n|---|---|---|---|---|\n| d1 | False | here | PASS: openminion=0.1.23 py=3.12.11 plat=Windows/AMD64 | PASS: openminion=0.1.24 py=3.12.11 plat=Windows/AMD64 |\n| d2 | False | here | PASS: web3=MISSING:ModuleNotFoundError; eth_account=MISSING:ModuleNotFoundError; eth_abi=MISSING:ModuleNotFoundError; eth_utils=MISSING:ModuleNotF | PASS: web3=MISSING:ModuleNotFoundError; eth_account=MISSING:ModuleNotFoundError; eth_abi=MISSING:ModuleNotFoundError; eth_utils=MISSING:ModuleNotF |\n| d3 | False | here | PASS: stubbed:web3,eth_account,eth_abi,eth_utils | PASS: stubbed:web3,eth_account,eth_abi,eth_utils |\n| d4 | False | here | PASS: ok via direct | PASS: ok via direct |\n| d5 | False | here | PASS: Any, CallContext, Callable, INSPECT_REQUEST_ADAPTER, Mapping, PREPARE_REQUEST_ADAPTER, PreparedTransactionResult, ResolvedPreparedTransactio | PASS: Any, CallContext, Callable, INSPECT_REQUEST_ADAPTER, Mapping, PREPARE_REQUEST_ADAPTER, PreparedTransactionResult, ResolvedPreparedTransactio |\n| d6 | False | here | PASS: prepare_transaction(args: 'Mapping[str, Any]', context: 'Any | None', *, web3: 'Any | None' = None) -> 'dict[str, Any]' | PASS: prepare_transaction(args: 'Mapping[str, Any]', context: 'Any | None', *, web3: 'Any | None' = None) -> 'dict[str, Any]' |\n| d7 | False | here | PASS: _build_prepared_transaction(request: 'Any', client: 'Any', account: 'Any', expected_chain_id: 'int') -> 'tuple[dict[str, Any], dict[str, Any | PASS: _build_prepared_transaction(request: 'Any', client: 'Any', account: 'Any', expected_chain_id: 'int') -> 'tuple[dict[str, Any], dict[str, Any |\n| d8 | False | here | PASS: preparation_digest(transaction: 'Mapping[str, Any]', call_context: 'Mapping[str, Any] | None') -> 'str' | PASS: preparation_digest(transaction: 'Mapping[str, Any]', call_context: 'Mapping[str, Any] | None') -> 'str' |\n| d9 | False | here | PASS: def prepare_transaction( args: Mapping[str, Any], context: Any | None, *, web3: Any | None = None, ) -> dict[str, Any]: config = resolve_blo | PASS: def prepare_transaction( args: Mapping[str, Any], context: Any | None, *, web3: Any | None = None, ) -> dict[str, Any]: config = resolve_blo |\n| d10 | False | here | PASS: def _build_prepared_transaction( request: Any, client: Any, account: Any, expected_chain_id: int, ) -> tuple[dict[str, Any], dict[str, Any]  | PASS: def _build_prepared_transaction( request: Any, client: Any, account: Any, expected_chain_id: int, ) -> tuple[dict[str, Any], dict[str, Any]  |\n| d11 | False | here | FAIL: TypeError: module, class, method, function, traceback, frame, or code object was expected, got NoneType | PASS: def _pending_nonce(web3: Any, sender: str) -> int: try: observed = _rpc( \"chain_read\", lambda: web3.eth.get_transaction_count(sender, \"pendi |\n| d12 | False | here | PASS: PREPARE_REQUEST_ADAPTER, PreparedTransactionResult, ResolvedPreparedTransaction, SEND_REQUEST_ADAPTER, SendTransactionArgs, _build_prepared_ | PASS: PREPARE_REQUEST_ADAPTER, PreparedTransactionResult, ResolvedPreparedTransaction, SEND_REQUEST_ADAPTER, SendTransactionArgs, _build_prepared_ |\n| d13 | False | here | PASS: PREPARE_REQUEST_ADAPTER; PreparedTransactionResult(*, ok: Literal[True], state: Literal['prepared'], transaction: openminion.tools.blockchai | PASS: PREPARE_REQUEST_ADAPTER; PreparedTransactionResult(*, ok: Literal[True], state: Literal['prepared'], transaction: openminion.tools.blockchai |\n| d14 | False | here | FAIL: AttributeError: _pending_nonce absent in runtime module | PASS: returned 9 (int) |\n| d15 | False | here | FAIL: AttributeError: _pending_nonce absent in runtime module | PASS: returned 0 (int) |\n| d16 | False | here | FAIL: AttributeError: _pending_nonce absent in runtime module | PASS: raised _RpcFailure operation=chain_read msg=chain_read |\n| d17 | False | here | FAIL: AttributeError: _pending_nonce absent in runtime module | PASS: raised _RpcFailure operation=chain_read msg=chain_read |\n| d18 | False | here | FAIL: AttributeError: _pending_nonce absent in runtime module | PASS: raised _RpcFailure operation=chain_read msg=chain_read |\n| d19 | False | here | FAIL: AttributeError: _pending_nonce absent in runtime module | PASS: raised _RpcFailure operation=chain_read msg=chain_read |\n| d20 | False | here | FAIL: AttributeError: _pending_nonce absent in runtime module | PASS: raised _RpcFailure operation=chain_read msg=chain_read |\n| d21 | False | here | PASS: AbiParameter, Address, BlockchainError, BytecodeArgs, CallContext, ChainSummaryArgs, ContractCallArgs, ContractReadArgs, CustomErrorRevert,  | PASS: AbiParameter, Address, BlockchainError, BytecodeArgs, CallContext, ChainSummaryArgs, ContractCallArgs, ContractReadArgs, CustomErrorRevert,  |\n| d22 | False | here | PASS: ok:typing.Literal[True], state:typing.Literal['prepared'], transaction:openminion.tools.blockchain.transaction_, call_context:openminion.too | PASS: ok:typing.Literal[True], state:typing.Literal['prepared'], transaction:openminion.tools.blockchain.transaction_, call_context:openminion.too |\n| d23 | False | here | PASS: Any(*args, **kwargs); Callable(*args, **kwargs); EnvironmentConfig(values: Mapping[str, str]) -> None; Iterator(*args, **kwargs); MAX_OPERAT | PASS: Any(*args, **kwargs); Callable(*args, **kwargs); EnvironmentConfig(values: Mapping[str, str]) -> None; Iterator(*args, **kwargs); MAX_OPERAT |\n| d24 | False | here | PASS: resolve_blockchain_config(context: 'Any | None') -> 'BlockchainToolRuntimeConfig' || def resolve_blockchain_config(context: Any | None) -> B | PASS: resolve_blockchain_config(context: 'Any | None') -> 'BlockchainToolRuntimeConfig' || def resolve_blockchain_config(context: Any | None) -> B |\n| d25 | False | here | PASS: def preparation_digest( transaction: Mapping[str, Any], call_context: Mapping[str, Any] | None, ) -> str: return _canonical_digest( {\"transa | PASS: def preparation_digest( transaction: Mapping[str, Any], call_context: Mapping[str, Any] | None, ) -> str: return _canonical_digest( {\"transa |\n| d26 | False | here | PASS: _build_prepared_transaction(request: 'Any', client: 'Any', account: 'Any', expected_chain_id: 'int') -> 'tuple[dict[str, Any], dict[str, Any | PASS: _pending_nonce(web3: 'Any', sender: 'str') -> 'int' |\n| d27 | False | here | PASS: EnvironmentConfig(values: Mapping[str, str]) -> None | PASS: EnvironmentConfig(values: Mapping[str, str]) -> None |"
+    },
+    {
+      "table": "| id | bug_specific | scope | 0.1.23 | 0.1.24 |\n|---|---|---|---|---|\n| crash | False | here | FAIL:  1, in <module>\n    from .registrar import REGISTRAR\n  File \"C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.23\\Lib\\site-packages\\openminion\\tool | FAIL:  1, in <module>\n    from .registrar import REGISTRAR\n  File \"C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.24\\Lib\\site-packages\\openminion\\tool |\n\n0.1.23 exit=1 stderr tail:\n line 935, in _load_unlocked\n  File \"<frozen importlib._bootstrap_external>\", line 999, in exec_module\n  File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n  File \"C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.23\\Lib\\site-packages\\openminion\\tools\\blockchain\\__init__.py\", line 1, in <module>\n    from .registrar import REGISTRAR\n  File \"C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.23\\Lib\\site-packages\\openminion\\tools\\blockchain\\registrar.py\", line 27, in <module>\n    from .plugin import (\n  File \"C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.23\\Lib\\site-packages\\openminion\\tools\\blockchain\\plugin.py\", line 17, in <module>\n    from .resolution import resolve_contract\n  File \"C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.23\\Lib\\site-packages\\openminion\\tools\\blockchain\\resolution.py\", line 10, in <module>\n    from web3 import Web3\nModuleNotFoundError: No module named 'web3'\n\n\n0.1.24 exit=1 stderr tail:\n line 935, in _load_unlocked\n  File \"<frozen importlib._bootstrap_external>\", line 999, in exec_module\n  File \"<frozen importlib._bootstrap>\", line 488, in _call_with_frames_removed\n  File \"C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.24\\Lib\\site-packages\\openminion\\tools\\blockchain\\__init__.py\", line 1, in <module>\n    from .registrar import REGISTRAR\n  File \"C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.24\\Lib\\site-packages\\openminion\\tools\\blockchain\\registrar.py\", line 27, in <module>\n    from .plugin import (\n  File \"C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.24\\Lib\\site-packages\\openminion\\tools\\blockchain\\plugin.py\", line 17, in <module>\n    from .resolution import resolve_contract\n  File \"C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.24\\Lib\\site-packages\\openminion\\tools\\blockchain\\resolution.py\", line 10, in <module>\n    from web3 import Web3\nModuleNotFoundError: No module named 'web3'\n"
+    },
+    {
+      "table": "| id | bug_specific | scope | 0.1.23 | 0.1.24 |\n|---|---|---|---|---|\n| s00 | False | here | PASS: stubbed | PASS: stubbed |\n| s01 | False | here | PASS: oad_signing_account@525 _digest_mismatch_terminal@539 _signer_mismatch_terminal@560 _validate_send_state@586 _receipt_terminal@619 _submit_t | PASS: transaction@504 _load_signing_account@524 _digest_mismatch_terminal@538 _signer_mismatch_terminal@559 _validate_send_state@585 _receipt_term |\n| s01 | False | here | PASS: oad_signing_account@525 _digest_mismatch_terminal@539 _signer_mismatch_terminal@560 _validate_send_state@586 _receipt_terminal@619 _submit_t | PASS: transaction@504 _load_signing_account@524 _digest_mismatch_terminal@538 _signer_mismatch_terminal@559 _validate_send_state@585 _receipt_term |\n| s02 | False | here | PASS: env names: OPENMINION_VERSION | PASS: env names: OPENMINION_VERSION |\n| s10 | False | here | PASS: \n105| bytecode = web3_hex_data( | PASS: number)\n105| ), |\n| s10 | False | here | PASS: \n105| bytecode = web3_hex_data( | PASS: number)\n105| ), |\n| s10 | False | here | PASS: \n105| bytecode = web3_hex_data( | PASS: number)\n105| ), |\n| s10 | False | here | PASS: \n105| bytecode = web3_hex_data( | PASS: number)\n105| ), |\n| s10 | False | here | PASS: \n105| bytecode = web3_hex_data( | PASS: number)\n105| ), |\n| s10 | False | here | PASS: \n105| bytecode = web3_hex_data( | PASS: number)\n105| ), |\n| s10 | False | here | PASS: \n105| bytecode = web3_hex_data( | PASS: number)\n105| ), |\n| s10 | False | here | PASS: \n105| bytecode = web3_hex_data( | PASS: number)\n105| ), |\n| s10 | False | here | PASS: \n105| bytecode = web3_hex_data( | PASS: number)\n105| ), |\n| s20 | False | here | PASS: 2| gas_price = int(_rpc(\"chain_read\", lambda: client.eth.gas_price))\n303| max_total_fee = gas_limit * gas_price\n304| normalized = {\n305| **c | PASS: 303| }\n304| if base_fee is None:\n305| gas_price = int(_rpc(\"chain_read\", lambda: client.eth.gas_price)) |\n| s20 | False | here | PASS: 2| gas_price = int(_rpc(\"chain_read\", lambda: client.eth.gas_price))\n303| max_total_fee = gas_limit * gas_price\n304| normalized = {\n305| **c | PASS: 303| }\n304| if base_fee is None:\n305| gas_price = int(_rpc(\"chain_read\", lambda: client.eth.gas_price)) |\n| s20 | False | here | PASS: 2| gas_price = int(_rpc(\"chain_read\", lambda: client.eth.gas_price))\n303| max_total_fee = gas_limit * gas_price\n304| normalized = {\n305| **c | PASS: 303| }\n304| if base_fee is None:\n305| gas_price = int(_rpc(\"chain_read\", lambda: client.eth.gas_price)) |\n| s20 | False | here | PASS: 2| gas_price = int(_rpc(\"chain_read\", lambda: client.eth.gas_price))\n303| max_total_fee = gas_limit * gas_price\n304| normalized = {\n305| **c | PASS: 303| }\n304| if base_fee is None:\n305| gas_price = int(_rpc(\"chain_read\", lambda: client.eth.gas_price)) |\n| s20 | False | here | PASS: 2| gas_price = int(_rpc(\"chain_read\", lambda: client.eth.gas_price))\n303| max_total_fee = gas_limit * gas_price\n304| normalized = {\n305| **c | PASS: 303| }\n304| if base_fee is None:\n305| gas_price = int(_rpc(\"chain_read\", lambda: client.eth.gas_price)) |\n| s20 | False | here | PASS: 2| gas_price = int(_rpc(\"chain_read\", lambda: client.eth.gas_price))\n303| max_total_fee = gas_limit * gas_price\n304| normalized = {\n305| **c | PASS: 303| }\n304| if base_fee is None:\n305| gas_price = int(_rpc(\"chain_read\", lambda: client.eth.gas_price)) |\n| s20 | False | here | PASS: 2| gas_price = int(_rpc(\"chain_read\", lambda: client.eth.gas_price))\n303| max_total_fee = gas_limit * gas_price\n304| normalized = {\n305| **c | PASS: 303| }\n304| if base_fee is None:\n305| gas_price = int(_rpc(\"chain_read\", lambda: client.eth.gas_price)) |\n| s20 | False | here | PASS: 2| gas_price = int(_rpc(\"chain_read\", lambda: client.eth.gas_price))\n303| max_total_fee = gas_limit * gas_price\n304| normalized = {\n305| **c | PASS: 303| }\n304| if base_fee is None:\n305| gas_price = int(_rpc(\"chain_read\", lambda: client.eth.gas_price)) |\n| s30 | False | here | PASS: ta\")\n613| if int(transaction[\"max_total_fee_wei\"]) > int(config.max_total_fee_wei):\n614| stale_fields.append(\"fees\")\n615| client.eth.call(rp | PASS: x_total_fee_wei):\n611| stale_fields.append(\"fees\")\n612| client.eth.call(rpc_transaction, \"pending\")\n613| return rpc_transaction, stale_field |\n| s30 | False | here | PASS: ta\")\n613| if int(transaction[\"max_total_fee_wei\"]) > int(config.max_total_fee_wei):\n614| stale_fields.append(\"fees\")\n615| client.eth.call(rp | PASS: x_total_fee_wei):\n611| stale_fields.append(\"fees\")\n612| client.eth.call(rpc_transaction, \"pending\")\n613| return rpc_transaction, stale_field |\n| s30 | False | here | PASS: ta\")\n613| if int(transaction[\"max_total_fee_wei\"]) > int(config.max_total_fee_wei):\n614| stale_fields.append(\"fees\")\n615| client.eth.call(rp | PASS: x_total_fee_wei):\n611| stale_fields.append(\"fees\")\n612| client.eth.call(rpc_transaction, \"pending\")\n613| return rpc_transaction, stale_field |\n| s30 | False | here | PASS: ta\")\n613| if int(transaction[\"max_total_fee_wei\"]) > int(config.max_total_fee_wei):\n614| stale_fields.append(\"fees\")\n615| client.eth.call(rp | PASS: x_total_fee_wei):\n611| stale_fields.append(\"fees\")\n612| client.eth.call(rpc_transaction, \"pending\")\n613| return rpc_transaction, stale_field |\n| s30 | False | here | PASS: ta\")\n613| if int(transaction[\"max_total_fee_wei\"]) > int(config.max_total_fee_wei):\n614| stale_fields.append(\"fees\")\n615| client.eth.call(rp | PASS: x_total_fee_wei):\n611| stale_fields.append(\"fees\")\n612| client.eth.call(rpc_transaction, \"pending\")\n613| return rpc_transaction, stale_field |"
+    }
+  ]
+}

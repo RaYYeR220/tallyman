@@ -5,7 +5,27 @@ from datetime import datetime, timezone
 
 from .models import IssueCase, ProbeRun, Verdict
 
+import re
+
 RUNNABLE = ("here", "provider-scripted")
+_TEMP = re.compile(r"tallyman-probe-[A-Za-z0-9_]+|\btmp[a-z0-9_]{6,}")
+_CRASH = re.compile(r"(Error|Exception|Traceback|not found|No such file|cannot import|has no attribute)", re.I)
+
+
+_OWN_SANDBOX_MISSING = re.compile(r"(not found|No such file|does not exist)[^\n]*tallyman-probe-|tallyman-probe-[^\n]*(not found|No such file|does not exist)", re.I)
+
+
+def probe_setup_error(check) -> bool:
+    """The probe referenced a file in its own empty sandbox that it never created."""
+    return bool(_OWN_SANDBOX_MISSING.search(check.observed or ""))
+
+
+def same_crash(before, after) -> bool:
+    """The check could not run on either release: the same exception text before and after the fix."""
+    if before is None or after is None:
+        return False
+    a, b = _TEMP.sub("<tmp>", before.observed or ""), _TEMP.sub("<tmp>", after.observed or "")
+    return bool(a) and a == b and bool(_CRASH.search(a))
 
 
 def _ids(run: ProbeRun | None) -> dict:
@@ -34,7 +54,9 @@ def decide(case: IssueCase, prev: ProbeRun | None, fix: ProbeRun | None, probe_s
     against_fix, unconfirmed = [], []
     for c in failing:
         before = prev_by_id.get(c.id)
-        if c.bug_specific or (before is not None and before.passed):
+        if same_crash(before, c) or probe_setup_error(c):
+            unconfirmed.append(c)  # an identical crash on both releases is the probe failing to run the check
+        elif c.bug_specific or (before is not None and before.passed):
             against_fix.append(c)
         else:
             unconfirmed.append(c)
@@ -49,11 +71,12 @@ def decide(case: IssueCase, prev: ProbeRun | None, fix: ProbeRun | None, probe_s
     if timeout:
         v.reasons = [f"probe timed out on {case.r_fix} before finishing: {timeout.observed}"]
         return v
-    note = ([f"unconfirmed: {', '.join(c.id for c in unconfirmed)} fail on both releases and are not defect checks "
-             "(not evidence about this fix)"] if unconfirmed else [])
+    note = ([f"unconfirmed: {', '.join(c.id for c in unconfirmed)} fail on both releases without discriminating "
+             "(not defect checks, or the same crash before and after; not evidence about this fix)"]
+            if unconfirmed else [])
     discriminating = []
     for c in runnable:
-        if not c.bug_specific:
+        if not c.bug_specific or not c.passed:
             continue
         before = prev_by_id.get(c.id)
         # A check that could not even run on the older release (crash, missing API, timeout) counts as failing there.

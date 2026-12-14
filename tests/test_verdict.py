@@ -81,3 +81,22 @@ def test_regressions_between_flags_checks_that_stop_passing():
     later = run("0.1.27", chk("c1", True), chk("c2", False, bug=False), chk("c3", False, scope="env-missing"))
     assert [r.split(":")[0] for r in regressions_between(fix, later)] == ["c2"]
     assert regressions_between(fix, run("0.1.27", chk("c1", True), chk("c2", True, bug=False))) == []
+
+
+
+def test_identical_crash_on_both_releases_is_not_a_rejection():
+    crash = lambda v: {"id": "d1", "pass": False, "bug_specific": True,
+                       "observed": f"ERR ConfigManagerError: config file not found: C:/T/tallyman-probe-{v}/agents.json"}
+    v = decide(CASE, run("0.1.25", crash("aa11"), chk("c2", False)), run("0.1.26", crash("bb22"), chk("c2", True)))
+    assert v.verdict == "ACCEPTED" and "unconfirmed: d1" in v.reasons[-1]
+    only_crash = decide(CASE, run("0.1.25", crash("aa11")), run("0.1.26", crash("bb22")))
+    assert only_crash.verdict == "VACUOUS"
+
+
+
+def test_missing_file_in_the_probes_own_sandbox_is_a_probe_error():
+    setup = {"id": "d1", "pass": False, "bug_specific": True,
+             "observed": "ERR ConfigManagerError: config file not found: C:/Temp/tallyman-probe-x1/.openminion/agents.json"}
+    v = decide(CASE, run("0.1.25", {"id": "d1", "pass": False, "bug_specific": True, "observed": "ModuleNotFoundError"}),
+               run("0.1.26", setup))
+    assert v.verdict == "VACUOUS"

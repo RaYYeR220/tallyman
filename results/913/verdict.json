@@ -5,7 +5,7 @@
     "c1 fails on 0.1.24 and passes on 0.1.25: durable audit adapter present",
     "c2 fails on 0.1.24 and passes on 0.1.25: ordinary sink failure swallowed",
     "c3 fails on 0.1.24 and passes on 0.1.25: cancellation propagated",
-    "unconfirmed: c5, c6 fail on both releases and are not defect checks (not evidence about this fix)"
+    "unconfirmed: c5, c6 fail on both releases without discriminating (not defect checks, or the same crash before and after; not evidence about this fix)"
   ],
   "r_prev": "0.1.24",
   "r_fix": "0.1.25",

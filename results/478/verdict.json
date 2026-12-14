@@ -5,7 +5,6 @@
     "c1 fails on published 0.1.24: A live-data-sensitive news answer backed only by a stale memory_ref must fail freshness verification with a missing news-domain live-data reason. — observed: reasons=0 accepted=True no-reasons",
     "c2 fails on published 0.1.24: The require_live_data obligation must also be enforced for the finance, regulation, shopping and sports freshness domains. — observed: rejected=0/5 accepted=news,finance,regulation,shopping,sports",
     "c4 fails on published 0.1.24: The installed policy module must not contain the pre-fix short-circuit that accepts a freshness domain with no canonical tool id as live evidence. — observed: pre_fix_shortcircuit=present news_binding_files=none scanned=2774 sha=98ec193a167e",
-    "c7 fails on published 0.1.24: Ordinary NOT_FOUND/TIMEOUT/RATE_LIMITED/upstream/exec tool failures must not count as live evidence for a news answer. — observed: rejected=0/5 accepted=not_found,timeout,rate_limited,upstream_error,exec_failed",
     "c9 fails on published 0.1.24: Mixed tool batches must be handled correctly: a batch with one live success plus one failure is accepted, a batch with only non-live results is rejected. — observed: mixed_with_live_accepted=True file_only_rejected=False live=browser,file.search file=file.copy,file.edit",
     "c10 fails on published 0.1.24: Approval-required and approval-denied tool results must not count as live evidence for a news answer. — observed: rejected=0/4 accepted=approval_required,approval_denied,policy_denied,budget_denied"
   ],

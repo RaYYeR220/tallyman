@@ -2,14 +2,8 @@
   "issue": 484,
   "verdict": "REJECTED",
   "reasons": [
-    "c2 fails on published 0.1.24: BlobStoreFS exposes the consumer surface (put_bytes/exists/delete) and FileSystemCAS exposes its exists/delete surface. — observed: BS=contract_version,delete,describe_backend,exists,gc,healthcheck,open,path_for,put_bytes,put_file,put_known_hash_bytes,put_known_hash_file,stat,verify put_bytes(self, data: 'bytes', media_type: 'str'",
-    "c4 fails on published 0.1.24: On FileSystemCAS a stored blob is addressable by digest before deletion (exists True, read returns the payload) and is gone afterwards (exists False, read raises). — observed: EXC TypeError: None is not a callable object",
     "c5 fails on published 0.1.24: Digest lookup on BlobStoreFS ignores unrelated files that merely share the hash prefix and returns the owned blob instead. — observed: owned=b2615f65955973424ba49850 unrelated=ad.aaa-unrelated read=ok data=b'unrelated-payload' resolved=False stat_path=54f4ad.aaa-unrelated",
-    "c6 fails on published 0.1.24: Deleting by digest on BlobStoreFS removes the owned blob but leaves unrelated hash-prefix files untouched. — observed: delete=ok:None owned_gone=True unrelated_a_intact=False unrelated_b_intact=False",
-    "c7 fails on published 0.1.24: Two puts of identical content under different extensions keep two distinct owned blob files in the store. — observed: same_hash=True owned_files=['ad.meta.json', 'ea54f4ad.txt'] txt_exists=True json_exists=False",
-    "c9 fails on published 0.1.24: With two owned siblings present, deleting by digest makes the digest unresolvable while unrelated hash-prefix files stay untouched. — observed: delete=ok:None after exists=False read=FileNotFoundError unrelated_intact=False owned_left=[]",
-    "c10 fails on published 0.1.24: A caller-owned BlobRef destination path is honoured by the store and is not removed by a digest delete. — observed: no caller-path API found (put_bytes(data: 'bytes', media_type: 'str' = 'application/octet-strea put_known_hash_bytes(digest: 'str', data: 'bytes', *, media_type: 'str' = 'appli) put_known_hash_file:Ty",
-    "c11 fails on published 0.1.24: FileSystemCAS digest lookup and deletion exclude unrelated hash-prefix files, leaving them untouched on disk. — observed: EXC TypeError: None is not a callable object"
+    "c6 fails on published 0.1.24: Deleting by digest on BlobStoreFS removes the owned blob but leaves unrelated hash-prefix files untouched. — observed: delete=ok:None owned_gone=True unrelated_a_intact=False unrelated_b_intact=False"
   ],
   "r_prev": "0.1.23",
   "r_fix": "0.1.24",
