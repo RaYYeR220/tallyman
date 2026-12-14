@@ -142,7 +142,9 @@ def acceptance_note(thread: Thread) -> str:
 
 
 DELIVERED = re.compile(
-    r"(?:merged|delivered|landed)\s+(?:PR\s+)?#(\d+)|#(\d+)\s+(?:is|was|has been)\s+(?:merged|delivered|landed)", re.I)
+    r"(?:merged|delivered|landed)\s+(?:PR\s+)?#(\d+)"
+    r"|#(\d+)[^.\n#]{0,60}?\b(?:is|was|has been|have been|are)\s+(?:now\s+|also\s+)?(?:merged|delivered|landed)",
+    re.I)
 
 
 def delivered_pr_numbers(thread: Thread) -> set[int]:

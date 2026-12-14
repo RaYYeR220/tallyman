@@ -8,9 +8,14 @@
       "number": 656,
       "merge_sha": "dc814e35f453d11817746f666b4311cee0df25ae",
       "first_release": "0.1.19"
+    },
+    {
+      "number": 728,
+      "merge_sha": "9482b900f105f960a1c7053108b6cce3297997cd",
+      "first_release": "0.1.21"
     }
   ],
-  "r_prev": "0.1.18",
-  "r_fix": "0.1.19",
+  "r_prev": "0.1.20",
+  "r_fix": "0.1.21",
   "not_shipped_reason": null
 }

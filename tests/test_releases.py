@@ -54,3 +54,9 @@ def test_maintainer_named_prs_win_over_mere_references():
     case = releases.case_from(t, [(1, "aaa"), (2, "bbb")], VERSIONS, fake_contains)
     assert [m.number for m in case.merged_prs] == [1]
     assert (case.r_prev, case.r_fix) == ("0.1.23", "0.1.24")
+
+
+def test_delivered_phrasings():
+    for text, n in [("#728 is now merged into dev as `9482`", 728), ("PR #800 by @LBCron is delivered to dev", 800),
+                    ("Merged #565 into dev", 565), ("#871 is merged into dev", 871), ("#942 is delivered to dev", 942)]:
+        assert releases.delivered_pr_numbers(thread([("wireindevice", text)])) == {n}
