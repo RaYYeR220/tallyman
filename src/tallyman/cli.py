@@ -94,6 +94,19 @@ def cmd_eval(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_regress(a: argparse.Namespace) -> int:
+    from .watch import regress
+    s = regress(a.version, log=_log, issues=a.issues or None)
+    print(f"\n{s['checked']} stored probes re-run on {a.version}; {s['regressed']} regressed")
+    return 1 if s["regressed"] else 0
+
+
+def cmd_watch(a: argparse.Namespace) -> int:
+    from .watch import watch
+    watch(every_seconds=a.every * 60, model=a.model, log=_log, once=a.once)
+    return 0
+
+
 def cmd_init(a: argparse.Namespace) -> int:
     from .config import init
     path = init(a.preset, a.model, a.extra_model or [])
@@ -161,6 +174,17 @@ def main(argv: list[str] | None = None) -> int:
     e.add_argument("--negative-issues", type=int, nargs="*")
     e.add_argument("--model")
     e.set_defaults(fn=cmd_eval)
+
+    rg = sub.add_parser("regress", help="re-run every accepted issue's stored probe on a later release (no model)")
+    rg.add_argument("version")
+    rg.add_argument("issues", type=int, nargs="*")
+    rg.set_defaults(fn=cmd_regress)
+
+    w = sub.add_parser("watch", help="poll PyPI; on a new release verify newly shipped fixes and check regressions")
+    w.add_argument("--every", type=int, default=30, help="minutes between checks")
+    w.add_argument("--once", action="store_true")
+    w.add_argument("--model")
+    w.set_defaults(fn=cmd_watch)
 
     b = sub.add_parser("board", help="render the static release board from results/")
     b.add_argument("--out", default="site")

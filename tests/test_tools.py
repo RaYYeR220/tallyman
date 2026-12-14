@@ -62,3 +62,11 @@ def test_submit_requires_check_lines():
     assert box.submitted is None
     f["tally_submit_probe"]("print('CHECK {}')", "verifies close")
     assert box.submitted["summary"] == "verifies close"
+
+
+def test_read_budget_forces_a_trial(fake_pkg):
+    box = tools.CaseTools(case=CASE, thread=THREAD, first_read_budget=2)
+    f = by_name(box)
+    f["tally_grep_source"]("0.1.25", "close")
+    f["tally_read_source"]("0.1.25", "modules/store.py")
+    assert f["tally_read_source"]("0.1.25", "modules/store.py").startswith("Read budget reached")

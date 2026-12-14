@@ -60,3 +60,11 @@ def test_timeout_on_fix_is_not_accepted():
     v = decide(CASE, run("0.1.25", chk("c1", False)),
                run("0.1.26", chk("c1", True), {"id": "timeout", "pass": False, "observed": "killed after 600s"}))
     assert v.verdict == "PROBE_ERROR" and "timed out" in v.reasons[0]
+
+
+def test_regressions_between_flags_checks_that_stop_passing():
+    from tallyman.watch import regressions_between
+    fix = run("0.1.25", chk("c1", True), chk("c2", True, bug=False), chk("c3", False, scope="env-missing"))
+    later = run("0.1.27", chk("c1", True), chk("c2", False, bug=False), chk("c3", False, scope="env-missing"))
+    assert [r.split(":")[0] for r in regressions_between(fix, later)] == ["c2"]
+    assert regressions_between(fix, run("0.1.27", chk("c1", True), chk("c2", True, bug=False))) == []

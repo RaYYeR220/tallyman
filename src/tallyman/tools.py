@@ -64,6 +64,18 @@ class CaseTools:
     submitted: dict[str, str] | None = None
     approvals: list[dict[str, Any]] = field(default_factory=list)
     log: Callable[[str], None] = lambda msg: None
+    first_read_budget: int = 7
+    read_budget_after_trial: int = 4
+    reads_since_trial: int = 0
+
+    def _read_allowed(self) -> str | None:
+        limit = self.first_read_budget if not self.trials else self.read_budget_after_trial
+        if self.reads_since_trial >= limit:
+            self.log("    agent · read budget reached; told to trial-run")
+            return ("Read budget reached. You have enough context: write the probe now and call tally_trial_run; "
+                    "its table shows any wrong import or API use.")
+        self.reads_since_trial += 1
+        return None
 
     def approval_callback(self, tool_name: str, args: dict[str, Any], approval_id: str) -> bool:
         """Code-enforced policy: the sandboxed trial runner is the only gated tool this agent may use unattended."""
@@ -88,6 +100,8 @@ class CaseTools:
             """List files and folders of the installed openminion package for one release (R_PREV or R_FIX)."""
             if version not in versions:
                 return f"version must be one of {versions}"
+            if (stop := self._read_allowed()):
+                return stop
             self.log(f"    agent · lists {version}/openminion/{subdir}")
             d = _inside(package_root(version), subdir)
             if not d.is_dir():
@@ -100,6 +114,8 @@ class CaseTools:
             """Read up to 240 lines of a file inside the installed openminion package, starting at start_line."""
             if version not in versions:
                 return f"version must be one of {versions}"
+            if (stop := self._read_allowed()):
+                return stop
             self.log(f"    agent · reads {version}/openminion/{path}:{start_line}")
             p = _inside(package_root(version), path)
             if not p.is_file():
@@ -115,6 +131,8 @@ class CaseTools:
             """Search the installed openminion package of one release with a regular expression; returns path:line hits."""
             if version not in versions:
                 return f"version must be one of {versions}"
+            if (stop := self._read_allowed()):
+                return stop
             self.log(f"    agent · greps {version} for /{pattern[:60]}/")
             root = package_root(version)
             rx = re.compile(pattern)
@@ -136,6 +154,7 @@ class CaseTools:
                 return "trial budget exhausted; submit the best probe with tally_submit_probe"
             self.log(f"    agent · trial run {len(self.trials) + 1}/{self.max_trials} on {case.r_prev} and {case.r_fix}")
             prev, fix = sandbox.run_pair(case.r_prev, case.r_fix, script)
+            self.reads_since_trial = 0
             table = trial_table(prev, fix, case.r_prev, case.r_fix)
             self.log("      " + summary_line(prev, fix))
             self.trials.append({"script": script, "table": table,
