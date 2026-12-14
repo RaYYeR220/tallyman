@@ -139,6 +139,25 @@ def issues_with_label(label: str, state: str = "open") -> list[int]:
     return [i["number"] for i in items if "pull_request" not in i]
 
 
+def pr_diff(pr: int) -> str:
+    """Unified diff of one pull request (cached in memory per process)."""
+    if pr in _DIFFS:
+        return _DIFFS[pr]
+    url = f"{API}/repos/{REPO}/pulls/{pr}"
+    req = urllib.request.Request(url, headers={"Accept": "application/vnd.github.diff", "User-Agent": "tallyman",
+                                               **_auth_header()})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            text = resp.read().decode("utf-8", "replace")
+    except urllib.error.HTTPError as e:
+        raise GitHubError(f"diff for PR #{pr}: {e.code}") from e
+    _DIFFS[pr] = text
+    return text
+
+
+_DIFFS: dict[int, str] = {}
+
+
 def post_comment(n: int, body: str) -> str:
     d = get(f"/repos/{REPO}/issues/{n}/comments", method="POST", body={"body": body})
     return d["html_url"]

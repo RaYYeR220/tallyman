@@ -91,3 +91,12 @@ def test_submit_rejects_probe_without_defect_check(monkeypatch):
     out = f["tally_trial_run"]("print('CHECK {}')")
     assert "no bug_specific check at all" in out
     assert f["tally_submit_probe"]("print('CHECK {}')", "s").startswith("rejected: this probe has no bug_specific")
+
+
+def test_render_fix_diff_puts_tests_first_and_respects_budget():
+    diff = ("diff --git a/src/x.py b/src/x.py\n+code\n"
+            "diff --git a/tests/test_x.py b/tests/test_x.py\n+def test_contract(): pass\n")
+    out = tools.render_fix_diff([(800, diff)])
+    assert out.index("tests/test_x.py") < out.index("src/x.py")
+    small = tools.render_fix_diff([(800, diff)], budget=60)
+    assert "omitted, answer budget reached" in small

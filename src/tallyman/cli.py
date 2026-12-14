@@ -107,6 +107,22 @@ def cmd_watch(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_review(a: argparse.Namespace) -> int:
+    """Record a human review of a verdict (REJECTED verdicts are reviewed before anything is reported upstream)."""
+    from . import store
+    from datetime import datetime, timezone
+    v = store.read_verdict(a.issue)
+    if not v:
+        print(f"no recorded verdict for #{a.issue}")
+        return 1
+    outcome = "confirmed" if a.confirm else "probe-error"
+    store.write_json(store.results_dir(a.issue) / "review.json", {
+        "issue": a.issue, "verdict": v.verdict, "outcome": outcome, "note": a.confirm or a.probe_error,
+        "probe_sha256": v.probe_sha256, "reviewed_at": datetime.now(timezone.utc).isoformat(timespec="seconds")})
+    print(f"#{a.issue}: {v.verdict} reviewed as {outcome}")
+    return 0
+
+
 def cmd_redecide(a: argparse.Namespace) -> int:
     """Apply the current verdict rules to the stored runs (no probe is re-run)."""
     from . import store
@@ -212,6 +228,13 @@ def main(argv: list[str] | None = None) -> int:
     w.add_argument("--once", action="store_true")
     w.add_argument("--model")
     w.set_defaults(fn=cmd_watch)
+
+    rv = sub.add_parser("review", help="record a human review of a verdict")
+    rv.add_argument("issue", type=int)
+    g = rv.add_mutually_exclusive_group(required=True)
+    g.add_argument("--confirm", metavar="NOTE", help="the verdict holds (what was checked by hand)")
+    g.add_argument("--probe-error", metavar="NOTE", help="the probe, not the release, caused the verdict")
+    rv.set_defaults(fn=cmd_review)
 
     rd = sub.add_parser("redecide", help="apply the current verdict rules to stored runs (no re-run)")
     rd.set_defaults(fn=cmd_redecide)

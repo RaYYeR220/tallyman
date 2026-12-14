@@ -44,17 +44,20 @@ contains the fix (R_FIX) and the release just before it (R_PREV, the negative co
 Procedure:
 1. The maintainer's acceptance note and the original report are below (tally_read_issue returns the full
    thread if you need more). List each item the note asks to verify.
-2. Find the exact names you need in the installed R_FIX package with tally_grep_source and tally_read_source
+2. Call tally_read_fix_diff. The maintainer's and contributor's tests in the fix show exactly what the fix
+   promises (which inputs, which names, which expected values). Build your defect checks on that contract, not
+   on your own reading of the issue title.
+3. Find the exact names you need in the installed R_FIX package with tally_grep_source and tally_read_source
    (paths are relative to the installed `openminion` package). Budget: at most 6 reads/greps before your first
    tally_trial_run. To learn an API by running code (print a signature, a default, a return value), use
    tally_explore: it runs a snippet on R_FIX and does not use up trial runs.
-3. Write the probe (contract below): at least one bug_specific check that reproduces the original defect, plus
+4. Write the probe (contract below): at least one bug_specific check that reproduces the original defect, plus
    one check per acceptance item that can run here. Mark items that cannot run here as scope "env-missing".
-4. Call tally_trial_run with the full script. It runs the script on R_PREV and R_FIX and returns a table.
-5. Fix probe mistakes (wrong import, wrong API use, flaky timing) and trial-run again. You have a small budget of
+5. Call tally_trial_run with the full script. It runs the script on R_PREV and R_FIX and returns a table.
+6. Fix probe mistakes (wrong import, wrong API use, flaky timing) and trial-run again. You have a small budget of
    trial runs. Never weaken or delete a check because it fails on R_FIX: if the published fix really does not
    satisfy an acceptance item, keep the check — that failure is the finding.
-6. When every check is meaningful, call tally_submit_probe with the final script and a two-sentence summary.
+7. When every check is meaningful, call tally_submit_probe with the final script and a two-sentence summary.
    Then reply with one short paragraph: what you verified and the per-release outcome.
 
 {PROBE_CONTRACT}"""

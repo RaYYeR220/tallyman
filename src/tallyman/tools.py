@@ -47,6 +47,30 @@ def trial_table(prev: ProbeRun | None, fix: ProbeRun, r_prev: str | None, r_fix:
     return "\n".join(rows)
 
 
+def render_fix_diff(parts: list[tuple[int, str]], budget: int = 14_000) -> str:
+    """Split each diff into files, put test files first, and keep the whole answer within `budget` characters."""
+    files: list[tuple[int, str, str]] = []
+    for pr, text in parts:
+        chunks = re.split(r"(?m)^(?=diff --git )", text)
+        for chunk in chunks:
+            if not chunk.strip():
+                continue
+            head = chunk.splitlines()[0]
+            name = head.split(" b/")[-1] if " b/" in head else head
+            files.append((pr, name, chunk))
+    files.sort(key=lambda f: (0 if "/tests/" in f[1] or f[1].startswith("tests/") or "test_" in f[1] else 1,
+                              f[1].endswith(".md")))
+    out, used = [], 0
+    for pr, name, chunk in files:
+        piece = chunk if len(chunk) <= 5000 else chunk[:5000] + "\n[... file diff truncated]\n"
+        if used + len(piece) > budget:
+            out.append(f"[PR #{pr} {name}: omitted, answer budget reached]")
+            continue
+        out.append(f"### PR #{pr}: {name}\n{piece}")
+        used += len(piece)
+    return "\n".join(out) or "no diff available"
+
+
 def trial_hint(case: IssueCase, prev: ProbeRun | None, fix: ProbeRun) -> str:
     """What the verdict rules would say about this trial, so the agent knows whether it is done."""
     from .verdict import decide
@@ -130,6 +154,20 @@ class CaseTools:
             return (f"R_PREV = {case.r_prev}\nR_FIX = {case.r_fix}\nMerged fix PRs: "
                     + ", ".join(f"#{m.number} ({m.merge_sha[:9]}, first in {m.first_release})" for m in case.merged_prs)
                     + f"\n\n## Maintainer acceptance note\n{case.acceptance_note}\n\n## Full thread\n{thread.as_text(40_000)}")
+
+        @tool(name="tally_read_fix_diff", min_scope="READ_ONLY", idempotent=True)
+        def tally_read_fix_diff() -> str:
+            """Return the diff of the merged fix pull request(s), test files first. The maintainer's tests in the
+            fix define the exact contract the probe should check (inputs, names, expected values)."""
+            from . import github
+            self.log("    agent · reads the fix's diff")
+            parts = []
+            for m in case.merged_prs:
+                try:
+                    parts.append((m.number, github.pr_diff(m.number)))
+                except github.GitHubError as exc:
+                    parts.append((m.number, f"(diff unavailable: {exc})"))
+            return render_fix_diff(parts)
 
         @tool(name="tally_list_source", min_scope="READ_ONLY", idempotent=True)
         def tally_list_source(version: str, subdir: str = "") -> str:
@@ -217,5 +255,5 @@ class CaseTools:
             err = (run.stderr_tail or "")[-1200:]
             return f"exit={run.exit_code}\nstdout:\n{out}\nstderr:\n{err}"
 
-        return [tally_read_issue, tally_list_source, tally_read_source, tally_grep_source,
+        return [tally_read_issue, tally_read_fix_diff, tally_list_source, tally_read_source, tally_grep_source,
                 tally_explore, tally_trial_run, tally_submit_probe]
