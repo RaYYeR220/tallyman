@@ -25,7 +25,7 @@ WORKER_BUDGET = int(os.environ.get("TALLYMAN_WORKER_SECONDS", "2700"))
 
 
 def slot_root(i: int) -> Path:
-    return Path.cwd() / ".openminion-slots" / str(i)
+    return Path(os.environ.get("TALLYMAN_SLOTS_DIR", Path.cwd() / ".openminion-slots")) / str(i)
 
 
 def _prepare_slot(i: int) -> Path:
@@ -76,8 +76,8 @@ def _run_issue(n: int, slot: int, model: str | None, linux: bool, fresh: bool, l
 
 
 def run_sweep(*, label: str, limit: int, model: str | None, linux: bool, only: list[int] | None, log: Log,
-              shards: int | None = None, fresh: bool = False) -> dict[int, str]:
-    issues = sorted(set(only or github.issues_with_label(label)))
+              shards: int | None = None, fresh: bool = False, reverse: bool = False) -> dict[int, str]:
+    issues = sorted(set(only or github.issues_with_label(label)), reverse=reverse)
     if limit:
         issues = issues[:limit]
     slots = max(1, shards or int(os.environ.get("TALLYMAN_SHARDS", "3")))
@@ -90,6 +90,10 @@ def run_sweep(*, label: str, limit: int, model: str | None, linux: bool, only: l
 
     def drain(slot: int) -> None:
         for n in by_slot[slot]:
+            done = store.read_verdict(n)
+            if done and not fresh and done.verdict != "PROBE_ERROR" and store.read_probe(n):
+                result[n] = done.verdict  # another sweep already authored and ran this one
+                continue
             result[n] = _run_issue(n, slot, model, linux, fresh, log)
 
     with ThreadPoolExecutor(max_workers=slots) as pool:

@@ -49,7 +49,7 @@ def cmd_verify(a: argparse.Namespace) -> int:
 def cmd_sweep(a: argparse.Namespace) -> int:
     from .sweep import run_sweep
     run_sweep(label=a.label, limit=a.limit, model=a.model, linux=a.linux, only=a.issues, log=_log, shards=a.shards,
-              fresh=a.fresh)
+              fresh=a.fresh, reverse=a.reverse)
     return 0
 
 
@@ -176,6 +176,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--linux", action="store_true")
     s.add_argument("--shards", type=int, default=None, help="parallel slots (default 3)")
     s.add_argument("--fresh", action="store_true", help="author new probes even where one is stored")
+    s.add_argument("--reverse", action="store_true", help="work from the highest issue number down")
     s.add_argument("issues", type=int, nargs="*", help="restrict to these issues")
     s.set_defaults(fn=cmd_sweep)
 
