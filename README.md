@@ -100,6 +100,13 @@ tallyman board                     # writes site/index.html
 tallyman post 857                  # asks you before posting anything
 ```
 
+Ask about verdicts from any MCP client, including an OpenMinion agent:
+
+```bash
+pip install "tallyman[mcp] @ git+https://github.com/RaYYeR220/tallyman"
+openminion mcp add tallyman --trusted --approval-mode never --cwd /path/to/tallyman --command tallyman mcp
+```
+
 `GITHUB_TOKEN` is optional (unauthenticated GitHub allows 60 requests an hour; Tallyman caches each thread).
 
 ## Built on OpenMinion
@@ -114,6 +121,7 @@ tallyman post 857                  # asks you before posting anything
 | Diagnostics | per-turn `llm_call_counts_by_purpose`, token counts and termination reasons recorded per issue |
 | Skills | the procedure ships as `skills/release-acceptance/SKILL.md` and passes `openminion skill test` |
 | Tasks | `tallyman watch` re-checks on every new release; see the notes on scheduling in WHAT_WE_LEARNED |
+| MCP | `tallyman mcp` serves the verdicts read-only; an OpenMinion agent uses it via `openminion mcp add` ([docs/mcp-demo.md](docs/mcp-demo.md)) |
 
 Details, including what did not work: [BUILDING_BLOCKS_TESTED.md](BUILDING_BLOCKS_TESTED.md) and
 [WHAT_WE_LEARNED.md](WHAT_WE_LEARNED.md).
