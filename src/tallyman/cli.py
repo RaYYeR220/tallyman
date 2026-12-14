@@ -107,6 +107,32 @@ def cmd_watch(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_redecide(a: argparse.Namespace) -> int:
+    """Apply the current verdict rules to the stored runs (no probe is re-run)."""
+    from . import store
+    from .verdict import decide
+    changed = 0
+    for v in store.all_verdicts():
+        case = store.read_case(v.issue)
+        if case is None or v.verdict == "NOT_SHIPPED" or v.fix is None:
+            continue
+        nv = decide(case, v.prev, v.fix, probe_sha256=v.probe_sha256)
+        nv.linux_fix, nv.decided_at = v.linux_fix, v.decided_at
+        if nv.verdict != v.verdict or nv.reasons != v.reasons:
+            changed += nv.verdict != v.verdict
+            if nv.verdict != v.verdict:
+                print(f"#{v.issue}: {v.verdict} -> {nv.verdict}")
+            store.write_json(store.results_dir(v.issue) / "verdict.json", nv)
+    print(f"{changed} verdicts changed")
+    return 0
+
+
+def cmd_mcp(a: argparse.Namespace) -> int:
+    from .mcp_server import main as serve
+    serve()
+    return 0
+
+
 def cmd_init(a: argparse.Namespace) -> int:
     from .config import init
     path = init(a.preset, a.model, a.extra_model or [])
@@ -185,6 +211,12 @@ def main(argv: list[str] | None = None) -> int:
     w.add_argument("--once", action="store_true")
     w.add_argument("--model")
     w.set_defaults(fn=cmd_watch)
+
+    rd = sub.add_parser("redecide", help="apply the current verdict rules to stored runs (no re-run)")
+    rd.set_defaults(fn=cmd_redecide)
+
+    m = sub.add_parser("mcp", help="serve recorded verdicts over MCP stdio (read-only)")
+    m.set_defaults(fn=cmd_mcp)
 
     b = sub.add_parser("board", help="render the static release board from results/")
     b.add_argument("--out", default="site")

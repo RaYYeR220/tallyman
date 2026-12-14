@@ -18,9 +18,22 @@ def test_accepted_when_bug_check_flips():
     assert v.verdict == "ACCEPTED" and "c1 fails on 0.1.25" in v.reasons[0]
 
 
-def test_rejected_when_any_runnable_check_fails_on_fix():
-    v = decide(CASE, run("0.1.25", chk("c1", False)), run("0.1.26", chk("c1", True), chk("c2", False, bug=False)))
+def test_rejected_when_a_check_regresses_on_fix():
+    v = decide(CASE, run("0.1.25", chk("c1", False), chk("c2", True, bug=False)),
+               run("0.1.26", chk("c1", True), chk("c2", False, bug=False)))
     assert v.verdict == "REJECTED" and v.reasons[0].startswith("c2 fails on published 0.1.26")
+
+
+def test_rejected_when_the_defect_is_still_there():
+    v = decide(CASE, run("0.1.25", chk("c1", False)), run("0.1.26", chk("c1", False)))
+    assert v.verdict == "REJECTED"
+
+
+def test_non_defect_check_failing_on_both_releases_is_not_evidence_against_the_fix():
+    # e.g. a probe that looks for a file under the wrong name: fails before and after the fix
+    v = decide(CASE, run("0.1.25", chk("c1", False), chk("c9", False, bug=False)),
+               run("0.1.26", chk("c1", True), chk("c9", False, bug=False)))
+    assert v.verdict == "ACCEPTED" and v.reasons[-1].startswith("unconfirmed: c9")
 
 
 def test_vacuous_when_prev_also_passes():

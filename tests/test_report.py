@@ -24,7 +24,7 @@ def test_accepted_comment_names_both_releases_and_negative_control():
 
 
 def test_rejected_comment_lists_failing_check():
-    v = decide(CASE, run("0.1.24", {"id": "c1", "pass": False, "bug_specific": True}),
+    v = decide(CASE, run("0.1.24", {"id": "c1", "pass": False, "bug_specific": True}, {"id": "c2", "pass": True}),
                run("0.1.25", {"id": "c1", "pass": True, "bug_specific": True},
                    {"id": "c2", "pass": False, "claim": "repeated close is safe", "observed": "PermissionError"}))
     md = comment_markdown(v, CASE)

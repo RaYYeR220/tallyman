@@ -26,19 +26,31 @@ def decide(case: IssueCase, prev: ProbeRun | None, fix: ProbeRun | None, probe_s
     fix_checks = [c for c in fix.checks if c.id not in ("timeout",)]
     runnable = [c for c in fix_checks if c.scope in RUNNABLE]
     env_missing = [c for c in fix_checks if c.scope == "env-missing"]
+    prev_by_id = _ids(prev)
     failing = [c for c in runnable if not c.passed]
+    # A failure counts against the fix when the defect is still there (a defect check fails on R_FIX), or when the
+    # fixing release broke something the release before it did (passed on R_PREV, fails on R_FIX). A non-defect
+    # check that fails on both releases says nothing about this fix; it is usually the probe's own mistake.
+    against_fix, unconfirmed = [], []
+    for c in failing:
+        before = prev_by_id.get(c.id)
+        if c.bug_specific or (before is not None and before.passed):
+            against_fix.append(c)
+        else:
+            unconfirmed.append(c)
     timeout = fix.check("timeout")
-    if failing:
+    if against_fix:
         v.verdict = "REJECTED"
-        v.reasons = [f"{c.id} fails on published {case.r_fix}: {c.claim} — observed: {c.observed[:200]}" for c in failing]
+        v.reasons = [f"{c.id} fails on published {case.r_fix}: {c.claim} — observed: {c.observed[:200]}"
+                     for c in against_fix]
         if timeout:
             v.reasons.append(timeout.observed)
         return v
     if timeout:
         v.reasons = [f"probe timed out on {case.r_fix} before finishing: {timeout.observed}"]
         return v
-
-    prev_by_id = _ids(prev)
+    note = ([f"unconfirmed: {', '.join(c.id for c in unconfirmed)} fail on both releases and are not defect checks "
+             "(not evidence about this fix)"] if unconfirmed else [])
     discriminating = []
     for c in runnable:
         if not c.bug_specific:
@@ -60,10 +72,12 @@ def decide(case: IssueCase, prev: ProbeRun | None, fix: ProbeRun | None, probe_s
         else:
             v.verdict = "VACUOUS"
             v.reasons = [f"no bug-specific check fails on {case.r_prev}; the probe does not detect the original defect"]
+        v.reasons += note
         return v
 
     v.verdict = "ACCEPTED"
     v.reasons = [f"{c.id} fails on {case.r_prev} and passes on {case.r_fix}: {c.claim}" for c in discriminating]
     if env_missing:
         v.reasons.append("partial: " + "; ".join(f"{c.id} not verifiable here ({c.claim})" for c in env_missing))
+    v.reasons += note
     return v
