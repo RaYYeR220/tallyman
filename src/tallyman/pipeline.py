@@ -79,7 +79,7 @@ def verify(n: int, *, model: str | None = None, reuse_probe: bool = True, parent
     else:
         from .agent import author_probe
         log(f"#{n}: authoring a probe for {case.r_prev} → {case.r_fix}")
-        res = author_probe(case, thread, model=model, parent=parent)
+        res = author_probe(case, thread, model=model, parent=parent, log=log)
         script = res.script
         diag = {"author": res.diagnostics, "error": res.error, "summary": res.summary, "reply": res.reply,
                 "approvals": res.approvals,

@@ -5,7 +5,7 @@ import fnmatch
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from openminion import tool
 
@@ -47,6 +47,14 @@ def trial_table(prev: ProbeRun | None, fix: ProbeRun, r_prev: str | None, r_fix:
     return "\n".join(rows)
 
 
+def summary_line(prev: ProbeRun | None, fix: ProbeRun) -> str:
+    def marks(run: ProbeRun | None) -> str:
+        if run is None:
+            return "—"
+        return "".join("✓" if c.passed else "✕" for c in run.checks) or "∅"
+    return f"{prev.version if prev else 'R_PREV'} {marks(prev)}  →  {fix.version} {marks(fix)}"
+
+
 @dataclass
 class CaseTools:
     case: IssueCase
@@ -55,6 +63,7 @@ class CaseTools:
     trials: list[dict[str, Any]] = field(default_factory=list)
     submitted: dict[str, str] | None = None
     approvals: list[dict[str, Any]] = field(default_factory=list)
+    log: Callable[[str], None] = lambda msg: None
 
     def approval_callback(self, tool_name: str, args: dict[str, Any], approval_id: str) -> bool:
         """Code-enforced policy: the sandboxed trial runner is the only gated tool this agent may use unattended."""
@@ -69,6 +78,7 @@ class CaseTools:
         @tool(name="tally_read_issue", min_scope="READ_ONLY", idempotent=True)
         def tally_read_issue() -> str:
             """Return the full GitHub issue thread, the maintainer's acceptance note and the two releases to compare."""
+            self.log("    agent · reads the issue thread")
             return (f"R_PREV = {case.r_prev}\nR_FIX = {case.r_fix}\nMerged fix PRs: "
                     + ", ".join(f"#{m.number} ({m.merge_sha[:9]}, first in {m.first_release})" for m in case.merged_prs)
                     + f"\n\n## Maintainer acceptance note\n{case.acceptance_note}\n\n## Full thread\n{thread.as_text(40_000)}")
@@ -78,6 +88,7 @@ class CaseTools:
             """List files and folders of the installed openminion package for one release (R_PREV or R_FIX)."""
             if version not in versions:
                 return f"version must be one of {versions}"
+            self.log(f"    agent · lists {version}/openminion/{subdir}")
             d = _inside(package_root(version), subdir)
             if not d.is_dir():
                 return f"not a directory: {subdir}"
@@ -89,6 +100,7 @@ class CaseTools:
             """Read up to 240 lines of a file inside the installed openminion package, starting at start_line."""
             if version not in versions:
                 return f"version must be one of {versions}"
+            self.log(f"    agent · reads {version}/openminion/{path}:{start_line}")
             p = _inside(package_root(version), path)
             if not p.is_file():
                 return f"no such file: {path}"
@@ -103,6 +115,7 @@ class CaseTools:
             """Search the installed openminion package of one release with a regular expression; returns path:line hits."""
             if version not in versions:
                 return f"version must be one of {versions}"
+            self.log(f"    agent · greps {version} for /{pattern[:60]}/")
             root = package_root(version)
             rx = re.compile(pattern)
             hits = []
@@ -116,13 +129,15 @@ class CaseTools:
                             return "\n".join(hits) + "\n... (truncated at 60 hits)"
             return "\n".join(hits) or "no matches"
 
-        @tool(name="tally_trial_run", min_scope="POWER_USER", idempotent=False)
+        @tool(name="tally_trial_run", min_scope="WRITE_SAFE", idempotent=False)
         def tally_trial_run(script: str) -> str:
             """Run a probe script on R_PREV and R_FIX in isolated environments and return the per-check table."""
             if len(self.trials) >= self.max_trials:
                 return "trial budget exhausted; submit the best probe with tally_submit_probe"
+            self.log(f"    agent · trial run {len(self.trials) + 1}/{self.max_trials} on {case.r_prev} and {case.r_fix}")
             prev, fix = sandbox.run_pair(case.r_prev, case.r_fix, script)
             table = trial_table(prev, fix, case.r_prev, case.r_fix)
+            self.log("      " + summary_line(prev, fix))
             self.trials.append({"script": script, "table": table,
                                 "prev": prev.model_dump(mode="json", by_alias=True) if prev else None,
                                 "fix": fix.model_dump(mode="json", by_alias=True)})
@@ -134,6 +149,7 @@ class CaseTools:
             if "CHECK" not in script:
                 return "rejected: the script prints no CHECK lines"
             self.submitted = {"script": script, "summary": summary}
+            self.log(f"    agent · submits the probe: {summary[:140]}")
             return "probe recorded; Tallyman will re-run it from scratch on both releases"
 
         return [tally_read_issue, tally_list_source, tally_read_source, tally_grep_source,

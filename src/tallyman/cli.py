@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
 import sys
 import time
@@ -81,6 +82,18 @@ def cmd_post(a: argparse.Namespace) -> int:
     return 0 if post_with_approval(a.issue, model=a.model, log=_log) else 1
 
 
+def cmd_eval(a: argparse.Namespace) -> int:
+    from . import eval as ev
+    pos_ids = a.positive_issues or ev.positive_set(limit=a.positive)
+    neg_ids = a.negative_issues or (ev.negative_set() if a.negative else [])
+    _log(f"eval: {len(pos_ids)} positive, {len(neg_ids)} negative")
+    pos = ev.run_positive(pos_ids, model=a.model, log=_log) if pos_ids else []
+    neg = ev.run_negative(neg_ids, model=a.model, log=_log) if neg_ids else []
+    s = ev.summarize(pos, neg)
+    print(json.dumps({k: {kk: vv for kk, vv in v.items() if kk != "rows"} for k, v in s.items()}, indent=2))
+    return 0
+
+
 def cmd_init(a: argparse.Namespace) -> int:
     from .config import init
     path = init(a.preset, a.model, a.extra_model or [])
@@ -140,6 +153,14 @@ def main(argv: list[str] | None = None) -> int:
     po.add_argument("issue", type=int)
     po.add_argument("--model")
     po.set_defaults(fn=cmd_post)
+
+    e = sub.add_parser("eval", help="backtest against the maintainer's past acceptance decisions")
+    e.add_argument("--positive", type=int, default=10, help="how many closed, published-accepted issues")
+    e.add_argument("--positive-issues", type=int, nargs="*")
+    e.add_argument("--negative", action="store_true", help="also run merged-but-unreleased issues against dev")
+    e.add_argument("--negative-issues", type=int, nargs="*")
+    e.add_argument("--model")
+    e.set_defaults(fn=cmd_eval)
 
     b = sub.add_parser("board", help="render the static release board from results/")
     b.add_argument("--out", default="site")

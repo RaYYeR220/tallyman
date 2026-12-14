@@ -5,7 +5,7 @@ import os
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from openminion import Agent, ProviderError, TurnTimeoutError, subagent
 
@@ -44,7 +44,8 @@ def clerk(model: str | None = None) -> Agent:
 
 
 def author_probe(case: IssueCase, thread: Thread, *, model: str | None = None, parent: Agent | None = None,
-                 timeout_seconds: float = 900, max_trials: int = 5, max_attempts: int = 3) -> AuthorResult:
+                 timeout_seconds: float = 900, max_trials: int = 5, max_attempts: int = 3,
+                 log: Callable[[str], None] = lambda m: None) -> AuthorResult:
     """Author the probe in up to `max_attempts` single-turn attempts.
 
     Each attempt is one long turn in its own session (`tallyman-issue-N-aK`). A follow-up message in the same
@@ -53,7 +54,7 @@ def author_probe(case: IssueCase, thread: Thread, *, model: str | None = None, p
     that; the previous attempt's trial table is handed over in the new message instead.
     """
     assert case.r_fix, "author_probe needs a shipped case"
-    box = CaseTools(case=case, thread=thread, max_trials=max_trials)
+    box = CaseTools(case=case, thread=thread, max_trials=max_trials, log=log)
     tools = box.build()
     started = time.time()
     result = AuthorResult(script=None)
@@ -70,13 +71,21 @@ def author_probe(case: IssueCase, thread: Thread, *, model: str | None = None, p
         else:
             worker = Agent(config_path=config_path(), model=model, instructions=AUTHOR_IDENTITY, tools=tools,
                            name=f"probe-author-{case.number}", session_id=sid)
+        events: list[str] = []
+
+        def on_delta(event: object) -> None:  # streamed progress; kinds only, content stays in the session
+            kind = event.get("kind") or event.get("type") if isinstance(event, dict) else type(event).__name__
+            events.append(str(kind))
+
+        log(f"  attempt {k}/{max_attempts} · session {sid}")
         try:
             with worker:
-                r = worker.run(message, session_id=sid, timeout_seconds=timeout_seconds,
-                               approval_callback=box.approval_callback)
+                r = worker.run_stream(message, session_id=sid, timeout_seconds=timeout_seconds,
+                                      approval_callback=box.approval_callback, on_delta=on_delta)
             md = r.metadata or {}
             attempts.append({"attempt": k, "session_id": sid, "run_id": r.run_id, "thread_id": r.thread_id,
                              "run_state": r.run_state, "stats": r.stats, "reply": r.text[:600],
+                             "stream_events": len(events), "stream_kinds": sorted(set(events)),
                              **{key: md.get(key) for key in DIAG_KEYS if key in md}})
             result.reply = r.text
         except (ProviderError, TurnTimeoutError) as exc:
