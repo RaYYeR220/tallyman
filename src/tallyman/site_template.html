@@ -255,7 +255,8 @@ function renderTable(){
   rows.filter(r => filter==='ALL' || r.verdict===filter || (filter==='CORTENSOR' && r.cortensor)).sort((a,b)=>(order[a.verdict]-order[b.verdict])||(b.issue-a.issue)).forEach(r => {
     const d = defects(r); const passFix = r.checks.filter(c=>c.fix).length;
     const tr = document.createElement('tr'); tr.className='row';
-    tr.innerHTML = `<td><span class="pill v-${r.verdict}">${r.verdict.replaceAll('_',' ').toLowerCase()}</span></td>
+    const rv = r.review ? `<div class="mono" style="margin-top:6px;color:var(--ink-3)">reviewed: ${r.review.outcome}</div>` : '';
+    tr.innerHTML = `<td><span class="pill v-${r.verdict}">${r.verdict.replaceAll('_',' ').toLowerCase()}</span>${rv}</td>
       <td><a href="${r.url}" target="_blank" rel="noopener">#${r.issue}</a> ${r.title}</td>
       <td class="mono">${r.r_prev||'—'} → ${r.r_fix||'—'}</td>
       <td class="ticks">${d.map(c => `<span class="${c.prev===false?'f':''}">${c.prev===false?'✕':'·'}</span>→<span class="${c.fix?'p':'f'}">${c.fix?'✓':'✕'}</span>`).join(' ')||'—'}</td>
@@ -263,7 +264,7 @@ function renderTable(){
       <td class="mono">${r.linux? r.linux.pass+'/'+r.linux.total : '—'}</td>
       <td class="mono"><a href="r/${r.issue}/report.md">report</a>${r.has_probe?` · <a href="r/${r.issue}/probe.py">probe</a>`:''}</td>`;
     const det = document.createElement('tr'); det.className='detail'; det.style.display='none';
-    det.innerHTML = `<td colspan="7"><div class="detail-inner">${r.reasons.slice(0,3).map(x=>`<p class="why">${x}</p>`).join('')}
+    det.innerHTML = `<td colspan="7"><div class="detail-inner">${r.review?`<p class="why"><b>Review (${r.review.outcome}):</b> ${r.review.note}</p>`:''}${r.reasons.slice(0,3).map(x=>`<p class="why">${x}</p>`).join('')}
       ${r.checks.length?`<table><thead><tr><th>check</th><th>acceptance item</th><th>${r.r_prev||'R_PREV'}</th><th>${r.r_fix||'R_FIX'}</th><th>observed on ${r.r_fix||'R_FIX'}</th></tr></thead><tbody>
       ${r.checks.map(c=>`<tr><td class="mono">${c.id}${c.bug_specific?' · defect':''}${c.scope!=='here'?' · '+c.scope:''}</td><td>${c.claim}</td><td class="mono">${c.prev===null?'—':c.prev?'pass':'fail'}</td><td class="mono">${c.fix?'pass':'fail'}</td><td class="mono">${(c.observed_fix||'').replace(/</g,'&lt;')}</td></tr>`).join('')}
       </tbody></table>`:''}
