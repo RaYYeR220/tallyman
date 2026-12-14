@@ -26,11 +26,22 @@ def config_file() -> Path:
     return Path(os.environ.get("TALLYMAN_CONFIG", Path.cwd() / ".openminion" / "agents.json"))
 
 
+# Writing a whole probe script is one long completion; the provider default of 60 s cuts it off mid-answer
+# ("openai request timed out: The read operation timed out").
+PROVIDER_TIMEOUT_SECONDS = 300
+
+
 def apply_brain_settings(path: Path) -> None:
     data = json.loads(path.read_text(encoding="utf-8"))
     brain = data.setdefault("brain", {})
     for key, value in BRAIN_SETTINGS.items():
         brain.setdefault(key, {}).update(value)
+    for provider in (data.get("providers") or {}).values():
+        if isinstance(provider, dict) and "timeout_seconds" in provider:
+            provider["timeout_seconds"] = max(int(provider["timeout_seconds"]), PROVIDER_TIMEOUT_SECONDS)
+    for agent in (data.get("agents") or {}).values():
+        for conn in (agent.get("model_connections") or {}).values():
+            conn.setdefault("provider_config_overrides", {})["timeout_seconds"] = PROVIDER_TIMEOUT_SECONDS
     path.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
 
 
