@@ -1,0 +1,15 @@
+{
+  "label": "status:awaiting-release",
+  "issues": 3,
+  "seconds": 1475,
+  "model": "minimax-m3-1-flash",
+  "counts": {
+    "ACCEPTED": 2,
+    "VACUOUS": 1
+  },
+  "verdicts": {
+    "752": "ACCEPTED",
+    "813": "VACUOUS",
+    "941": "ACCEPTED"
+  }
+}

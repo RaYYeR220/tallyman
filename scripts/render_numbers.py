@@ -28,7 +28,7 @@ def blocks() -> dict[str, str]:
     verdicts = store.all_verdicts()
     c = Counter(v.verdict for v in verdicts)
     shipped = [v for v in verdicts if v.verdict != "NOT_SHIPPED"]
-    sweep, ev = load("sweep.json"), load("eval.json")
+    sweep, ev = load("sweep.json"), load("eval/eval.json")
     replays = [(v.issue, json.loads((ROOT / "results" / str(v.issue) / "replay.json").read_text(encoding="utf-8"))["verdict"])
                for v in verdicts if (ROOT / "results" / str(v.issue) / "replay.json").exists()]
     same = sum(1 for n, r in replays if store.read_verdict(n).verdict == r)
