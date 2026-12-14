@@ -46,7 +46,8 @@ def test_trial_budget_and_approval_policy(monkeypatch):
     box = tools.CaseTools(case=CASE, thread=THREAD, max_trials=2)
     f = by_name(box)
     assert box.approval_callback("tally_trial_run", {}, "a1") is True
-    assert box.approval_callback("tally_post_report", {}, "a2") is False  # only the sandboxed runner is allowed
+    assert box.approval_callback("tally_post_report", {}, "a2") is False  # nothing outward is allowed
+    assert box.approval_callback("tally_submit_probe", {}, "a4") is True
     out = f["tally_trial_run"]("print('CHECK {}')")
     assert "| c1 | True | here | FAIL" in out and "PASS" in out
     f["tally_trial_run"]("x")

@@ -78,8 +78,14 @@ class CaseTools:
         return None
 
     def approval_callback(self, tool_name: str, args: dict[str, Any], approval_id: str) -> bool:
-        """Code-enforced policy: the sandboxed trial runner is the only gated tool this agent may use unattended."""
-        allowed = tool_name.endswith("tally_trial_run") and len(self.trials) < self.max_trials
+        """Code-enforced policy for unattended runs: the sandboxed trial runner (within its budget) and the
+        submission into Tallyman's own results are the only gated calls this agent may make. Everything else,
+        including anything that could reach GitHub, is denied."""
+        name = tool_name.split(".")[-1]
+        if name == "tally_trial_run":
+            allowed = len(self.trials) < self.max_trials
+        else:
+            allowed = name == "tally_submit_probe"
         self.approvals.append({"tool": tool_name, "approval_id": approval_id, "allowed": allowed})
         return allowed
 
