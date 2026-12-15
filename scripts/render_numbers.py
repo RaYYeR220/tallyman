@@ -96,17 +96,22 @@ def blocks() -> dict[str, str]:
                    f"{c.get('ACCEPTED', 0)}; two of the new acceptances had been false rejections.")
     if replays:
         res.append(f"Cold replay without a model or key: {same} of {len(replays)} stored probes reproduced their verdict.")
-    if tin:
-        res.append(f"Model use across all authoring attempts: {tin / 1e6:.1f}M input and {tout / 1e6:.1f}M output tokens "
-                   f"(about ${cost:.2f} at the provider's list price; an estimate, see CLAIMS.md).")
+    spend = load("spend.json")
+    if spend:
+        res.append(f"Model spend for everything above, including pilots, failed attempts and the backtest: "
+                   f"${spend['usd']:.2f}, measured as the drop in the provider account balance between "
+                   f"{spend['from']} and {spend['to']} (token counts in `diagnostics.json` cover completed attempts only).")
     if ev:
         p, n = ev["positive"], ev["negative"]
+        po, no = p["outcomes"], n["outcomes"]
         res.append(
-            f"Backtest against decisions the maintainer already made: of {p['n']} issues the maintainer closed after a "
-            f"published-package run, Tallyman reached `ACCEPTED` on {p['agree_accepted']}. Of {n['n']} issues whose fix "
-            f"is merged but unreleased, the probe found the defect still present in the latest published wheel and "
-            f"gone on `dev` for {n['defect_still_on_published']}; a status check that treats a merged pull request as "
-            f"fixed would call all {n['n']} fixed.")
+            f"A small backtest is reported, not used in the headline. On {p['n']} issues the maintainer had already "
+            f"closed after a published-package run, Tallyman accepted {po.get('ACCEPTED', 0)}, found "
+            f"{po.get('VACUOUS', 0)} vacuous probes, contradicted the maintainer on {po.get('REJECTED', 0)}, and ran "
+            f"out of its time budget on {po.get('PROBE_ERROR', 0)} (mostly the 0.1.17–0.1.20 releases, where a probe "
+            f"turn is slowest). On {n['n']} merged-but-unreleased fixes checked against `dev` it was inconclusive "
+            f"(one is a documentation fix, which the wheel does not contain). Too small and too time-bound to rate "
+            f"accuracy; see `results/eval/`.")
     res.append(f"The release board renders every verdict, check and report: {BOARD_URL}")
     out["results"] = "\n\n".join(res)
     return out

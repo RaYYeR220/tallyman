@@ -90,7 +90,7 @@ First pass: 23 accepted. Giving the agent the fix's own diff and tests (`tally_r
 
 Cold replay without a model or key: 3 of 3 stored probes reproduced their verdict.
 
-Model use across all authoring attempts: 11.8M input and 2.9M output tokens (about $4.38 at the provider's list price; an estimate, see CLAIMS.md).
+A small backtest is reported, not used in the headline. On 9 issues the maintainer had already closed after a published-package run, Tallyman accepted 1, found 2 vacuous probes, contradicted the maintainer on 0, and ran out of its time budget on 6 (mostly the 0.1.17–0.1.20 releases, where a probe turn is slowest). On 3 merged-but-unreleased fixes checked against `dev` it was inconclusive (one is a documentation fix, which the wheel does not contain). Too small and too time-bound to rate accuracy; see `results/eval/`.
 
 The release board renders every verdict, check and report: https://tallyman-board.vercel.app
 <!-- /numbers:results -->
