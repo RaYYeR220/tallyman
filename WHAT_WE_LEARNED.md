@@ -101,7 +101,25 @@ refuse inside the tool, not through the approval path. We learned that by losing
   `TurnTimeoutError` after the deadline, so we could not reproduce it and did not report it; the sweep runs each
   issue in a watched subprocess instead.
 
-## 7. What the release backlog says about the product
+## 7. What 68 agent-written probes taught us
+
+- **Every automated rejection in the first pass was the probe's mistake.** Ten issues came back `REJECTED`; each
+  was reviewed by hand and none held. The causes repeat: the probe tested the issue *title* while the delivered fix
+  (and the maintainer's acceptance note) covered something narrower; it invented a contract ("unrelated prefix
+  files" spelled `<digest>.ext`, while the fix's own test uses `<digest>backup`); or its harness failed the same way
+  on both releases. Two verdict rules came out of that (an identical crash before and after the fix, or a missing file
+  in the probe's own sandbox, is not evidence against the fix), and the review step became part of the product:
+  nothing `REJECTED` is reported upstream without `tallyman review`.
+- **The fix's own tests are the best specification.** Giving the agent the merged pull requests' diff, test files
+  first, turned two false rejections into acceptances on the second pass and raised the accepted count from 23 to
+  28. It also made each turn slower: longer context, more tool calls, and more attempts hit the 900 s turn deadline.
+- **A probe that cannot see the bug is the common failure, not a wrong verdict.** Nineteen issues end `VACUOUS`:
+  the probe passes on both releases. The negative control is what stops those from being reported as proof.
+- **Suggestion for the tracker:** the acceptance notes are already precise. A short machine-readable block in the
+  note (the entry point to exercise, the input, the expected observable before and after) would let any agent
+  verify a release without re-deriving the contract from prose.
+
+## 8. What the release backlog says about the product
 
 The awaiting-release queue is the strongest signal we found. Fixes reach PyPI every few days, and the
 maintainer's published-package acceptance is careful work — wheel hash, interpreter, import path, every installed

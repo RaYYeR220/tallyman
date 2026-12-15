@@ -1,6 +1,7 @@
 # Tallyman
 
 <!-- numbers:headline -->
+**60 OpenMinion fixes had shipped to PyPI and were waiting for someone to prove them on the published wheel. Tallyman's OpenMinion agent proved 28, each with the original bug reproducing on the release before the fix. Of its 6 automated rejections, none survived a manual review.**
 <!-- /numbers:headline -->
 
 Tallyman checks OpenMinion fixes that have already shipped. For each issue labelled
@@ -32,6 +33,7 @@ wheel (SHA256 …), Python 3.11.15 / macOS arm64. Imports were guarded to the cl
 That last step is manual, and it piles up. Releases ship every few days; the fixes ride along; the issues wait.
 
 <!-- numbers:backlog -->
+When Tallyman ran (December 14–15, 2026), 68 open issues carried `status:awaiting-release`. 60 of them had every fix commit inside a published release already; 8 were merged into `dev` only.
 <!-- /numbers:backlog -->
 
 A merged pull request says the fix is on `dev`. It does not say the fix is in the wheel people install, or that
@@ -73,6 +75,24 @@ The negative control is what makes a green result mean something: a probe that a
 ## Results
 
 <!-- numbers:results -->
+| Verdict | Issues |
+|---|---|
+| `ACCEPTED` | 28 |
+| `REJECTED` | 6 |
+| `VACUOUS` | 20 |
+| `NOT_VERIFIABLE_HERE` | 0 |
+| `PROBE_ERROR` | 6 |
+| `NOT_SHIPPED` | 8 |
+
+Every `REJECTED` verdict was reviewed by hand before anything was reported: 5 were the probe's mistake (`results/<n>/review.json` says which check and why), 1 inconclusive, 0 confirmed.
+
+First pass: 23 accepted. Giving the agent the fix's own diff and tests (`tally_read_fix_diff`) and re-running the unresolved issues raised that to 28; two of the new acceptances had been false rejections.
+
+Cold replay without a model or key: 3 of 3 stored probes reproduced their verdict.
+
+Model use across all authoring attempts: 11.8M input and 2.9M output tokens (about $4.38 at the provider's list price; an estimate, see CLAIMS.md).
+
+The release board renders every verdict, check and report: https://tallyman-board.vercel.app
 <!-- /numbers:results -->
 
 ## Run it
