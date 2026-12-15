@@ -71,6 +71,7 @@ tr.row:hover td{background:rgba(255,255,255,.55)}
 .v-REJECTED{background:var(--bad-soft);color:var(--bad)}
 .v-VACUOUS{background:var(--warn-soft);color:var(--warn)}
 .v-NOT_VERIFIABLE_HERE,.v-NOT_SHIPPED,.v-PROBE_ERROR,.v-PROBE_REVIEWED{background:var(--muted-soft);color:var(--muted)}
+.v-INCONCLUSIVE{background:var(--warn-soft);color:var(--warn)}
 .ticks{font-family:var(--mono);font-size:12px;letter-spacing:.06em}
 .ticks .f{color:var(--bad)} .ticks .p{color:var(--ok)}
 tr.detail td{background:var(--paper);padding:0 10px 18px}
@@ -159,7 +160,8 @@ tallyman verify 857 --show</pre>
 (function(){
 const D = JSON.parse(document.getElementById('data').textContent);
 const rows = (D.rows || []).map(r => Object.assign(r, {
-  shown: (r.verdict === 'REJECTED' && r.review && r.review.outcome === 'probe-error') ? 'PROBE_REVIEWED' : r.verdict }));
+  shown: (r.verdict === 'REJECTED' && r.review && r.review.outcome === 'probe-error') ? 'PROBE_REVIEWED'
+       : (r.verdict === 'REJECTED' && r.review && r.review.outcome === 'inconclusive') ? 'INCONCLUSIVE' : r.verdict }));
 const vkey = v => v ? v.split('.').map(Number) : [9e9];
 const cmp = (a,b) => { const x=vkey(a), y=vkey(b); for (let i=0;i<Math.max(x.length,y.length);i++){ if((x[i]||0)!==(y[i]||0)) return (x[i]||0)-(y[i]||0);} return 0; };
 const color = v => ({ACCEPTED:'var(--ok)',REJECTED:'var(--bad)',VACUOUS:'var(--warn)'}[v] || 'var(--muted)');
@@ -254,8 +256,8 @@ setTimeout(play, 700);
 
 // board ----------------------------------------------------------------------
 const tbody = document.querySelector('#tbl tbody');
-const order = {REJECTED:0,ACCEPTED:1,VACUOUS:2,PROBE_REVIEWED:3,NOT_VERIFIABLE_HERE:4,PROBE_ERROR:5,NOT_SHIPPED:6};
-const label = v => v === 'PROBE_REVIEWED' ? 'rejected by the probe · reviewed' : v.replaceAll('_',' ').toLowerCase();
+const order = {REJECTED:0,ACCEPTED:1,INCONCLUSIVE:2,VACUOUS:3,PROBE_REVIEWED:4,NOT_VERIFIABLE_HERE:5,PROBE_ERROR:6,NOT_SHIPPED:7};
+const label = v => v === 'PROBE_REVIEWED' ? 'rejected by the probe · reviewed' : v === 'INCONCLUSIVE' ? 'inconclusive · reviewed' : v.replaceAll('_',' ').toLowerCase();
 let filter = 'ALL';
 function renderTable(){
   tbody.innerHTML='';
@@ -281,7 +283,7 @@ function renderTable(){
   });
 }
 const fs = document.getElementById('filters');
-['ALL','ACCEPTED','REJECTED','VACUOUS','PROBE_REVIEWED','NOT_VERIFIABLE_HERE','PROBE_ERROR','NOT_SHIPPED','CORTENSOR'].forEach(v => {
+['ALL','ACCEPTED','REJECTED','INCONCLUSIVE','VACUOUS','PROBE_REVIEWED','NOT_VERIFIABLE_HERE','PROBE_ERROR','NOT_SHIPPED','CORTENSOR'].forEach(v => {
   const n = v==='ALL' ? rows.length : v==='CORTENSOR' ? rows.filter(r=>r.cortensor).length : countShown(v); if (v!=='ALL' && !n) return;
   const b = document.createElement('button'); b.textContent = v==='CORTENSOR' ? `cortensor provider ${n}` : v==='ALL' ? `all ${n}` : `${label(v)} ${n}`; b.className = v===filter?'on':'';
   b.onclick = () => { filter=v; [...fs.children].forEach(x=>x.className=''); b.className='on'; renderTable(); };

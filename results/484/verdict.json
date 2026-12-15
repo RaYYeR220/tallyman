@@ -1,9 +1,10 @@
 {
   "issue": 484,
-  "verdict": "REJECTED",
+  "verdict": "ACCEPTED",
   "reasons": [
-    "c5 fails on published 0.1.24: Digest lookup on BlobStoreFS ignores unrelated files that merely share the hash prefix and returns the owned blob instead. — observed: owned=b2615f65955973424ba49850 unrelated=ad.aaa-unrelated read=ok data=b'unrelated-payload' resolved=False stat_path=54f4ad.aaa-unrelated",
-    "c6 fails on published 0.1.24: Deleting by digest on BlobStoreFS removes the owned blob but leaves unrelated hash-prefix files untouched. — observed: delete=ok:None owned_gone=True unrelated_a_intact=False unrelated_b_intact=False"
+    "c2 fails on 0.1.23 and passes on 0.1.24: Digest lookup returns the owned payload and never an unrelated hash-prefix file (before deletion).",
+    "c4 fails on 0.1.23 and passes on 0.1.24: After deleting by digest the digest no longer resolves: exists() is false and lookup returns no unrelated file.",
+    "unconfirmed: c5, c6 fail on both releases without discriminating (not defect checks, or the same crash before and after; not evidence about this fix)"
   ],
   "r_prev": "0.1.23",
   "r_fix": "0.1.24",
@@ -17,97 +18,97 @@
     "record_files": 2804,
     "checks": [
       {
-        "id": "c1",
-        "claim": "The installed openminion package version and the storage backend module/class are recorded as provenance for this acceptance run.",
+        "id": "c0",
+        "claim": "The probe runs against a published openminion release and records its version and blob_store provenance.",
         "pass": true,
-        "observed": "dist=openminion==0.1.23 attr=0.1.23 blob_cls=BlobStoreFS blob_mod=C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.23\\Lib\\site-packages\\openminion\\modules\\storage\\backends\\blob_store.py",
+        "observed": "v0.1.23 blob_store.py",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c1",
+        "claim": "BlobStoreFS and the FileSystemCAS consumer expose the put/read/exists/delete surface used by consumers.",
+        "pass": true,
+        "observed": "blob+cas api ok",
         "bug_specific": false,
         "scope": "here"
       },
       {
         "id": "c2",
-        "claim": "BlobStoreFS exposes the consumer surface (put_bytes/exists/delete) and FileSystemCAS exposes its exists/delete surface.",
+        "claim": "Digest lookup returns the owned payload and never an unrelated hash-prefix file (before deletion).",
         "pass": false,
-        "observed": "BS=contract_version,delete,describe_backend,exists,gc,healthcheck,open,path_for,put_bytes,put_file,put_known_hash_bytes,put_known_hash_file,stat,verify put_bytes(self, data: 'bytes', media_type: 'str' = 'application/octet-stream', ext: 'str' = '', meta: 'dict[str, Any] | None' = None) -> 'BlobRef' C",
-        "bug_specific": false,
+        "observed": "read=UNRELATED prefix",
+        "bug_specific": true,
         "scope": "here"
       },
       {
         "id": "c3",
-        "claim": "On BlobStoreFS a stored blob is addressable by digest before deletion (exists True, read returns the payload) and is gone afterwards (exists False, read raises).",
+        "claim": "Deleting by digest removes the owned payload and leaves unrelated hash-prefix files untouched.",
         "pass": true,
-        "observed": "digest=b2615f659559 before exists=True read=ok/35B(open) delete=ok:None after exists=False read=FileNotFoundError",
-        "bug_specific": false,
+        "observed": "unrel kept own gone",
+        "bug_specific": true,
         "scope": "here"
       },
       {
         "id": "c4",
-        "claim": "On FileSystemCAS a stored blob is addressable by digest before deletion (exists True, read returns the payload) and is gone afterwards (exists False, read raises).",
+        "claim": "After deleting by digest the digest no longer resolves: exists() is false and lookup returns no unrelated file.",
         "pass": false,
-        "observed": "EXC TypeError: None is not a callable object",
-        "bug_specific": false,
+        "observed": "exists still True",
+        "bug_specific": true,
         "scope": "here"
       },
       {
         "id": "c5",
-        "claim": "Digest lookup on BlobStoreFS ignores unrelated files that merely share the hash prefix and returns the owned blob instead.",
+        "claim": "The FileSystemCAS consumer reads/exists its blob by digest without returning an unrelated hash-prefix file.",
         "pass": false,
-        "observed": "owned=b2615f65955973424ba49850 unrelated=ad.aaa-unrelated read=ok data=b'unrelated-payload' resolved=False stat_path=54f4ad.aaa-unrelated",
+        "observed": "cas put failed ValueError",
         "bug_specific": true,
         "scope": "here"
       },
       {
         "id": "c6",
-        "claim": "Deleting by digest on BlobStoreFS removes the owned blob but leaves unrelated hash-prefix files untouched.",
+        "claim": "The FileSystemCAS consumer delete removes the blob, keeps unrelated hash-prefix files and reports the digest gone.",
         "pass": false,
-        "observed": "delete=ok:None owned_gone=True unrelated_a_intact=False unrelated_b_intact=False",
+        "observed": "cas put failed ValueError",
         "bug_specific": true,
         "scope": "here"
       },
       {
         "id": "c7",
-        "claim": "Two puts of identical content under different extensions keep two distinct owned blob files in the store.",
-        "pass": false,
-        "observed": "same_hash=True owned_files=['ad.meta.json', 'ea54f4ad.txt'] txt_exists=True json_exists=False",
+        "claim": "Payload siblings stored for one digest under different extensions are retained and digest lookup returns the stored bytes.",
+        "pass": true,
+        "observed": "sibs=1 read=owned",
         "bug_specific": false,
         "scope": "here"
       },
       {
         "id": "c8",
-        "claim": "After a second write of the same content under another extension, the first write's media type (text/plain) is still recorded in the persisted metadata.",
+        "claim": "Storing identical content under a second extension must not overwrite the first write's metadata.",
         "pass": true,
-        "observed": "stat_media=text/plain sidecars=['b2615f65955973424ba498500f33'] first_write_media_persisted=True",
+        "observed": "first meta kept",
         "bug_specific": true,
         "scope": "here"
       },
       {
         "id": "c9",
-        "claim": "With two owned siblings present, deleting by digest makes the digest unresolvable while unrelated hash-prefix files stay untouched.",
-        "pass": false,
-        "observed": "delete=ok:None after exists=False read=FileNotFoundError unrelated_intact=False owned_left=[]",
-        "bug_specific": true,
-        "scope": "here"
-      },
-      {
-        "id": "c10",
-        "claim": "A caller-owned BlobRef destination path is honoured by the store and is not removed by a digest delete.",
-        "pass": false,
-        "observed": "no caller-path API found (put_bytes(data: 'bytes', media_type: 'str' = 'application/octet-strea put_known_hash_bytes(digest: 'str', data: 'bytes', *, media_type: 'str' = 'appli) put_known_hash_file:TypeError",
+        "claim": "Repeating a put of identical content preserves the first write's metadata and created_at.",
+        "pass": true,
+        "observed": "meta=first created_at kept",
         "bug_specific": false,
         "scope": "here"
       },
       {
-        "id": "c11",
-        "claim": "FileSystemCAS digest lookup and deletion exclude unrelated hash-prefix files, leaving them untouched on disk.",
-        "pass": false,
-        "observed": "EXC TypeError: None is not a callable object",
-        "bug_specific": true,
+        "id": "c10",
+        "claim": "A caller-owned BlobRef path is read through its own path and is not deleted by the store.",
+        "pass": true,
+        "observed": "caller path read+kept",
+        "bug_specific": false,
         "scope": "here"
       }
     ],
     "exit_code": 0,
-    "seconds": 2.7,
-    "stdout_tail": "CHECK {\"id\": \"c1\", \"claim\": \"The installed openminion package version and the storage backend module/class are recorded as provenance for this acceptance run.\", \"pass\": true, \"observed\": \"dist=openminion==0.1.23 attr=0.1.23 blob_cls=BlobStoreFS blob_mod=C:\\\\Users\\\\egori\\\\.cache\\\\tallyman\\\\envs\\\\om-0.1.23\\\\Lib\\\\site-packages\\\\openminion\\\\modules\\\\storage\\\\backends\\\\blob_store.py\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c2\", \"claim\": \"BlobStoreFS exposes the consumer surface (put_bytes/exists/delete) and FileSystemCAS exposes its exists/delete surface.\", \"pass\": false, \"observed\": \"BS=contract_version,delete,describe_backend,exists,gc,healthcheck,open,path_for,put_bytes,put_file,put_known_hash_bytes,put_known_hash_file,stat,verify put_bytes(self, data: 'bytes', media_type: 'str' = 'application/octet-stream', ext: 'str' = '', meta: 'dict[str, Any] | None' = None) -> 'BlobRef' C\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c3\", \"claim\": \"On BlobStoreFS a stored blob is addressable by digest before deletion (exists True, read returns the payload) and is gone afterwards (exists False, read raises).\", \"pass\": true, \"observed\": \"digest=b2615f659559 before exists=True read=ok/35B(open) delete=ok:None after exists=False read=FileNotFoundError\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c4\", \"claim\": \"On FileSystemCAS a stored blob is addressable by digest before deletion (exists True, read returns the payload) and is gone afterwards (exists False, read raises).\", \"pass\": false, \"observed\": \"EXC TypeError: None is not a callable object\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c5\", \"claim\": \"Digest lookup on BlobStoreFS ignores unrelated files that merely share the hash prefix and returns the owned blob instead.\", \"pass\": false, \"observed\": \"owned=b2615f65955973424ba49850 unrelated=ad.aaa-unrelated read=ok data=b'unrelated-payload' resolved=False stat_path=54f4ad.aaa-unrelated\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c6\", \"claim\": \"Deleting by digest on BlobStoreFS removes the owned blob but leaves unrelated hash-prefix files untouched.\", \"pass\": false, \"observed\": \"delete=ok:None owned_gone=True unrelated_a_intact=False unrelated_b_intact=False\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c7\", \"claim\": \"Two puts of identical content under different extensions keep two distinct owned blob files in the store.\", \"pass\": false, \"observed\": \"same_hash=True owned_files=['ad.meta.json', 'ea54f4ad.txt'] txt_exists=True json_exists=False\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c8\", \"claim\": \"After a second write of the same content under another extension, the first write's media type (text/plain) is still recorded in the persisted metadata.\", \"pass\": true, \"observed\": \"stat_media=text/plain sidecars=['b2615f65955973424ba498500f33'] first_write_media_persisted=True\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c9\", \"claim\": \"With two owned siblings present, deleting by digest makes the digest unresolvable while unrelated hash-prefix files stay untouched.\", \"pass\": false, \"observed\": \"delete=ok:None after exists=False read=FileNotFoundError unrelated_intact=False owned_left=[]\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c10\", \"claim\": \"A caller-owned BlobRef destination path is honoured by the store and is not removed by a digest delete.\", \"pass\": false, \"observed\": \"no caller-path API found (put_bytes(data: 'bytes', media_type: 'str' = 'application/octet-strea put_known_hash_bytes(digest: 'str', data: 'bytes', *, media_type: 'str' = 'appli) put_known_hash_file:TypeError\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c11\", \"claim\": \"FileSystemCAS digest lookup and deletion exclude unrelated hash-prefix files, leaving them untouched on disk.\", \"pass\": false, \"observed\": \"EXC TypeError: None is not a callable object\", \"bug_specific\": true, \"scope\": \"here\"}\nDONE\n",
+    "seconds": 0.6,
+    "stdout_tail": "CHECK {\"id\": \"c0\", \"claim\": \"The probe runs against a published openminion release and records its version and blob_store provenance.\", \"pass\": true, \"observed\": \"v0.1.23 blob_store.py\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c1\", \"claim\": \"BlobStoreFS and the FileSystemCAS consumer expose the put/read/exists/delete surface used by consumers.\", \"pass\": true, \"observed\": \"blob+cas api ok\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c2\", \"claim\": \"Digest lookup returns the owned payload and never an unrelated hash-prefix file (before deletion).\", \"pass\": false, \"observed\": \"read=UNRELATED prefix\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c3\", \"claim\": \"Deleting by digest removes the owned payload and leaves unrelated hash-prefix files untouched.\", \"pass\": true, \"observed\": \"unrel kept own gone\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c4\", \"claim\": \"After deleting by digest the digest no longer resolves: exists() is false and lookup returns no unrelated file.\", \"pass\": false, \"observed\": \"exists still True\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c5\", \"claim\": \"The FileSystemCAS consumer reads/exists its blob by digest without returning an unrelated hash-prefix file.\", \"pass\": false, \"observed\": \"cas put failed ValueError\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c6\", \"claim\": \"The FileSystemCAS consumer delete removes the blob, keeps unrelated hash-prefix files and reports the digest gone.\", \"pass\": false, \"observed\": \"cas put failed ValueError\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c7\", \"claim\": \"Payload siblings stored for one digest under different extensions are retained and digest lookup returns the stored bytes.\", \"pass\": true, \"observed\": \"sibs=1 read=owned\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c8\", \"claim\": \"Storing identical content under a second extension must not overwrite the first write's metadata.\", \"pass\": true, \"observed\": \"first meta kept\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c9\", \"claim\": \"Repeating a put of identical content preserves the first write's metadata and created_at.\", \"pass\": true, \"observed\": \"meta=first created_at kept\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c10\", \"claim\": \"A caller-owned BlobRef path is read through its own path and is not deleted by the store.\", \"pass\": true, \"observed\": \"caller path read+kept\", \"bug_specific\": false, \"scope\": \"here\"}\nDONE\n",
     "stderr_tail": ""
   },
   "fix": {
@@ -120,100 +121,100 @@
     "record_files": 2812,
     "checks": [
       {
-        "id": "c1",
-        "claim": "The installed openminion package version and the storage backend module/class are recorded as provenance for this acceptance run.",
+        "id": "c0",
+        "claim": "The probe runs against a published openminion release and records its version and blob_store provenance.",
         "pass": true,
-        "observed": "dist=openminion==0.1.24 attr=0.1.24 blob_cls=BlobStoreFS blob_mod=C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.24\\Lib\\site-packages\\openminion\\modules\\storage\\backends\\blob_store.py",
+        "observed": "v0.1.24 blob_store.py",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c1",
+        "claim": "BlobStoreFS and the FileSystemCAS consumer expose the put/read/exists/delete surface used by consumers.",
+        "pass": true,
+        "observed": "blob+cas api ok",
         "bug_specific": false,
         "scope": "here"
       },
       {
         "id": "c2",
-        "claim": "BlobStoreFS exposes the consumer surface (put_bytes/exists/delete) and FileSystemCAS exposes its exists/delete surface.",
-        "pass": false,
-        "observed": "BS=contract_version,delete,describe_backend,exists,gc,healthcheck,open,path_for,put_bytes,put_file,put_known_hash_bytes,put_known_hash_file,stat,verify put_bytes(self, data: 'bytes', media_type: 'str' = 'application/octet-stream', ext: 'str' = '', meta: 'dict[str, Any] | None' = None) -> 'BlobRef' C",
-        "bug_specific": false,
+        "claim": "Digest lookup returns the owned payload and never an unrelated hash-prefix file (before deletion).",
+        "pass": true,
+        "observed": "read=owned ok",
+        "bug_specific": true,
         "scope": "here"
       },
       {
         "id": "c3",
-        "claim": "On BlobStoreFS a stored blob is addressable by digest before deletion (exists True, read returns the payload) and is gone afterwards (exists False, read raises).",
+        "claim": "Deleting by digest removes the owned payload and leaves unrelated hash-prefix files untouched.",
         "pass": true,
-        "observed": "digest=b2615f659559 before exists=True read=ok/35B(open) delete=ok:None after exists=False read=FileNotFoundError",
-        "bug_specific": false,
+        "observed": "unrel kept own gone",
+        "bug_specific": true,
         "scope": "here"
       },
       {
         "id": "c4",
-        "claim": "On FileSystemCAS a stored blob is addressable by digest before deletion (exists True, read returns the payload) and is gone afterwards (exists False, read raises).",
-        "pass": false,
-        "observed": "EXC TypeError: None is not a callable object",
-        "bug_specific": false,
+        "claim": "After deleting by digest the digest no longer resolves: exists() is false and lookup returns no unrelated file.",
+        "pass": true,
+        "observed": "exists=False read=None",
+        "bug_specific": true,
         "scope": "here"
       },
       {
         "id": "c5",
-        "claim": "Digest lookup on BlobStoreFS ignores unrelated files that merely share the hash prefix and returns the owned blob instead.",
+        "claim": "The FileSystemCAS consumer reads/exists its blob by digest without returning an unrelated hash-prefix file.",
         "pass": false,
-        "observed": "owned=b2615f65955973424ba49850 unrelated=ad.aaa-unrelated read=ok data=b'unrelated-payload' resolved=False stat_path=54f4ad.aaa-unrelated",
+        "observed": "cas put failed ValueError",
         "bug_specific": true,
         "scope": "here"
       },
       {
         "id": "c6",
-        "claim": "Deleting by digest on BlobStoreFS removes the owned blob but leaves unrelated hash-prefix files untouched.",
+        "claim": "The FileSystemCAS consumer delete removes the blob, keeps unrelated hash-prefix files and reports the digest gone.",
         "pass": false,
-        "observed": "delete=ok:None owned_gone=True unrelated_a_intact=False unrelated_b_intact=False",
+        "observed": "cas put failed ValueError",
         "bug_specific": true,
         "scope": "here"
       },
       {
         "id": "c7",
-        "claim": "Two puts of identical content under different extensions keep two distinct owned blob files in the store.",
-        "pass": false,
-        "observed": "same_hash=True owned_files=['ad.meta.json', 'ea54f4ad.txt'] txt_exists=True json_exists=False",
+        "claim": "Payload siblings stored for one digest under different extensions are retained and digest lookup returns the stored bytes.",
+        "pass": true,
+        "observed": "sibs=1 read=owned",
         "bug_specific": false,
         "scope": "here"
       },
       {
         "id": "c8",
-        "claim": "After a second write of the same content under another extension, the first write's media type (text/plain) is still recorded in the persisted metadata.",
+        "claim": "Storing identical content under a second extension must not overwrite the first write's metadata.",
         "pass": true,
-        "observed": "stat_media=text/plain sidecars=['b2615f65955973424ba498500f33'] first_write_media_persisted=True",
+        "observed": "first meta kept",
         "bug_specific": true,
         "scope": "here"
       },
       {
         "id": "c9",
-        "claim": "With two owned siblings present, deleting by digest makes the digest unresolvable while unrelated hash-prefix files stay untouched.",
-        "pass": false,
-        "observed": "delete=ok:None after exists=False read=FileNotFoundError unrelated_intact=False owned_left=[]",
-        "bug_specific": true,
-        "scope": "here"
-      },
-      {
-        "id": "c10",
-        "claim": "A caller-owned BlobRef destination path is honoured by the store and is not removed by a digest delete.",
-        "pass": false,
-        "observed": "no caller-path API found (put_bytes(data: 'bytes', media_type: 'str' = 'application/octet-strea put_known_hash_bytes(digest: 'str', data: 'bytes', *, media_type: 'str' = 'appli) put_known_hash_file:TypeError",
+        "claim": "Repeating a put of identical content preserves the first write's metadata and created_at.",
+        "pass": true,
+        "observed": "meta=first created_at kept",
         "bug_specific": false,
         "scope": "here"
       },
       {
-        "id": "c11",
-        "claim": "FileSystemCAS digest lookup and deletion exclude unrelated hash-prefix files, leaving them untouched on disk.",
-        "pass": false,
-        "observed": "EXC TypeError: None is not a callable object",
-        "bug_specific": true,
+        "id": "c10",
+        "claim": "A caller-owned BlobRef path is read through its own path and is not deleted by the store.",
+        "pass": true,
+        "observed": "caller path read+kept",
+        "bug_specific": false,
         "scope": "here"
       }
     ],
     "exit_code": 0,
-    "seconds": 3.8,
-    "stdout_tail": "CHECK {\"id\": \"c1\", \"claim\": \"The installed openminion package version and the storage backend module/class are recorded as provenance for this acceptance run.\", \"pass\": true, \"observed\": \"dist=openminion==0.1.24 attr=0.1.24 blob_cls=BlobStoreFS blob_mod=C:\\\\Users\\\\egori\\\\.cache\\\\tallyman\\\\envs\\\\om-0.1.24\\\\Lib\\\\site-packages\\\\openminion\\\\modules\\\\storage\\\\backends\\\\blob_store.py\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c2\", \"claim\": \"BlobStoreFS exposes the consumer surface (put_bytes/exists/delete) and FileSystemCAS exposes its exists/delete surface.\", \"pass\": false, \"observed\": \"BS=contract_version,delete,describe_backend,exists,gc,healthcheck,open,path_for,put_bytes,put_file,put_known_hash_bytes,put_known_hash_file,stat,verify put_bytes(self, data: 'bytes', media_type: 'str' = 'application/octet-stream', ext: 'str' = '', meta: 'dict[str, Any] | None' = None) -> 'BlobRef' C\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c3\", \"claim\": \"On BlobStoreFS a stored blob is addressable by digest before deletion (exists True, read returns the payload) and is gone afterwards (exists False, read raises).\", \"pass\": true, \"observed\": \"digest=b2615f659559 before exists=True read=ok/35B(open) delete=ok:None after exists=False read=FileNotFoundError\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c4\", \"claim\": \"On FileSystemCAS a stored blob is addressable by digest before deletion (exists True, read returns the payload) and is gone afterwards (exists False, read raises).\", \"pass\": false, \"observed\": \"EXC TypeError: None is not a callable object\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c5\", \"claim\": \"Digest lookup on BlobStoreFS ignores unrelated files that merely share the hash prefix and returns the owned blob instead.\", \"pass\": false, \"observed\": \"owned=b2615f65955973424ba49850 unrelated=ad.aaa-unrelated read=ok data=b'unrelated-payload' resolved=False stat_path=54f4ad.aaa-unrelated\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c6\", \"claim\": \"Deleting by digest on BlobStoreFS removes the owned blob but leaves unrelated hash-prefix files untouched.\", \"pass\": false, \"observed\": \"delete=ok:None owned_gone=True unrelated_a_intact=False unrelated_b_intact=False\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c7\", \"claim\": \"Two puts of identical content under different extensions keep two distinct owned blob files in the store.\", \"pass\": false, \"observed\": \"same_hash=True owned_files=['ad.meta.json', 'ea54f4ad.txt'] txt_exists=True json_exists=False\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c8\", \"claim\": \"After a second write of the same content under another extension, the first write's media type (text/plain) is still recorded in the persisted metadata.\", \"pass\": true, \"observed\": \"stat_media=text/plain sidecars=['b2615f65955973424ba498500f33'] first_write_media_persisted=True\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c9\", \"claim\": \"With two owned siblings present, deleting by digest makes the digest unresolvable while unrelated hash-prefix files stay untouched.\", \"pass\": false, \"observed\": \"delete=ok:None after exists=False read=FileNotFoundError unrelated_intact=False owned_left=[]\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c10\", \"claim\": \"A caller-owned BlobRef destination path is honoured by the store and is not removed by a digest delete.\", \"pass\": false, \"observed\": \"no caller-path API found (put_bytes(data: 'bytes', media_type: 'str' = 'application/octet-strea put_known_hash_bytes(digest: 'str', data: 'bytes', *, media_type: 'str' = 'appli) put_known_hash_file:TypeError\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c11\", \"claim\": \"FileSystemCAS digest lookup and deletion exclude unrelated hash-prefix files, leaving them untouched on disk.\", \"pass\": false, \"observed\": \"EXC TypeError: None is not a callable object\", \"bug_specific\": true, \"scope\": \"here\"}\nDONE\n",
+    "seconds": 0.7,
+    "stdout_tail": "CHECK {\"id\": \"c0\", \"claim\": \"The probe runs against a published openminion release and records its version and blob_store provenance.\", \"pass\": true, \"observed\": \"v0.1.24 blob_store.py\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c1\", \"claim\": \"BlobStoreFS and the FileSystemCAS consumer expose the put/read/exists/delete surface used by consumers.\", \"pass\": true, \"observed\": \"blob+cas api ok\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c2\", \"claim\": \"Digest lookup returns the owned payload and never an unrelated hash-prefix file (before deletion).\", \"pass\": true, \"observed\": \"read=owned ok\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c3\", \"claim\": \"Deleting by digest removes the owned payload and leaves unrelated hash-prefix files untouched.\", \"pass\": true, \"observed\": \"unrel kept own gone\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c4\", \"claim\": \"After deleting by digest the digest no longer resolves: exists() is false and lookup returns no unrelated file.\", \"pass\": true, \"observed\": \"exists=False read=None\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c5\", \"claim\": \"The FileSystemCAS consumer reads/exists its blob by digest without returning an unrelated hash-prefix file.\", \"pass\": false, \"observed\": \"cas put failed ValueError\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c6\", \"claim\": \"The FileSystemCAS consumer delete removes the blob, keeps unrelated hash-prefix files and reports the digest gone.\", \"pass\": false, \"observed\": \"cas put failed ValueError\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c7\", \"claim\": \"Payload siblings stored for one digest under different extensions are retained and digest lookup returns the stored bytes.\", \"pass\": true, \"observed\": \"sibs=1 read=owned\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c8\", \"claim\": \"Storing identical content under a second extension must not overwrite the first write's metadata.\", \"pass\": true, \"observed\": \"first meta kept\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c9\", \"claim\": \"Repeating a put of identical content preserves the first write's metadata and created_at.\", \"pass\": true, \"observed\": \"meta=first created_at kept\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c10\", \"claim\": \"A caller-owned BlobRef path is read through its own path and is not deleted by the store.\", \"pass\": true, \"observed\": \"caller path read+kept\", \"bug_specific\": false, \"scope\": \"here\"}\nDONE\n",
     "stderr_tail": ""
   },
   "linux_fix": null,
-  "probe_sha256": "02c576788a74b4bf5cdbad9d9aae4d0cc0cf3d83e212164dc9140ed750ad4d59",
-  "decided_at": "2026-12-14T19:56:41+00:00"
+  "probe_sha256": "6bb9d033ff6e55a8f26a48370b790ddc102ba9ed320959d363b8d3f587b05260",
+  "decided_at": "2026-12-15T02:33:28+00:00"
 }

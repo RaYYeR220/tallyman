@@ -1,137 +1,228 @@
-import ast, importlib, json, os, re, sys, types
+import importlib, inspect, json, os, re, sys, types
 
 
-def clip(t, n=290):
-    return " ".join(str(t).split())[:n]
+def emit(cid, claim, fn):
+    try:
+        ok, observed = True, fn()
+    except Exception as exc:
+        ok, observed = False, f"{type(exc).__name__}: {exc}"
+    print("CHECK " + json.dumps({"id": cid, "claim": claim, "pass": bool(ok),
+                                 "observed": " ".join(str(observed).split())[:290],
+                                 "bug_specific": False, "scope": "here"}, ensure_ascii=False))
 
 
-def emit(cid, text):
-    s = str(text)
-    if not s.strip():
-        print("CHECK " + json.dumps({"id": cid, "claim": "dump", "pass": True, "observed": "(empty)",
-                                     "bug_specific": False, "scope": "here"}), flush=True)
-        return
-    for chunk in [s[j:j + 290] for j in range(0, len(s), 290)]:
-        print("CHECK " + json.dumps({"id": cid, "claim": "dump", "pass": True, "observed": chunk,
-                                     "bug_specific": False, "scope": "here"}), flush=True)
+def _gen(name):
+    def f(*a, **k):
+        return b""
+    f.__name__ = name
+    return f
 
 
-def install_stubs():
+def stubs():
+    made = []
     try:
         import web3  # noqa
-        return "real web3 present"
     except Exception:
-        pass
-    web3 = types.ModuleType("web3")
-    exceptions = types.ModuleType("web3.exceptions")
+        w = types.ModuleType("web3")
+        ex = types.ModuleType("web3.exceptions")
 
-    class Web3Exception(Exception):
-        pass
-
-    class Web3RPCError(Web3Exception):
-        pass
-
-    exceptions.Web3Exception = Web3Exception
-    exceptions.Web3RPCError = Web3RPCError
-    exceptions.BlockNotFound = Web3Exception
-    web3.exceptions = exceptions
-    providers = types.ModuleType("web3.providers")
-    base = types.ModuleType("web3.providers.base")
-
-    class JSONBaseProvider:
-        def __init__(self, *a, **k):
+        class Web3Exception(Exception):
             pass
 
-    class HTTPProvider(JSONBaseProvider):
-        def __init__(self, endpoint_uri=None, **k):
-            self.endpoint_uri = endpoint_uri
+        class Web3RPCError(Web3Exception):
+            pass
 
-    base.JSONBaseProvider = JSONBaseProvider
-    base.HTTPProvider = HTTPProvider
-    providers.base = base
-    web3.providers = providers
+        ex.Web3Exception = Web3Exception
+        ex.Web3RPCError = Web3RPCError
+        ex.BlockNotFound = Web3Exception
+        pv = types.ModuleType("web3.providers")
+        base = types.ModuleType("web3.providers.base")
 
-    class Web3:
-        def __init__(self, provider=None, **k):
-            self.provider = provider
+        class JSONBaseProvider:
+            def __init__(self, *a, **k):
+                pass
 
-    web3.Web3 = Web3
-    web3.HTTPProvider = HTTPProvider
-    web3.Web3Exception = Web3Exception
-    web3.contract = types.ModuleType("web3.contract")
-    sys.modules["web3"] = web3
-    sys.modules["web3.exceptions"] = exceptions
-    sys.modules["web3.providers"] = providers
-    sys.modules["web3.providers.base"] = base
-    ea = types.ModuleType("eth_account")
+            def make_request(self, method, params):
+                raise NotImplementedError(method)
 
-    class Account:
-        @classmethod
-        def from_key(cls, key):
-            raise RuntimeError("stub eth_account")
+        class HTTPProvider(JSONBaseProvider):
+            def __init__(self, endpoint_uri=None, **k):
+                self.endpoint_uri = endpoint_uri
 
-    ea.Account = Account
-    sys.modules["eth_account"] = ea
-    eabi = types.ModuleType("eth_abi")
-    eabi.encode = lambda *a, **k: b""
-    eabi.decode = lambda *a, **k: ()
-    eabi.is_encodable = lambda *a, **k: True
-    eabi.is_decodable = lambda *a, **k: True
-    sys.modules["eth_abi"] = eabi
-    eu = types.ModuleType("eth_utils")
-    eu.to_bytes = lambda *a, **k: b""
-    eu.to_hex = lambda *a, **k: "0x"
-    eu.to_int = lambda x: int(x)
-    eu.is_hex = lambda x: False
-    sys.modules["eth_utils"] = eu
-    et = types.ModuleType("eth_typing")
-    et.ChainId = int
-    et.Address = str
-    et.HexAddress = str
-    et.ContractAddress = str
-    et.TxHash = str
-    et.BlockIdentifier = object
-    et.ENS = str
-    sys.modules["eth_typing"] = et
-    return "stubbed"
+        base.JSONBaseProvider = JSONBaseProvider
+        base.HTTPProvider = HTTPProvider
+        pv.base = base
+
+        class Web3:
+            def __init__(self, provider=None, **k):
+                self.provider = provider
+
+            @staticmethod
+            def to_checksum_address(a):
+                return a
+
+            @staticmethod
+            def to_hex(primitive=None, hexstr=None, text=None):
+                return hexstr or "0x"
+
+            @staticmethod
+            def is_address(a):
+                return True
+
+        w.Web3 = Web3
+        w.HTTPProvider = HTTPProvider
+        w.Web3Exception = Web3Exception
+        w.exceptions = ex
+        w.providers = pv
+        w.contract = types.ModuleType("web3.contract")
+        sys.modules.update({"web3": w, "web3.exceptions": ex, "web3.providers": pv,
+                            "web3.providers.base": base, "web3.contract": w.contract})
+        made.append("web3")
+    for mod in ("eth_abi", "eth_utils", "eth_typing"):
+        try:
+            importlib.import_module(mod)
+        except Exception:
+            m = types.ModuleType(mod)
+            m.__getattr__ = _gen
+            sys.modules[mod] = m
+            made.append(mod)
+    try:
+        import eth_account  # noqa
+    except Exception:
+        ea = types.ModuleType("eth_account")
+
+        class Account:
+            @classmethod
+            def from_key(cls, key):
+                raise RuntimeError("stub")
+
+        ea.Account = Account
+        ea.__getattr__ = _gen
+        sys.modules["eth_account"] = ea
+        made.append("eth_account")
+    return ",".join(made) or "none"
 
 
-emit("s00", install_stubs())
+emit("s0", "stub optional blockchain deps", stubs)
 
 rt = importlib.import_module("openminion.tools.blockchain.runtime")
-path = rt.__file__
-src = open(path, encoding="utf-8").read()
-lines = src.splitlines()
-tree = ast.parse(src)
-defs = []
-for n in tree.body:
-    if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-        defs.append(f"{n.name}@{n.lineno}")
-emit("s01", "module defs: " + " ".join(defs))
-
-pkg_dir = os.path.dirname(path)
-envnames = set()
-for fn in os.listdir(pkg_dir):
-    if fn.endswith(".py"):
-        try:
-            txt = open(os.path.join(pkg_dir, fn), encoding="utf-8").read()
-        except Exception:
-            continue
-        envnames.update(re.findall(r"OPENMINION_[A-Z0-9_]+", txt))
-emit("s02", "env names: " + " ".join(sorted(envnames)))
 
 
-def seg(a, b):
+class FE:
+    def __init__(self, v):
+        self.v = v
+
+    def get_transaction_count(self, a, b=None):
+        return self.v
+
+
+class FW:
+    def __init__(self, v):
+        self.eth = FE(v)
+
+
+def d1():
+    fn = getattr(rt, "_pending_nonce", None)
+    if fn is None:
+        return "ABSENT(no _pending_nonce helper)"
     out = []
-    for i in range(a - 1, min(b, len(lines))):
-        s = lines[i].rstrip()
-        if not s.strip():
-            continue
-        out.append(f"{i + 1}| {s.strip()}")
-    return "\n".join(out)
+    for lab, v in (("9", 9), ("0", 0), ("0x9", "0x9"), ("0x0", "0x0"), ("0x1", "0x1"),
+                   ("T", True), ("F", False), ("1.75", 1.75), ("None", None), ("-1", -1),
+                   ("abc", "abc"), ("'9'", "9")):
+        try:
+            out.append(f"{lab}->{fn(FW(v), '0x' + '11' * 20)!r}")
+        except Exception as exc:
+            out.append(f"{lab}->{type(exc).__name__}")
+    return " ".join(out)
 
 
-emit("s10", seg(20, 105))
-emit("s20", seg(240, 305))
-emit("s30", seg(570, 620))
+emit("d1", "nonce helper accepts supported values and rejects malformed ones", d1)
+
+
+def d2():
+    import ast
+    src = inspect.getsource(rt._build_prepared_transaction)
+    tree = ast.parse(src.strip())
+    uses = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in ("client", "account", "request", "web3"):
+            uses.add(f"{node.value.id}.{node.attr}")
+    calls = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call):
+            f = node.func
+            calls.add(f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "?"))
+    return f"uses={sorted(uses)} calls={sorted(calls)}"
+
+
+emit("d2", "prepared transaction builder client usage", d2)
+
+
+def d3():
+    src = inspect.getsource(rt.resolve_blockchain_config)
+    return " ".join(src.split())[:290]
+
+
+emit("d3", "blockchain config resolution source", d3)
+
+
+def d4():
+    path = inspect.getsourcefile(rt)
+    text = open(path, encoding="utf-8").read()
+    codes = sorted(set(re.findall(r'"([A-Z][A-Z_]{3,})"', text)))
+    return ",".join(codes)
+
+
+emit("d4", "structured result codes in runtime module", d4)
+
+
+def d5():
+    src = inspect.getsource(rt._error)
+    return " ".join(src.split())[:290]
+
+
+emit("d5", "structured error helper source", d5)
+
+
+def d6():
+    return ", ".join(sorted(n for n in dir(rt) if not n.startswith("__")))
+
+
+emit("d6", "runtime module public names", d6)
+
+
+def d7():
+    import openminion.tools.blockchain.schemas as sch
+    mf = getattr(sch.PREPARE_REQUEST_ADAPTER, "model_fields", {})
+    return "; ".join(f"{k}:{getattr(v, 'annotation', None)}" for k, v in mf.items())[:290]
+
+
+emit("d7", "prepare request adapter fields", d7)
+
+
+def d8():
+    import openminion
+    root = os.path.dirname(os.path.dirname(openminion.__file__))
+    names = set()
+    for dirpath, _d, files in os.walk(root):
+        for f in files:
+            if f.endswith(".py"):
+                try:
+                    text = open(os.path.join(dirpath, f), encoding="utf-8").read()
+                except Exception:
+                    continue
+                for m in re.findall(r'OPENMINION_[A-Z0-9_]+', text):
+                    if any(k in m for k in ("BLOCKCHAIN", "RPC", "CHAIN", "WEB3")):
+                        names.add(m)
+    return ",".join(sorted(names))[:290]
+
+
+emit("d8", "blockchain related environment variable names", d8)
+
+
+def d9():
+    return " ".join(inspect.getsource(rt.prepare_transaction).split())[:290]
+
+
+emit("d9", "prepare_transaction source head", d9)
 print("DONE")

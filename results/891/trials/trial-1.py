@@ -1,126 +1,158 @@
-#!/usr/bin/env python3
-"""DISCOVERY probe for issue #891 (compact session timeline)."""
-import importlib.metadata as md
-import importlib.util
-import inspect
-import json
-import subprocess
-import sys
-from pathlib import Path
+import dataclasses, importlib, inspect, json, os, subprocess, sys
 
-
-def emit(cid, claim, ok, observed, bug_specific=False, scope="here"):
+def rep(cid, claim, ok, observed, bug=False, scope="here"):
     print("CHECK " + json.dumps({
         "id": cid, "claim": claim, "pass": bool(ok),
-        "observed": str(observed)[:300], "bug_specific": bool(bug_specific),
-        "scope": scope,
+        "observed": str(observed)[:300], "bug_specific": bool(bug), "scope": scope,
     }, ensure_ascii=False), flush=True)
 
-
-def cli(*args, timeout=120):
-    p = subprocess.run([sys.executable, "-m", "openminion", *args],
-                       capture_output=True, text=True, timeout=timeout)
-    return p.returncode, p.stdout, p.stderr
-
-
-def fmt(rc, o, e):
-    return f"rc={rc}|OUT={o.strip()}|ERR={e.strip()}"
-
-
-def dump_text(prefix, text, max_chunks=45):
-    size = 280
-    total = max(1, (len(text) + size - 1) // size)
-    n = 0
-    for i in range(0, len(text), size):
-        if n >= max_chunks:
-            break
-        n += 1
-        emit(f"{prefix}{n}", f"discovery source chunk {n}/{total}", True, text[i:i + size])
-
-
-spec = importlib.util.find_spec("openminion")
-PKG = Path(spec.origin).parent
-
-# --- CLI surfaces -------------------------------------------------------
-for cid, args in [("h1", ("--help",)), ("h2", ("sessions", "--help",)),
-                  ("h3", ("sessions", "timeline", "--help")),
-                  ("h4", ("debug", "timeline", "--help"))]:
+def cli(*args, timeout=180):
     try:
-        rc, o, e = cli(*args)
-        emit(cid, f"CLI `openminion {' '.join(args)}` output", True, fmt(rc, o, e))
-    except Exception as exc:
-        emit(cid, f"CLI `openminion {' '.join(args)}` output", False, f"EXC {exc!r}")
+        p = subprocess.run([sys.executable, "-m", "openminion", *args], capture_output=True,
+                           text=True, timeout=timeout, stdin=subprocess.DEVNULL)
+        return p.returncode, (p.stdout or "") + (p.stderr or "")
+    except Exception as e:
+        return -1, "EXC " + repr(e)
 
-for cid, args in [("u1", ("sessions", "timeline", "nosuch-abc123")),
-                  ("u2", ("session", "timeline", "nosuch-abc123")),
-                  ("u3", ("sessions", "timeline",)),
-                  ("u4", ("sessions", "list", "--json"))]:
+def chunks(text, n=2, size=280):
+    if text is None:
+        return ["<none>"]
+    return [text[i * size:(i + 1) * size] for i in range(n)]
+
+def src(obj, n=2, size=280):
     try:
-        rc, o, e = cli(*args)
-        emit(cid, f"CLI `openminion {' '.join(args)}` output", True, fmt(rc, o, e))
-    except Exception as exc:
-        emit(cid, f"CLI `openminion {' '.join(args)}` output", False, f"EXC {exc!r}")
+        return chunks(inspect.getsource(obj), n, size)
+    except Exception as e:
+        return ["ERR " + repr(e)]
 
-# --- version ------------------------------------------------------------
+# --- CLI surface ---
 try:
-    emit("v1", "installed openminion distribution version", True,
-         f"version={md.version('openminion')} pkg={PKG.name}")
-except Exception as exc:
-    emit("v1", "installed openminion distribution version", False, f"EXC {exc!r}")
+    rc, out = cli("sessions", "timeline", "--help")
+    rep("d1", "discovery: sessions timeline --help output", True, f"rc={rc} " + out.replace("\n", " | ")[:250], bug=True)
+except Exception as e:
+    rep("d1", "discovery: sessions timeline --help output", False, repr(e))
 
-# --- slash command scan -------------------------------------------------
-hits = []
-for p in sorted(PKG.rglob("*.py")):
+try:
+    rc, out = cli("session", "timeline", "--help")
+    rep("d2", "discovery: session alias timeline --help output", True, f"rc={rc} " + out.replace("\n", " | ")[:250])
+except Exception as e:
+    rep("d2", "discovery: session alias timeline --help output", False, repr(e))
+
+try:
+    rc, out = cli("--help")
+    rep("d3", "discovery: top-level openminion --help commands", True, f"rc={rc} " + out.replace("\n", " | ")[:250])
+except Exception as e:
+    rep("d3", "discovery: top-level openminion --help commands", False, repr(e))
+
+try:
+    rc, out = cli("debug", "timeline", "--help")
+    rep("d4", "discovery: debug timeline --help output", True, f"rc={rc} " + out.replace("\n", " | ")[:250])
+except Exception as e:
+    rep("d4", "discovery: debug timeline --help output", False, repr(e))
+
+# --- presentation module ---
+try:
+    m = importlib.import_module("openminion.cli.presentation.session_timeline")
+    names = sorted(n for n in dir(m) if not n.startswith("__"))
+    rep("d5", "discovery: session_timeline module public names", True, names)
+except Exception as e:
+    m = None
+    rep("d5", "discovery: session_timeline module public names", False, repr(e))
+
+if m is not None:
     try:
-        t = p.read_text(encoding="utf-8", errors="replace")
-    except Exception:
-        continue
-    if "/timeline" in t:
-        lines = t.splitlines()
-        idxs = [i for i, l in enumerate(lines) if "/timeline" in l]
-        hits.append((str(p.relative_to(PKG)), idxs, lines))
-emit("s1", "files implementing the /timeline slash command", bool(hits),
-     "; ".join(f"{rel}:{[i + 1 for i in idxs][:8]}" for rel, idxs, _ in hits))
-for rel, idxs, lines in hits[:2]:
-    lo = max(0, idxs[0] - 30)
-    hi = min(len(lines), idxs[0] + 70)
-    dump_text("slash-", "\n".join(f"{i + 1}: {lines[i]}" for i in range(lo, hi)), max_chunks=18)
+        text = open(m.__file__, encoding="utf-8", errors="replace").read()
+        for i, c in enumerate(chunks(text, 12, 280), 1):
+            rep(f"d6_{i}", f"discovery: session_timeline source chunk {i}", True, c)
+    except Exception as e:
+        rep("d6_1", "discovery: session_timeline source chunks", False, repr(e))
 
-# --- session store API --------------------------------------------------
 try:
     from openminion.modules.storage.runtime import session_store as ss
-    names = [n for n in dir(ss) if not n.startswith("_")]
-    emit("st1", "session_store public names", True, ",".join(names))
-    for cname in [n for n in names if n[:1].isupper()]:
-        cls = getattr(ss, cname)
-        if not inspect.isclass(cls):
-            continue
-        meths = [m for m in dir(cls) if not m.startswith("_")]
-        emit(f"st-{cname[:16]}", f"methods of session_store.{cname}", True, ",".join(meths))
-except Exception as exc:
-    emit("st1", "session_store public names", False, f"EXC {exc!r}")
+    rep("d7", "discovery: session_store module public names", True, sorted(n for n in dir(ss) if not n.startswith("__")))
+except Exception as e:
+    ss = None
+    rep("d7", "discovery: session_store module public names", False, repr(e))
 
-# --- timeline presentation API ------------------------------------------
+if ss is not None:
+    for nm in ("EventRecord", "MessageRecord"):
+        try:
+            cls = getattr(ss, nm)
+            info = []
+            for f in dataclasses.fields(cls):
+                info.append(f"{f.name}:{f.type}")
+            rep(f"d8_{nm}", f"discovery: {nm} dataclass fields", True, " ; ".join(info))
+        except Exception as e:
+            rep(f"d8_{nm}", f"discovery: {nm} dataclass fields", False, repr(e))
+    for nm in sorted(n for n in dir(ss) if not n.startswith("_") and inspect.isclass(getattr(ss, n))):
+        try:
+            cls = getattr(ss, nm)
+            rep(f"d9_{nm}", f"discovery: session_store class {nm} methods", True,
+                sorted(n for n in dir(cls) if not n.startswith("__"))[:250])
+        except Exception as e:
+            rep(f"d9_{nm}", f"discovery: session_store class {nm} methods", False, repr(e))
+
 try:
-    from openminion.cli.presentation import session_timeline as st
-    emit("tl1", "session_timeline public names", True,
-         ",".join(n for n in dir(st) if not n.startswith("_")))
-    for fn in ("build_timeline", "render_timeline", "timeline_payload"):
-        f = getattr(st, fn, None)
-        if f is not None:
-            emit(f"tl-{fn}", f"signature of {fn}", True, f"{fn}{inspect.signature(f)}")
-    dump_text("tl-src-", Path(st.__file__).read_text(encoding="utf-8", errors="replace"), max_chunks=40)
-except Exception as exc:
-    emit("tl1", "session_timeline public names", False, f"EXC {exc!r}")
+    from openminion.cli.presentation.slash_commands import terminal_slash_commands
+    v = terminal_slash_commands()
+    rep("d10", "discovery: terminal_slash_commands() value", True, type(v).__name__ + " " + repr(v)[:230])
+except Exception as e:
+    rep("d10", "discovery: terminal_slash_commands() value", False, repr(e))
 
-# --- sessions command source --------------------------------------------
 try:
-    p = PKG / "cli" / "commands" / "sessions.py"
-    lines = p.read_text(encoding="utf-8", errors="replace").splitlines()
-    sel = [f"{i + 1}: {l}" for i, l in enumerate(lines)
-           if 340 <= i + 1 <= 410 or 515 <= i + 1 <= 575]
-    dump_text("cmd-", "\n".join(sel), max_chunks=20)
-except Exception as exc:
-    emit("cmd1", "sessions.py timeline source region", False, f"EXC {exc!r}")
+    from openminion.cli.interactive.terminal.shell.slash_output import PROMPT_SAFE_OUTPUT_SLASHES
+    rep("d11", "discovery: PROMPT_SAFE_OUTPUT_SLASHES value", True, type(PROMPT_SAFE_OUTPUT_SLASHES).__name__ + " " + repr(PROMPT_SAFE_OUTPUT_SLASHES)[:220])
+except Exception as e:
+    rep("d11", "discovery: PROMPT_SAFE_OUTPUT_SLASHES value", False, repr(e))
 
-print("DONE", flush=True)
+try:
+    from openminion.cli.interactive.terminal import shell as shell_mod
+    fn = getattr(shell_mod, "_handle_slash", None)
+    rep("d12", "discovery: _handle_slash signature", fn is not None,
+        str(inspect.signature(fn))[:250] if fn else "missing")
+    if fn is not None:
+        for i, c in enumerate(src(fn, 6, 280), 1):
+            rep(f"d13_{i}", f"discovery: _handle_slash source chunk {i}", True, c)
+        try:
+            text = open(shell_mod.__file__, encoding="utf-8", errors="replace").read()
+            idx = [i for i, line in enumerate(text.splitlines()) if "timeline" in line.lower()]
+            rep("d14", "discovery: shell source lines mentioning timeline", True, str(idx)[:250])
+            if idx:
+                lo = max(0, idx[0] - 5)
+                rep("d15", "discovery: shell source context around timeline", True,
+                    "\n".join(text.splitlines()[lo:lo + 14])[:280])
+        except Exception as e:
+            rep("d14", "discovery: shell source lines mentioning timeline", False, repr(e))
+except Exception as e:
+    rep("d12", "discovery: _handle_slash signature", False, repr(e))
+
+try:
+    from openminion.cli.commands import sessions as scm
+    rep("d16", "discovery: cli.commands.sessions public names", True,
+        sorted(n for n in dir(scm) if not n.startswith("__"))[:250])
+    for i, c in enumerate(src(scm.run_sessions_timeline, 4, 280), 1):
+        rep(f"d17_{i}", f"discovery: run_sessions_timeline source chunk {i}", True, c)
+    lsp = getattr(scm, "_load_session_storage", None)
+    if lsp is not None:
+        for i, c in enumerate(src(lsp, 3, 280), 1):
+            rep(f"d18_{i}", f"discovery: _load_session_storage source chunk {i}", True, c)
+except Exception as e:
+    rep("d16", "discovery: cli.commands.sessions public names", False, repr(e))
+
+try:
+    import openminion
+    rep("d19", "discovery: openminion version and Agent signature", True,
+        getattr(openminion, "__version__", "?") + " " + str(inspect.signature(openminion.Agent))[:200])
+    rep("d20", "discovery: openminion.Agent public methods", True,
+        sorted(n for n in dir(openminion.Agent) if not n.startswith("_"))[:250])
+except Exception as e:
+    rep("d19", "discovery: openminion version and Agent signature", False, repr(e))
+
+try:
+    from openminion.api import APIRuntime
+    rep("d21", "discovery: APIRuntime public methods", True,
+        sorted(n for n in dir(APIRuntime) if not n.startswith("_"))[:250])
+except Exception as e:
+    rep("d21", "discovery: APIRuntime public methods", False, repr(e))
+
+print("DONE")

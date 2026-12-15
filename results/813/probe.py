@@ -1,160 +1,83 @@
-import json, importlib, importlib.util, inspect, os, re, subprocess, sys
+import importlib, inspect, json, pkgutil, dataclasses
 
-def emit(cid, claim, ok, observed, bug_specific=False, scope="here"):
+def clip(s, n):
+    s = " ".join(str(s).split())
+    return s if len(s) <= n else s[: n - 3] + "..."
+
+def emit(cid, claim, ok, observed):
+    print("CHECK " + json.dumps({"id": cid, "claim": claim, "pass": bool(ok),
+          "observed": clip(observed, 260), "bug_specific": False, "scope": "here"}), flush=True)
+
+def safe(cid, claim, fn):
     try:
-        print("CHECK " + json.dumps({"id": str(cid), "claim": str(claim), "pass": bool(ok),
-              "observed": str(observed)[:300], "bug_specific": bool(bug_specific),
-              "scope": scope}, ensure_ascii=False), flush=True)
+        emit(cid, claim, True, fn())
+    except Exception as e:
+        emit(cid, claim, False, "%s: %s" % (type(e).__name__, e))
+
+mods = []
+pkg = importlib.import_module("openminion")
+for mi in pkgutil.walk_packages(pkg.__path__, "openminion."):
+    try:
+        mods.append(importlib.import_module(mi.name))
     except Exception:
         pass
 
-def cond(s, n=280):
-    return " ".join(str(s).split())[:n]
-
-BUDGET = [70]
-def emit_src(cid, s):
-    s = str(s)
-    for i in range(0, len(s), 280):
-        if BUDGET[0] <= 0:
-            return
-        BUDGET[0] -= 1
-        emit("%s_%02d" % (cid, i // 280), "source chunk", True, s[i:i + 280])
-
-import openminion
-emit("ver", "installed openminion version", True, getattr(openminion, "__version__", "n/a"))
-
-pkgdir = None
-try:
-    pkgdir = os.path.dirname(importlib.util.find_spec("openminion").origin)
-    emit("pkgdir", "installed package directory", True, pkgdir)
-except Exception as e:
-    emit("pkgdir", "installed package directory", False, repr(e))
-
-def listdir(rel):
-    out = []
-    try:
-        for n in sorted(os.listdir(os.path.join(pkgdir, rel))):
-            if n.endswith(".py"):
-                out.append(n)
-    except Exception as e:
-        out = ["ERR " + repr(e)]
-    return ",".join(out)
-
-for rel, cid in (("modules/tool", "ls_tool"), ("modules/tool/runtime", "ls_rt"),
-                 ("modules/tool/registry", "ls_reg"), ("tools/file", "ls_file"),
-                 ("modules/tool/contracts", "ls_con")):
-    emit(cid, "module listing " + rel, True, listdir(rel))
-
-hits = []
-stop = False
-for root, dirs, files in os.walk(pkgdir):
-    dirs[:] = [d for d in dirs if d != "__pycache__"]
-    for f in sorted(files):
-        if stop:
+def f1():
+    cls = None
+    for m in mods:
+        o = getattr(m, "RuntimeContext", None)
+        if isinstance(o, type):
+            cls = o
             break
-        if f.endswith(".py"):
-            p = os.path.join(root, f)
-            rel = os.path.relpath(p, pkgdir)
-            try:
-                with open(p, "r", encoding="utf-8", errors="replace") as fh:
-                    for i, line in enumerate(fh, 1):
-                        if re.search(r"file[._]mkdir|file[._]copy", line):
-                            hits.append("%s:%d: %s" % (rel, i, line.strip()))
-            except Exception:
-                pass
-            if len(hits) > 40:
-                stop = True
-blob = " || ".join(hits)
-for i in range(0, len(blob), 280):
-    emit("hits%02d" % (i // 280), "source hits for file.mkdir/file.copy", True, blob[i:i + 280])
+    if cls is None:
+        return "no RuntimeContext class"
+    if dataclasses.is_dataclass(cls):
+        parts = []
+        for f in dataclasses.fields(cls):
+            t = f.type if isinstance(f.type, str) else getattr(f.type, "__name__", str(f.type))
+            if f.default is not dataclasses.MISSING:
+                d = f.default
+            elif f.default_factory is not dataclasses.MISSING:
+                d = "FACT"
+            else:
+                d = "REQ"
+            parts.append("%s:%s=%s" % (f.name, t, d))
+        return "DC %s %s" % (cls.__module__.split(".")[-1], ",".join(parts))
+    return "init(%s) ann=%s" % (",".join(inspect.signature(cls.__init__).parameters[1:]), list(getattr(cls, "__annotations__", {})))
 
-def dump_mod(modname, cid, kws=("mkdir", "copy"), all_fns=False):
-    try:
-        m = importlib.import_module(modname)
-    except Exception as e:
-        emit(cid + "_err", "import " + modname, False, repr(e))
-        return None
-    emit(cid + "_names", "public names of " + modname, True,
-         ",".join(sorted(n for n in vars(m) if not n.startswith("__"))))
-    for n, v in vars(m).items():
-        if n.startswith("__"):
-            continue
-        if not (inspect.isfunction(v) or inspect.isclass(v)):
-            try:
-                r = repr(v)
-            except Exception:
-                continue
-            if "mkdir" in r.lower() or "copy" in r.lower():
-                emit_src(cid + "_const_" + n, r)
-            continue
-        if getattr(v, "__module__", "") != m.__name__:
-            continue
-        try:
-            s = inspect.getsource(v)
-        except Exception:
-            continue
-        if all_fns or any(k in s.lower() or k in n.lower() for k in kws):
-            emit_src(cid + "_fn_" + n, s)
-    return m
+def f2():
+    fns, clss = [], []
+    for m in mods:
+        for n, o in list(vars(m).items()):
+            short = m.__name__.split(".")[-1]
+            if inspect.isfunction(o) and o.__module__.startswith("openminion"):
+                if any(k in n.lower() for k in ("context", "registry", "blocked", "catalog")):
+                    try:
+                        ps = ",".join(inspect.signature(o).parameters)
+                    except Exception:
+                        ps = "?"
+                    fns.append("%s.%s(%s)" % (short, n, ps))
+            if inspect.isclass(o) and any(k in n for k in ("Registry", "Catalog")):
+                meths = [x for x in dir(o) if not x.startswith("_")]
+                clss.append("%s.%s:%s" % (short, n, ",".join(meths)))
+    clss.sort(key=lambda s: 0 if "Registry" in s else 1)
+    fns.sort(key=lambda s: 0 if "context" in s.lower() else 1)
+    return ("CLS " + ";".join(clss) + " | FN " + ";".join(fns))
 
-dump_mod("openminion.tools.file.registrar", "reg", kws=("mkdir", "copy"), all_fns=True)
-dump_mod("openminion.tools.file.plugin", "plug", kws=("mkdir", "copy"))
+def f3():
+    out = []
+    for m in mods:
+        for n, o in list(vars(m).items()):
+            if inspect.isclass(o) and any(k in n for k in ("Policy", "Backend")):
+                try:
+                    ip = ",".join(inspect.signature(o.__init__).parameters[1:])
+                except Exception:
+                    ip = "?"
+                out.append("%s.%s(%s)" % (m.__name__.split(".")[-1], n, ip))
+    out.sort(key=lambda s: 0 if ("Local" in s or "Memory" in s) else 1)
+    return ";".join(out)
 
-try:
-    ctxmod = importlib.import_module("openminion.modules.tool.runtime.context")
-    RC = ctxmod.RuntimeContext
-    import dataclasses
-    if dataclasses.is_dataclass(RC):
-        emit("ctxfields", "RuntimeContext dataclass fields", True,
-             ",".join(str(f.name) + ":" + str(f.type) for f in dataclasses.fields(RC)))
-    else:
-        emit("ctxfields", "RuntimeContext is dataclass?", True, str(dataclasses.is_dataclass(RC)))
-    emit("ctxmod_names", "context module names", True,
-         ",".join(sorted(n for n in vars(ctxmod) if not n.startswith("__"))))
-    try:
-        rc = RC()
-        emit("ctxnew", "RuntimeContext() instance", True,
-             cond(repr(rc)) + " || attrs=" + ",".join(sorted(vars(rc).keys())) if hasattr(rc, "__dict__") else cond(repr(rc)))
-    except Exception as e:
-        emit("ctxnew", "RuntimeContext() instance", False, repr(e))
-except Exception as e:
-    emit("ctx", "context module", False, repr(e))
-
-try:
-    regmod = importlib.import_module("openminion.modules.tool.registry")
-    emit("regmod_names", "registry module names", True,
-         ",".join(sorted(n for n in vars(regmod) if not n.startswith("__"))))
-    for n, c in vars(regmod).items():
-        if inspect.isclass(c) and getattr(c, "__module__", "") == regmod.__name__:
-            emit("regcls_" + n, "registry class methods", True,
-                 ",".join(sorted(a for a in vars(c) if callable(getattr(c, a, None)))))
-except Exception as e:
-    emit("regmod", "registry module", False, repr(e))
-
-try:
-    cat = importlib.import_module("openminion.modules.tool.registry.catalog")
-    emit("specfields", "ToolSpec fields", True,
-         ",".join(str(k) for k in getattr(cat.ToolSpec, "model_fields", {}).keys()))
-except Exception as e:
-    emit("specfields", "ToolSpec fields", False, repr(e))
-
-try:
-    pc = importlib.import_module("openminion.modules.tool.runtime.policy_checks")
-    emit("pc_names", "policy_checks names", True,
-         ",".join(sorted(n for n in vars(pc) if not n.startswith("__"))))
-    for n in ("is_tool_blocked_by_readonly",):
-        if hasattr(pc, n):
-            emit_src("pcfn_" + n, inspect.getsource(getattr(pc, n)))
-except Exception as e:
-    emit("pc", "policy_checks module", False, repr(e))
-
-for args in (["--help"], ["tools", "--help"], ["tool", "--help"]):
-    try:
-        p = subprocess.run([sys.executable, "-m", "openminion"] + args,
-                           capture_output=True, text=True, timeout=90)
-        emit("cli_" + "_".join(args), "CLI " + " ".join(args), True,
-             cond((p.stdout or "") + " ERRS:" + (p.stderr or "")))
-    except Exception as e:
-        emit("cli_" + "_".join(args), "CLI " + " ".join(args), False, repr(e))
-
+safe("y1", "RuntimeContext fields", f1)
+safe("y2", "registry/catalog/context API", f2)
+safe("y3", "policy and backend classes", f3)
 print("DONE")

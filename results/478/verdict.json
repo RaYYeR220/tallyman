@@ -1,12 +1,9 @@
 {
   "issue": 478,
-  "verdict": "REJECTED",
+  "verdict": "VACUOUS",
   "reasons": [
-    "c1 fails on published 0.1.24: A live-data-sensitive news answer backed only by a stale memory_ref must fail freshness verification with a missing news-domain live-data reason. — observed: reasons=0 accepted=True no-reasons",
-    "c2 fails on published 0.1.24: The require_live_data obligation must also be enforced for the finance, regulation, shopping and sports freshness domains. — observed: rejected=0/5 accepted=news,finance,regulation,shopping,sports",
-    "c4 fails on published 0.1.24: The installed policy module must not contain the pre-fix short-circuit that accepts a freshness domain with no canonical tool id as live evidence. — observed: pre_fix_shortcircuit=present news_binding_files=none scanned=2774 sha=98ec193a167e",
-    "c9 fails on published 0.1.24: Mixed tool batches must be handled correctly: a batch with one live success plus one failure is accepted, a batch with only non-live results is rejected. — observed: mixed_with_live_accepted=True file_only_rejected=False live=browser,file.search file=file.copy,file.edit",
-    "c10 fails on published 0.1.24: Approval-required and approval-denied tool results must not count as live evidence for a news answer. — observed: rejected=0/4 accepted=approval_required,approval_denied,policy_denied,budget_denied"
+    "no bug-specific check fails on 0.1.23; the probe does not detect the original defect",
+    "unconfirmed: c1, c2, c2b, c3, c8, c5, c6, c4, c7, c9, c10, c12 fail on both releases without discriminating (not defect checks, or the same crash before and after; not evidence about this fix)"
   ],
   "r_prev": "0.1.23",
   "r_fix": "0.1.24",
@@ -20,113 +17,169 @@
     "record_files": 2804,
     "checks": [
       {
+        "id": "c0",
+        "claim": "The installed package version and the source binding of the freshness policy and tool modules are recorded.",
+        "pass": true,
+        "observed": "v=0.1.23 policy_sha=98ec193a167e executor_sha=42c39f552182 sidecars_sha=514efd3396b4 verify_freshness_answer=True",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
         "id": "c1",
-        "claim": "A live-data-sensitive news answer backed only by a stale memory_ref must fail freshness verification with a missing news-domain live-data reason.",
+        "claim": "A live-data-sensitive news answer with no live tool evidence must fail freshness verification.",
         "pass": false,
-        "observed": "reasons=0 accepted=True no-reasons",
+        "observed": "EXC RuntimeError: cannot call verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given",
         "bug_specific": true,
         "scope": "here"
       },
       {
         "id": "c2",
-        "claim": "The require_live_data obligation must also be enforced for the finance, regulation, shopping and sports freshness domains.",
+        "claim": "Live-data finance, regulation, shopping and sports answers with no live evidence must fail freshness verification.",
         "pass": false,
-        "observed": "rejected=0/5 accepted=news,finance,regulation,shopping,sports",
+        "observed": "EXC RuntimeError: cannot call verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c2b",
+        "claim": "Live-data general and other answers with no live evidence must fail freshness verification.",
+        "pass": false,
+        "observed": "EXC RuntimeError: cannot call verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given",
         "bug_specific": true,
         "scope": "here"
       },
       {
         "id": "c3",
-        "claim": "A news answer backed by a genuine successful live web/search tool result must be accepted, i.e. the news domain must resolve to the live web tool.",
-        "pass": true,
-        "observed": "live_web_accepted=browser/success,browser/ok,browser/completed candidates=5",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "c4",
-        "claim": "The installed policy module must not contain the pre-fix short-circuit that accepts a freshness domain with no canonical tool id as live evidence.",
+        "claim": "A news answer backed only by a successful weather tool result must fail freshness verification.",
         "pass": false,
-        "observed": "pre_fix_shortcircuit=present news_binding_files=none scanned=2766 sha=98ec193a167e",
-        "bug_specific": true,
-        "scope": "here"
-      },
-      {
-        "id": "c5",
-        "claim": "The installed openminion version and the source binding of the freshness policy module must be recorded.",
-        "pass": true,
-        "observed": "openminion=0.1.23 policy_sha=98ec193a167e path=.../modules/brain/runtime/verification/policy.py",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "c6",
-        "claim": "The weather freshness binding must keep working: a successful weather tool result is accepted and a memory-only answer is rejected.",
-        "pass": true,
-        "observed": "weather_tool_accepted=True memory_only_rejected=True ids=weather",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "c7",
-        "claim": "Ordinary NOT_FOUND/TIMEOUT/RATE_LIMITED/upstream/exec tool failures must not count as live evidence for a news answer.",
-        "pass": false,
-        "observed": "rejected=0/5 accepted=not_found,timeout,rate_limited,upstream_error,exec_failed",
+        "observed": "EXC RuntimeError: cannot call verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given",
         "bug_specific": true,
         "scope": "here"
       },
       {
         "id": "c8",
-        "claim": "Ordinary tool failures must not be reported as an invented policy, approval or budget denial.",
-        "pass": true,
-        "observed": "reasons=0 invented_denial_words=none no-reasons",
+        "claim": "A failed web search must not satisfy the news live-data obligation.",
+        "pass": false,
+        "observed": "EXC RuntimeError: cannot call verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c5",
+        "claim": "A weather answer backed by a successful weather tool result must pass freshness verification.",
+        "pass": false,
+        "observed": "EXC RuntimeError: cannot call verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c6",
+        "claim": "A weather answer with no live evidence must still fail freshness verification.",
+        "pass": false,
+        "observed": "EXC RuntimeError: cannot call verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c4",
+        "claim": "A news answer backed by a successful web search must pass freshness verification.",
+        "pass": false,
+        "observed": "EXC RuntimeError: cannot call verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c7",
+        "claim": "When require_live_data is false a news answer must pass freshness verification without live evidence.",
+        "pass": false,
+        "observed": "EXC RuntimeError: cannot call verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given",
         "bug_specific": false,
         "scope": "here"
       },
       {
         "id": "c9",
-        "claim": "Mixed tool batches must be handled correctly: a batch with one live success plus one failure is accepted, a batch with only non-live results is rejected.",
+        "claim": "A mixed batch containing one successful web search must satisfy the news live-data obligation.",
         "pass": false,
-        "observed": "mixed_with_live_accepted=True file_only_rejected=False live=browser,file.search file=file.edit,file.find",
-        "bug_specific": true,
+        "observed": "EXC RuntimeError: cannot call verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given",
+        "bug_specific": false,
         "scope": "here"
       },
       {
         "id": "c10",
-        "claim": "Approval-required and approval-denied tool results must not count as live evidence for a news answer.",
+        "claim": "The installed tool-execution layer records denial_source and blocked_kind facts for blocked tool outcomes.",
         "pass": false,
-        "observed": "rejected=0/4 accepted=approval_required,approval_denied,policy_denied,budget_denied",
-        "bug_specific": true,
+        "observed": "tool-layer denial facts in: none",
+        "bug_specific": false,
         "scope": "here"
       },
       {
         "id": "c11",
-        "claim": "A freshness contract that does not require live data must still verify successfully, so the fix does not over-block.",
+        "claim": "Ordinary NOT_FOUND/TIMEOUT/RATE_LIMITED/upstream/exec failures are never relabelled as a policy or budget denial.",
         "pass": true,
-        "observed": "reasons=0 no-reasons",
+        "observed": "ordinary kinds seen=['NOT_FOUND', 'TIMEOUT', 'RATE_LIMITED', 'UPSTREAM', 'EXEC_ERROR', 'EXEC']; denial_source values=['policy']; ordinary-as-denial=none",
         "bug_specific": false,
         "scope": "here"
       },
       {
         "id": "c12",
-        "claim": "Persisted gateway event/metadata behaviour, session/run linkage and redaction of original errors must be verified.",
+        "claim": "Actual policy/budget denials carry a denial source and a blocked-kind fact in the installed package.",
         "pass": false,
-        "observed": "env-missing: hosted gateway + persistence backend needed for gateway event/metadata persistence, session/run linkage and redaction of original errors; not available in this wheel-only environment",
+        "observed": "denial_source values=['policy']; blocked_kind values=['approval_required']",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c13",
+        "claim": "Mixed batches are classified per tool result, so denials are attributed to individual outcomes.",
+        "pass": false,
+        "observed": "per-item denial classification in: none",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c14",
+        "claim": "Approval-required and legacy approval-denied tool outcomes are recognised as denial forms.",
+        "pass": true,
+        "observed": "approval-token files=['api/queries/self_model.py', 'cli/commands/project_learning.py', 'modules/policy/runtime/security.py']; denial-fact files=['modules/tool/sidecars.py', 'services/agent/execution/policy.py', 'services/brain/post_execution/postprocess_metadata.py']; colocated=['modules/tool/sideca",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c17",
+        "claim": "The installed package preserves session/run linkage and redaction alongside tool denial facts.",
+        "pass": true,
+        "observed": "files with redaction=114; files with session+run linkage=128",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c18",
+        "claim": "The installed package keeps the original tool error and error code next to the denial facts.",
+        "pass": true,
+        "observed": "denial facts next to original error/code in: ['modules/tool/sidecars.py']",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c15",
+        "claim": "Persisted gateway event/metadata behaviour for denials must be verified against the hosted gateway event store.",
+        "pass": false,
+        "observed": "env-missing: needs the hosted gateway service and its PostgreSQL event store; not present in the published-package sandbox, so no synthetic gateway event is fabricated.",
         "bug_specific": false,
         "scope": "env-missing"
       },
       {
-        "id": "c13",
-        "claim": "Contributor implementation credit and accountable-maintainer attribution must be verified.",
+        "id": "c16",
+        "claim": "Hosted approval-required / legacy approval-denied gateway flows with real upstream endpoints must be verified on the hosted gateway.",
         "pass": false,
-        "observed": "env-missing: git/PR history needed for contributor implementation credit (PR #796, head c68817ea) and accountable-maintainer attribution; the installed wheel carries no VCS metadata",
+        "observed": "env-missing: needs the hosted gateway with real upstream endpoints and its approval store; unavailable in this sandbox.",
         "bug_specific": false,
         "scope": "env-missing"
       }
     ],
     "exit_code": 0,
-    "seconds": 13.5,
-    "stdout_tail": " news answer backed only by a stale memory_ref must fail freshness verification with a missing news-domain live-data reason.\", \"pass\": false, \"observed\": \"reasons=0 accepted=True no-reasons\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c2\", \"claim\": \"The require_live_data obligation must also be enforced for the finance, regulation, shopping and sports freshness domains.\", \"pass\": false, \"observed\": \"rejected=0/5 accepted=news,finance,regulation,shopping,sports\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c3\", \"claim\": \"A news answer backed by a genuine successful live web/search tool result must be accepted, i.e. the news domain must resolve to the live web tool.\", \"pass\": true, \"observed\": \"live_web_accepted=browser/success,browser/ok,browser/completed candidates=5\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c4\", \"claim\": \"The installed policy module must not contain the pre-fix short-circuit that accepts a freshness domain with no canonical tool id as live evidence.\", \"pass\": false, \"observed\": \"pre_fix_shortcircuit=present news_binding_files=none scanned=2766 sha=98ec193a167e\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c5\", \"claim\": \"The installed openminion version and the source binding of the freshness policy module must be recorded.\", \"pass\": true, \"observed\": \"openminion=0.1.23 policy_sha=98ec193a167e path=.../modules/brain/runtime/verification/policy.py\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c6\", \"claim\": \"The weather freshness binding must keep working: a successful weather tool result is accepted and a memory-only answer is rejected.\", \"pass\": true, \"observed\": \"weather_tool_accepted=True memory_only_rejected=True ids=weather\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c7\", \"claim\": \"Ordinary NOT_FOUND/TIMEOUT/RATE_LIMITED/upstream/exec tool failures must not count as live evidence for a news answer.\", \"pass\": false, \"observed\": \"rejected=0/5 accepted=not_found,timeout,rate_limited,upstream_error,exec_failed\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c8\", \"claim\": \"Ordinary tool failures must not be reported as an invented policy, approval or budget denial.\", \"pass\": true, \"observed\": \"reasons=0 invented_denial_words=none no-reasons\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c9\", \"claim\": \"Mixed tool batches must be handled correctly: a batch with one live success plus one failure is accepted, a batch with only non-live results is rejected.\", \"pass\": false, \"observed\": \"mixed_with_live_accepted=True file_only_rejected=False live=browser,file.search file=file.edit,file.find\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c10\", \"claim\": \"Approval-required and approval-denied tool results must not count as live evidence for a news answer.\", \"pass\": false, \"observed\": \"rejected=0/4 accepted=approval_required,approval_denied,policy_denied,budget_denied\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c11\", \"claim\": \"A freshness contract that does not require live data must still verify successfully, so the fix does not over-block.\", \"pass\": true, \"observed\": \"reasons=0 no-reasons\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c12\", \"claim\": \"Persisted gateway event/metadata behaviour, session/run linkage and redaction of original errors must be verified.\", \"pass\": false, \"observed\": \"env-missing: hosted gateway + persistence backend needed for gateway event/metadata persistence, session/run linkage and redaction of original errors; not available in this wheel-only environment\", \"bug_specific\": false, \"scope\": \"env-missing\"}\nCHECK {\"id\": \"c13\", \"claim\": \"Contributor implementation credit and accountable-maintainer attribution must be verified.\", \"pass\": false, \"observed\": \"env-missing: git/PR history needed for contributor implementation credit (PR #796, head c68817ea) and accountable-maintainer attribution; the installed wheel carries no VCS metadata\", \"bug_specific\": false, \"scope\": \"env-missing\"}\nDONE\n",
+    "seconds": 9.2,
+    "stdout_tail": " verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c4\", \"claim\": \"A news answer backed by a successful web search must pass freshness verification.\", \"pass\": false, \"observed\": \"EXC RuntimeError: cannot call verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c7\", \"claim\": \"When require_live_data is false a news answer must pass freshness verification without live evidence.\", \"pass\": false, \"observed\": \"EXC RuntimeError: cannot call verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c9\", \"claim\": \"A mixed batch containing one successful web search must satisfy the news live-data obligation.\", \"pass\": false, \"observed\": \"EXC RuntimeError: cannot call verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c10\", \"claim\": \"The installed tool-execution layer records denial_source and blocked_kind facts for blocked tool outcomes.\", \"pass\": false, \"observed\": \"tool-layer denial facts in: none\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c11\", \"claim\": \"Ordinary NOT_FOUND/TIMEOUT/RATE_LIMITED/upstream/exec failures are never relabelled as a policy or budget denial.\", \"pass\": true, \"observed\": \"ordinary kinds seen=['NOT_FOUND', 'TIMEOUT', 'RATE_LIMITED', 'UPSTREAM', 'EXEC_ERROR', 'EXEC']; denial_source values=['policy']; ordinary-as-denial=none\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c12\", \"claim\": \"Actual policy/budget denials carry a denial source and a blocked-kind fact in the installed package.\", \"pass\": false, \"observed\": \"denial_source values=['policy']; blocked_kind values=['approval_required']\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c13\", \"claim\": \"Mixed batches are classified per tool result, so denials are attributed to individual outcomes.\", \"pass\": false, \"observed\": \"per-item denial classification in: none\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c14\", \"claim\": \"Approval-required and legacy approval-denied tool outcomes are recognised as denial forms.\", \"pass\": true, \"observed\": \"approval-token files=['api/queries/self_model.py', 'cli/commands/project_learning.py', 'modules/policy/runtime/security.py']; denial-fact files=['modules/tool/sidecars.py', 'services/agent/execution/policy.py', 'services/brain/post_execution/postprocess_metadata.py']; colocated=['modules/tool/sideca\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c17\", \"claim\": \"The installed package preserves session/run linkage and redaction alongside tool denial facts.\", \"pass\": true, \"observed\": \"files with redaction=114; files with session+run linkage=128\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c18\", \"claim\": \"The installed package keeps the original tool error and error code next to the denial facts.\", \"pass\": true, \"observed\": \"denial facts next to original error/code in: ['modules/tool/sidecars.py']\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c15\", \"claim\": \"Persisted gateway event/metadata behaviour for denials must be verified against the hosted gateway event store.\", \"pass\": false, \"observed\": \"env-missing: needs the hosted gateway service and its PostgreSQL event store; not present in the published-package sandbox, so no synthetic gateway event is fabricated.\", \"bug_specific\": false, \"scope\": \"env-missing\"}\nCHECK {\"id\": \"c16\", \"claim\": \"Hosted approval-required / legacy approval-denied gateway flows with real upstream endpoints must be verified on the hosted gateway.\", \"pass\": false, \"observed\": \"env-missing: needs the hosted gateway with real upstream endpoints and its approval store; unavailable in this sandbox.\", \"bug_specific\": false, \"scope\": \"env-missing\"}\nDONE\n",
     "stderr_tail": ""
   },
   "fix": {
@@ -139,116 +192,172 @@
     "record_files": 2812,
     "checks": [
       {
+        "id": "c0",
+        "claim": "The installed package version and the source binding of the freshness policy and tool modules are recorded.",
+        "pass": true,
+        "observed": "v=0.1.24 policy_sha=98ec193a167e executor_sha=320156d25138 sidecars_sha=514efd3396b4 verify_freshness_answer=True",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
         "id": "c1",
-        "claim": "A live-data-sensitive news answer backed only by a stale memory_ref must fail freshness verification with a missing news-domain live-data reason.",
+        "claim": "A live-data-sensitive news answer with no live tool evidence must fail freshness verification.",
         "pass": false,
-        "observed": "reasons=0 accepted=True no-reasons",
+        "observed": "EXC RuntimeError: cannot call verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given",
         "bug_specific": true,
         "scope": "here"
       },
       {
         "id": "c2",
-        "claim": "The require_live_data obligation must also be enforced for the finance, regulation, shopping and sports freshness domains.",
+        "claim": "Live-data finance, regulation, shopping and sports answers with no live evidence must fail freshness verification.",
         "pass": false,
-        "observed": "rejected=0/5 accepted=news,finance,regulation,shopping,sports",
+        "observed": "EXC RuntimeError: cannot call verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c2b",
+        "claim": "Live-data general and other answers with no live evidence must fail freshness verification.",
+        "pass": false,
+        "observed": "EXC RuntimeError: cannot call verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given",
         "bug_specific": true,
         "scope": "here"
       },
       {
         "id": "c3",
-        "claim": "A news answer backed by a genuine successful live web/search tool result must be accepted, i.e. the news domain must resolve to the live web tool.",
-        "pass": true,
-        "observed": "live_web_accepted=browser/success,browser/ok,browser/completed candidates=5",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "c4",
-        "claim": "The installed policy module must not contain the pre-fix short-circuit that accepts a freshness domain with no canonical tool id as live evidence.",
+        "claim": "A news answer backed only by a successful weather tool result must fail freshness verification.",
         "pass": false,
-        "observed": "pre_fix_shortcircuit=present news_binding_files=none scanned=2774 sha=98ec193a167e",
-        "bug_specific": true,
-        "scope": "here"
-      },
-      {
-        "id": "c5",
-        "claim": "The installed openminion version and the source binding of the freshness policy module must be recorded.",
-        "pass": true,
-        "observed": "openminion=0.1.24 policy_sha=98ec193a167e path=.../modules/brain/runtime/verification/policy.py",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "c6",
-        "claim": "The weather freshness binding must keep working: a successful weather tool result is accepted and a memory-only answer is rejected.",
-        "pass": true,
-        "observed": "weather_tool_accepted=True memory_only_rejected=True ids=weather",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "c7",
-        "claim": "Ordinary NOT_FOUND/TIMEOUT/RATE_LIMITED/upstream/exec tool failures must not count as live evidence for a news answer.",
-        "pass": false,
-        "observed": "rejected=0/5 accepted=not_found,timeout,rate_limited,upstream_error,exec_failed",
+        "observed": "EXC RuntimeError: cannot call verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given",
         "bug_specific": true,
         "scope": "here"
       },
       {
         "id": "c8",
-        "claim": "Ordinary tool failures must not be reported as an invented policy, approval or budget denial.",
-        "pass": true,
-        "observed": "reasons=0 invented_denial_words=none no-reasons",
+        "claim": "A failed web search must not satisfy the news live-data obligation.",
+        "pass": false,
+        "observed": "EXC RuntimeError: cannot call verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c5",
+        "claim": "A weather answer backed by a successful weather tool result must pass freshness verification.",
+        "pass": false,
+        "observed": "EXC RuntimeError: cannot call verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c6",
+        "claim": "A weather answer with no live evidence must still fail freshness verification.",
+        "pass": false,
+        "observed": "EXC RuntimeError: cannot call verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c4",
+        "claim": "A news answer backed by a successful web search must pass freshness verification.",
+        "pass": false,
+        "observed": "EXC RuntimeError: cannot call verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c7",
+        "claim": "When require_live_data is false a news answer must pass freshness verification without live evidence.",
+        "pass": false,
+        "observed": "EXC RuntimeError: cannot call verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given",
         "bug_specific": false,
         "scope": "here"
       },
       {
         "id": "c9",
-        "claim": "Mixed tool batches must be handled correctly: a batch with one live success plus one failure is accepted, a batch with only non-live results is rejected.",
+        "claim": "A mixed batch containing one successful web search must satisfy the news live-data obligation.",
         "pass": false,
-        "observed": "mixed_with_live_accepted=True file_only_rejected=False live=browser,file.search file=file.copy,file.edit",
-        "bug_specific": true,
+        "observed": "EXC RuntimeError: cannot call verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given",
+        "bug_specific": false,
         "scope": "here"
       },
       {
         "id": "c10",
-        "claim": "Approval-required and approval-denied tool results must not count as live evidence for a news answer.",
+        "claim": "The installed tool-execution layer records denial_source and blocked_kind facts for blocked tool outcomes.",
         "pass": false,
-        "observed": "rejected=0/4 accepted=approval_required,approval_denied,policy_denied,budget_denied",
-        "bug_specific": true,
+        "observed": "tool-layer denial facts in: none",
+        "bug_specific": false,
         "scope": "here"
       },
       {
         "id": "c11",
-        "claim": "A freshness contract that does not require live data must still verify successfully, so the fix does not over-block.",
+        "claim": "Ordinary NOT_FOUND/TIMEOUT/RATE_LIMITED/upstream/exec failures are never relabelled as a policy or budget denial.",
         "pass": true,
-        "observed": "reasons=0 no-reasons",
+        "observed": "ordinary kinds seen=['NOT_FOUND', 'TIMEOUT', 'RATE_LIMITED', 'UPSTREAM', 'EXEC_ERROR', 'EXEC']; denial_source values=['policy']; ordinary-as-denial=none",
         "bug_specific": false,
         "scope": "here"
       },
       {
         "id": "c12",
-        "claim": "Persisted gateway event/metadata behaviour, session/run linkage and redaction of original errors must be verified.",
+        "claim": "Actual policy/budget denials carry a denial source and a blocked-kind fact in the installed package.",
         "pass": false,
-        "observed": "env-missing: hosted gateway + persistence backend needed for gateway event/metadata persistence, session/run linkage and redaction of original errors; not available in this wheel-only environment",
+        "observed": "denial_source values=['policy']; blocked_kind values=['approval_required']",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c13",
+        "claim": "Mixed batches are classified per tool result, so denials are attributed to individual outcomes.",
+        "pass": true,
+        "observed": "per-item denial classification in: ['modules/tool/executor.py', 'services/brain/post_execution/postprocess_metadata.py']",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c14",
+        "claim": "Approval-required and legacy approval-denied tool outcomes are recognised as denial forms.",
+        "pass": true,
+        "observed": "approval-token files=['api/queries/self_model.py', 'cli/commands/project_learning.py', 'modules/policy/runtime/security.py']; denial-fact files=['modules/tool/executor.py', 'modules/tool/sidecars.py', 'services/agent/execution/policy.py']; colocated=['modules/tool/executor.py', 'modules/tool/sidecar",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c17",
+        "claim": "The installed package preserves session/run linkage and redaction alongside tool denial facts.",
+        "pass": true,
+        "observed": "files with redaction=115; files with session+run linkage=128",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c18",
+        "claim": "The installed package keeps the original tool error and error code next to the denial facts.",
+        "pass": true,
+        "observed": "denial facts next to original error/code in: ['modules/tool/executor.py', 'modules/tool/sidecars.py', 'services/brain/post_execution/postprocess_metadata.py']",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c15",
+        "claim": "Persisted gateway event/metadata behaviour for denials must be verified against the hosted gateway event store.",
+        "pass": false,
+        "observed": "env-missing: needs the hosted gateway service and its PostgreSQL event store; not present in the published-package sandbox, so no synthetic gateway event is fabricated.",
         "bug_specific": false,
         "scope": "env-missing"
       },
       {
-        "id": "c13",
-        "claim": "Contributor implementation credit and accountable-maintainer attribution must be verified.",
+        "id": "c16",
+        "claim": "Hosted approval-required / legacy approval-denied gateway flows with real upstream endpoints must be verified on the hosted gateway.",
         "pass": false,
-        "observed": "env-missing: git/PR history needed for contributor implementation credit (PR #796, head c68817ea) and accountable-maintainer attribution; the installed wheel carries no VCS metadata",
+        "observed": "env-missing: needs the hosted gateway with real upstream endpoints and its approval store; unavailable in this sandbox.",
         "bug_specific": false,
         "scope": "env-missing"
       }
     ],
     "exit_code": 0,
-    "seconds": 14.2,
-    "stdout_tail": " news answer backed only by a stale memory_ref must fail freshness verification with a missing news-domain live-data reason.\", \"pass\": false, \"observed\": \"reasons=0 accepted=True no-reasons\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c2\", \"claim\": \"The require_live_data obligation must also be enforced for the finance, regulation, shopping and sports freshness domains.\", \"pass\": false, \"observed\": \"rejected=0/5 accepted=news,finance,regulation,shopping,sports\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c3\", \"claim\": \"A news answer backed by a genuine successful live web/search tool result must be accepted, i.e. the news domain must resolve to the live web tool.\", \"pass\": true, \"observed\": \"live_web_accepted=browser/success,browser/ok,browser/completed candidates=5\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c4\", \"claim\": \"The installed policy module must not contain the pre-fix short-circuit that accepts a freshness domain with no canonical tool id as live evidence.\", \"pass\": false, \"observed\": \"pre_fix_shortcircuit=present news_binding_files=none scanned=2774 sha=98ec193a167e\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c5\", \"claim\": \"The installed openminion version and the source binding of the freshness policy module must be recorded.\", \"pass\": true, \"observed\": \"openminion=0.1.24 policy_sha=98ec193a167e path=.../modules/brain/runtime/verification/policy.py\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c6\", \"claim\": \"The weather freshness binding must keep working: a successful weather tool result is accepted and a memory-only answer is rejected.\", \"pass\": true, \"observed\": \"weather_tool_accepted=True memory_only_rejected=True ids=weather\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c7\", \"claim\": \"Ordinary NOT_FOUND/TIMEOUT/RATE_LIMITED/upstream/exec tool failures must not count as live evidence for a news answer.\", \"pass\": false, \"observed\": \"rejected=0/5 accepted=not_found,timeout,rate_limited,upstream_error,exec_failed\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c8\", \"claim\": \"Ordinary tool failures must not be reported as an invented policy, approval or budget denial.\", \"pass\": true, \"observed\": \"reasons=0 invented_denial_words=none no-reasons\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c9\", \"claim\": \"Mixed tool batches must be handled correctly: a batch with one live success plus one failure is accepted, a batch with only non-live results is rejected.\", \"pass\": false, \"observed\": \"mixed_with_live_accepted=True file_only_rejected=False live=browser,file.search file=file.copy,file.edit\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c10\", \"claim\": \"Approval-required and approval-denied tool results must not count as live evidence for a news answer.\", \"pass\": false, \"observed\": \"rejected=0/4 accepted=approval_required,approval_denied,policy_denied,budget_denied\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c11\", \"claim\": \"A freshness contract that does not require live data must still verify successfully, so the fix does not over-block.\", \"pass\": true, \"observed\": \"reasons=0 no-reasons\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c12\", \"claim\": \"Persisted gateway event/metadata behaviour, session/run linkage and redaction of original errors must be verified.\", \"pass\": false, \"observed\": \"env-missing: hosted gateway + persistence backend needed for gateway event/metadata persistence, session/run linkage and redaction of original errors; not available in this wheel-only environment\", \"bug_specific\": false, \"scope\": \"env-missing\"}\nCHECK {\"id\": \"c13\", \"claim\": \"Contributor implementation credit and accountable-maintainer attribution must be verified.\", \"pass\": false, \"observed\": \"env-missing: git/PR history needed for contributor implementation credit (PR #796, head c68817ea) and accountable-maintainer attribution; the installed wheel carries no VCS metadata\", \"bug_specific\": false, \"scope\": \"env-missing\"}\nDONE\n",
+    "seconds": 9.3,
+    "stdout_tail": ": \"A news answer backed by a successful web search must pass freshness verification.\", \"pass\": false, \"observed\": \"EXC RuntimeError: cannot call verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c7\", \"claim\": \"When require_live_data is false a news answer must pass freshness verification without live evidence.\", \"pass\": false, \"observed\": \"EXC RuntimeError: cannot call verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c9\", \"claim\": \"A mixed batch containing one successful web search must satisfy the news live-data obligation.\", \"pass\": false, \"observed\": \"EXC RuntimeError: cannot call verify_freshness_answer: verify_freshness_answer() takes 0 positional arguments but 1 was given\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c10\", \"claim\": \"The installed tool-execution layer records denial_source and blocked_kind facts for blocked tool outcomes.\", \"pass\": false, \"observed\": \"tool-layer denial facts in: none\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c11\", \"claim\": \"Ordinary NOT_FOUND/TIMEOUT/RATE_LIMITED/upstream/exec failures are never relabelled as a policy or budget denial.\", \"pass\": true, \"observed\": \"ordinary kinds seen=['NOT_FOUND', 'TIMEOUT', 'RATE_LIMITED', 'UPSTREAM', 'EXEC_ERROR', 'EXEC']; denial_source values=['policy']; ordinary-as-denial=none\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c12\", \"claim\": \"Actual policy/budget denials carry a denial source and a blocked-kind fact in the installed package.\", \"pass\": false, \"observed\": \"denial_source values=['policy']; blocked_kind values=['approval_required']\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c13\", \"claim\": \"Mixed batches are classified per tool result, so denials are attributed to individual outcomes.\", \"pass\": true, \"observed\": \"per-item denial classification in: ['modules/tool/executor.py', 'services/brain/post_execution/postprocess_metadata.py']\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c14\", \"claim\": \"Approval-required and legacy approval-denied tool outcomes are recognised as denial forms.\", \"pass\": true, \"observed\": \"approval-token files=['api/queries/self_model.py', 'cli/commands/project_learning.py', 'modules/policy/runtime/security.py']; denial-fact files=['modules/tool/executor.py', 'modules/tool/sidecars.py', 'services/agent/execution/policy.py']; colocated=['modules/tool/executor.py', 'modules/tool/sidecar\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c17\", \"claim\": \"The installed package preserves session/run linkage and redaction alongside tool denial facts.\", \"pass\": true, \"observed\": \"files with redaction=115; files with session+run linkage=128\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c18\", \"claim\": \"The installed package keeps the original tool error and error code next to the denial facts.\", \"pass\": true, \"observed\": \"denial facts next to original error/code in: ['modules/tool/executor.py', 'modules/tool/sidecars.py', 'services/brain/post_execution/postprocess_metadata.py']\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c15\", \"claim\": \"Persisted gateway event/metadata behaviour for denials must be verified against the hosted gateway event store.\", \"pass\": false, \"observed\": \"env-missing: needs the hosted gateway service and its PostgreSQL event store; not present in the published-package sandbox, so no synthetic gateway event is fabricated.\", \"bug_specific\": false, \"scope\": \"env-missing\"}\nCHECK {\"id\": \"c16\", \"claim\": \"Hosted approval-required / legacy approval-denied gateway flows with real upstream endpoints must be verified on the hosted gateway.\", \"pass\": false, \"observed\": \"env-missing: needs the hosted gateway with real upstream endpoints and its approval store; unavailable in this sandbox.\", \"bug_specific\": false, \"scope\": \"env-missing\"}\nDONE\n",
     "stderr_tail": ""
   },
   "linux_fix": null,
-  "probe_sha256": "6175112b5db3791d44d8ab5b16edada16965efa42cece21a4891da3c771d334c",
-  "decided_at": "2026-12-14T20:09:39+00:00"
+  "probe_sha256": "2deeaf0fba6e61a0ea15b6aef05441e1a0be65ed4ac474d7cff493cdb251a660",
+  "decided_at": "2026-12-15T02:27:18+00:00"
 }

@@ -1,123 +1,100 @@
-import ast, dataclasses, importlib, importlib.metadata as md, inspect, json, platform
-
-
-def clip(t, n=270):
-    return " ".join(str(t).split())[:n]
-
-
-def add(cid, obs):
-    print("CHECK " + json.dumps({"id": cid, "claim": "explore", "pass": True,
-                                 "observed": clip(obs), "bug_specific": False, "scope": "here"}), flush=True)
-
+import importlib, inspect, json, sys, types
 
 rt = importlib.import_module("openminion.tools.blockchain.runtime")
-src = inspect.getsource(rt)
-tree = ast.parse(src)
-add("v", f"openminion={md.version('openminion')} py={platform.python_version()} plat={platform.system()}")
-
-fns = {n.name: n for n in tree.body if isinstance(n, ast.FunctionDef)}
-classes = {n.name: n for n in tree.body if isinstance(n, ast.ClassDef)}
+prep = importlib.import_module("openminion.tools.blockchain.preparations")
 
 
-def calls_of(node):
+def emit(cid, claim, fn):
+    try:
+        ok, observed = True, fn()
+    except Exception as exc:
+        ok, observed = False, f"{type(exc).__name__}: {exc}"
+    print("CHECK " + json.dumps({"id": cid, "claim": claim, "pass": bool(ok),
+                                 "observed": " ".join(str(observed).split())[:290],
+                                 "bug_specific": False, "scope": "here"}, ensure_ascii=False))
+
+
+class FakeEth:
+    def __init__(self, value):
+        self.value = value
+
+    def get_transaction_count(self, address, block=None):
+        return self.value
+
+
+class FakeW3:
+    def __init__(self, value):
+        self.eth = FakeEth(value)
+
+
+def probe_helper():
+    fn = getattr(rt, "_pending_nonce", None)
+    if fn is None:
+        raise AttributeError("no _pending_nonce in runtime")
     out = []
-    for n in ast.walk(node):
-        if isinstance(n, ast.Call):
-            f = n.func
-            if isinstance(f, ast.Attribute):
-                parts = []
-                cur = f
-                while isinstance(cur, ast.Attribute):
-                    parts.append(cur.attr)
-                    cur = cur.value
-                if isinstance(cur, ast.Name):
-                    parts.append(cur.id)
-                out.append(".".join(reversed(parts)))
-            elif isinstance(f, ast.Name):
-                out.append(f.id)
-    return sorted(set(out))
+    for label, value in (("int9", 9), ("int0", 0), ("hex9", "0x9"), ("hex0", "0x0"),
+                         ("true", True), ("false", False), ("float", 1.75),
+                         ("null", None), ("neg", -1), ("str", "abc")):
+        try:
+            out.append(f"{label}={fn(FakeW3(value), '0x' + '11' * 20)!r}")
+        except Exception as exc:
+            out.append(f"{label}={type(exc).__name__}")
+    return " ".join(out)
 
 
-def body_text(node, module_src):
-    body = node.body
-    if body and isinstance(body[0], ast.Expr) and isinstance(body[0].value, ast.Constant) and isinstance(body[0].value.value, str):
-        body = body[1:]
-    segs = []
-    for st in body:
-        seg = ast.get_source_segment(module_src, st)
-        if seg is None:
-            continue
-        segs.append(" ".join(seg.split()))
-    return "\n".join(segs)
+emit("q1", "fixed nonce helper accepts supported values and rejects malformed ones", probe_helper)
 
 
-def emit_source(prefix, name):
-    node = fns.get(name) or classes.get(name)
-    if node is None:
-        add(prefix + "00", f"{name}: NOT FOUND in runtime module")
-        return
-    text = body_text(node, src)
-    chunks = [text[j:j + 265] for j in range(0, len(text), 265)]
-    if not chunks:
-        add(prefix + "00", f"{name}: empty body")
-        return
-    for i, chunk in enumerate(chunks, start=1):
-        add(f"{prefix}{i:02d}", chunk)
+def prep_calls():
+    import ast
+    tree = ast.parse(inspect.getsource(rt.prepare_transaction).strip())
+    fn = tree.body[0]
+    calls, strs = set(), []
+    for node in ast.walk(fn):
+        if isinstance(node, ast.Call):
+            f = node.func
+            calls.add(f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "?"))
+        if isinstance(node, ast.Constant) and isinstance(node.value, str) and node.value not in strs:
+            strs.append(node.value)
+    return f"calls={sorted(calls)} strs={strs[:8]}"
 
 
-callers = []
-for n in ast.walk(tree):
-    if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "_pending_nonce":
-        enc = None
-        for f in fns.values():
-            if f.lineno <= n.lineno <= (f.end_lineno or f.lineno):
-                enc = f.name
-        callers.append((enc, n.lineno))
-add("callers", f"_pending_nonce callers: {callers}")
-send_fn = None
-for enc, ln in callers:
-    if enc not in ("_build_prepared_transaction",):
-        send_fn = enc
-add("sendfn", f"other caller (send path): {send_fn}")
+emit("q2", "prepare_transaction call flow and result codes", prep_calls)
 
-for name in ("_pending_nonce", "_build_prepared_transaction", "prepare_transaction", "_rpc"):
-    node = fns.get(name)
-    if node is not None:
-        add(f"calls_{name}", f"calls: {calls_of(node)}")
-    emit_source("s_" + name + "_", name)
 
-if send_fn:
-    node = fns.get(send_fn)
-    if node is not None:
-        add(f"calls_{send_fn}", f"calls: {calls_of(node)}")
-    emit_source("s_send_", send_fn)
+def build_calls():
+    import ast
+    tree = ast.parse(inspect.getsource(rt._build_prepared_transaction).strip())
+    fn = tree.body[0]
+    calls, attrs = set(), set()
+    for node in ast.walk(fn):
+        if isinstance(node, ast.Call):
+            f = node.func
+            calls.add(f.attr if isinstance(f, ast.Attribute) else getattr(f, "id", "?"))
+        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name):
+            if node.value.id in ("client", "account", "request", "web3"):
+                attrs.add(f"{node.value.id}.{node.attr}")
+    return f"calls={sorted(calls)} attrs={sorted(attrs)}"
 
-for cname in ("BlockchainToolRuntimeConfig", "BlockchainToolRuntimeConfigProtocol"):
-    obj = getattr(rt, cname, None)
-    if obj is None:
-        continue
-    try:
-        fields = [(f.name, getattr(f, "default", None)) for f in dataclasses.fields(obj)]
-        add(f"cfg_{cname}", f"fields: {fields}")
-    except Exception as exc:
-        add(f"cfg_{cname}", f"not a dataclass: {type(exc).__name__}")
 
-rbc = getattr(rt, "resolve_blockchain_config", None)
-if rbc is not None:
-    try:
-        add("rbc_module", f"module={rbc.__module__} sig={inspect.signature(rbc)}")
-        osrc = inspect.getsource(sys_mod := importlib.import_module(rbc.__module__))
-        ofuncs = {n.name: n for n in ast.parse(osrc).body if isinstance(n, ast.FunctionDef)}
-        oclasses = {n.name: n for n in ast.parse(osrc).body if isinstance(n, ast.ClassDef)}
-        node = ofuncs.get(rbc.__name__)
-        if node is not None:
-            text = body_text(node, osrc)
-            for i, chunk in enumerate([text[j:j + 265] for j in range(0, len(text), 265)], start=1):
-                add(f"s_rbc_{i:02d}", chunk)
-        for cname, cnode in oclasses.items():
-            if "Config" in cname:
-                text = body_text(cnode, osrc)
-                add(f"cls_{cname}", text[:265])
-    except Exception as exc:
-        add("rbc_err", f"{type(exc).__name__}: {exc}")
+emit("q3", "prepared transaction builder client calls", build_calls)
+
+
+def names(mod, keywords, limit):
+    out = []
+    for n in sorted(dir(mod)):
+        if any(k in n.lower() for k in keywords):
+            o = getattr(mod, n, None)
+            if callable(o):
+                try:
+                    out.append(f"{n}{inspect.signature(o)}")
+                except Exception:
+                    out.append(n)
+            else:
+                out.append(n)
+    return "; ".join(out)[:limit]
+
+
+emit("q4", "runtime send/grant entry points", lambda: names(rt, ("send", "sign", "grant", "receipt", "nonce", "author"), 210))
+emit("q5", "preparations session/grant entry points", lambda: names(prep, ("resolve", "grant", "receipt", "session", "prepare", "consume"), 210))
 print("DONE")

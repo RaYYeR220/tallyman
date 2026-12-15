@@ -1,711 +1,637 @@
 #!/usr/bin/env python3
-"""Release-acceptance probe for openminion issue #1029 (published 0.1.25 -> 0.1.26).
+"""Release-acceptance probe for openminion issue #1029 (R_PREV 0.1.25 -> R_FIX 0.1.26).
 
-Verifies that the *published* openminion package projects durable
-``approval.requested`` / ``approval.resolved`` session events as approval
-entries in the session timeline (text path and JSON path): pending/applied/
-denied/expired/cancelled labels, canonical ids and ordering, legacy and
-unrelated-event neighbours intact, no raw consent preview or raw arguments in
-the output, and approval facts never presented as proof of tool execution.
+The *installed* openminion release must project durable ``approval.requested`` /
+``approval.resolved`` session events into ``kind="approval"`` timeline entries
+with the canonical phase/outcome labels (pending/applied/denied/expired/
+cancelled), the canonical event ids, stable ordering next to legacy and
+unrelated-event neighbours, and without leaking the raw consent preview or the
+raw tool arguments into the rendered timeline text or the JSON payload path.
+
+These checks observe approval *facts* only: an approval entry records that a
+decision was requested/recorded, never that a tool actually executed.
 """
+
 from __future__ import annotations
 
+import ast
 import dataclasses
+import importlib
 import importlib.metadata
 import inspect
 import json
+import sys
+import textwrap
+import traceback
 
-from openminion.cli.presentation import session_timeline as st
-from openminion.modules.storage.runtime.session_store import EventRecord
+PREVIEW_SECRET = "SYNTHETIC-CONSENT-PREVIEW-SECRET"
+ARGS_SECRET = "SYNTHETIC-RAW-ARGUMENTS-SECRET"
+TOOL = "apply_workspace_remediation"
+REQUESTED_TYPE = "approval.requested"
+RESOLVED_TYPE = "approval.resolved"
+LABELS = ("pending", "applied", "denied", "expired", "cancelled")
+OUTCOME_LABELS = ("applied", "denied", "expired", "cancelled")
+PENDING_MARKERS = ("pending", "requested", "awaiting")
 
-SESSION = "sess-1"
-TOOL = "file.write"
-CONSENT = "SYNTHETIC-CONSENT-PREVIEW-SECRET"
-ARGS = "SYNTHETIC-RAW-ARGUMENTS-SECRET"
-OUTCOMES = (("applied", "allow_once"), ("denied", "deny"), ("expired", None), ("cancelled", None))
-LABEL_WORDS = {
-    "pending": ("pending",),
-    "applied": ("applied", "apply"),
-    "denied": ("denied", "deny"),
-    "expired": ("expired", "expire"),
-    "cancelled": ("cancelled", "canceled", "cancel"),
-}
-SEQ_NAMES = ("seq", "index", "position", "order", "ordinal", "n")
+_M: dict[str, object] = {}
 
 
-def emit(cid, claim, passed, observed, bug_specific, scope="here"):
-    rec = {
+def mod(name: str):
+    if name not in _M:
+        _M[name] = importlib.import_module(name)
+    return _M[name]
+
+
+def report(cid, claim, passed, observed, bug_specific, scope="here"):
+    print("CHECK " + json.dumps({
         "id": cid,
         "claim": claim,
         "pass": bool(passed),
         "observed": str(observed)[:300],
         "bug_specific": bool(bug_specific),
         "scope": scope,
-    }
-    print("CHECK " + json.dumps(rec, ensure_ascii=False), flush=True)
+    }), flush=True)
 
 
 def run(cid, claim, fn, bug_specific=False, scope="here"):
     try:
-        observed = fn()
-    except Exception as exc:
-        emit(cid, claim, False, "%s: %s" % (type(exc).__name__, exc), bug_specific, scope)
+        passed, observed = fn()
+    except Exception as exc:  # noqa: BLE001
+        passed, observed = False, f"{type(exc).__name__}: {exc}"
+        print(f"# {cid} {traceback.format_exc()}", file=sys.stderr, flush=True)
+    report(cid, claim, passed, observed, bug_specific, scope)
+
+
+def field(entry, name, default=""):
+    if isinstance(entry, dict):
+        value = entry.get(name, default)
     else:
-        emit(cid, claim, True, observed, bug_specific, scope)
+        value = getattr(entry, name, default)
+    return default if value is None else value
 
 
-# --------------------------------------------------------------- entry access
-def _get(obj, name, default=None):
-    if isinstance(obj, dict):
-        return obj.get(name, default)
-    return getattr(obj, name, default)
-
-
-def ekind(e):
-    return str(_get(e, "kind", default="") or "")
-
-
-def estatus(e):
-    return str(_get(e, "status", default="") or "")
-
-
-def eactor(e):
-    return str(_get(e, "actor", default="") or "")
-
-
-def esummary(e):
-    return str(_get(e, "summary", default="") or "")
-
-
-def ids_of(e):
-    vals = []
-    for name in ("canonical_event_id", "canonical_id", "logical_id", "id", "entry_id", "event_id", "key"):
-        value = _get(e, name, default=None)
-        if value in (None, ""):
-            continue
-        text = str(value)
-        if text not in vals:
-            vals.append(text)
-    return vals
-
-
-def canonical_of(e):
-    for value in ids_of(e):
-        if ":" in value:
-            return value
-    return ids_of(e)[0] if ids_of(e) else ""
-
-
-def seq_of(e):
-    for name in SEQ_NAMES:
-        value = _get(e, name, default=None)
-        if isinstance(value, int):
-            return value
-    return None
-
-
-# ------------------------------------------------------------ event factories
-def canon_id(approval_id, phase):
+def entry_attrs(entry) -> dict:
     try:
-        from openminion.modules.session.approval import approval_canonical_event_id
+        if dataclasses.is_dataclass(entry):
+            return {f.name: getattr(entry, f.name, None)
+                    for f in dataclasses.fields(entry)}
+    except Exception:  # noqa: BLE001
+        pass
+    if isinstance(entry, dict):
+        return dict(entry)
+    if hasattr(entry, "__dict__"):
+        return dict(vars(entry))
+    return {}
 
-        return approval_canonical_event_id(approval_id, phase)
-    except Exception:
-        return "approval:%s:%s" % (approval_id, phase)
+
+def to_text(out) -> str:
+    if isinstance(out, str):
+        return out
+    if isinstance(out, (list, tuple)):
+        return "\n".join(to_text(i) for i in out)
+    if isinstance(out, dict):
+        return json.dumps(out, default=str)
+    return str(out)
 
 
-def _canonicalise(raw, phase):
-    """Use the package's canonical approval payload builder when available."""
+def tb_hint(exc) -> str:
+    frames = traceback.extract_tb(exc.__traceback__)
+    if not frames:
+        return type(exc).__name__
+    last = frames[-1]
+    where = last.filename.replace("\\", "/")
+    if "site-packages/" in where:
+        where = where.split("site-packages/")[-1]
+    return "%s:%s %s" % (where, last.lineno, (last.line or "")[:60].strip())
+
+
+def ast_container_param(fn):
+    """Name of the parameter the function iterates over (if detectable)."""
     try:
-        from openminion.modules.session.approval import build_approval_event_payload
-    except Exception:
-        return raw
-    attempts = (
-        {"phase": phase, "payload": raw, "session_id": SESSION, "agent_id": "cordoctor"},
-        {"phase": phase, "payload": raw, "session_id": SESSION},
-        {"phase": phase, "payload": raw},
-    )
-    for kwargs in attempts:
-        try:
-            built = build_approval_event_payload(**kwargs)
-        except TypeError:
-            continue
-        except Exception:
-            break
-        if isinstance(built, dict) and built:
-            merged = dict(built)
-            for key, value in raw.items():
-                merged.setdefault(key, value)
-            merged["consent_preview"] = raw["consent_preview"]
-            merged["arguments"] = ARGS
-            return merged
-        break
-    return raw
+        src = textwrap.dedent(inspect.getsource(fn))
+        tree = ast.parse(src)
+    except Exception:  # noqa: BLE001
+        return None
+    if not tree.body or not isinstance(tree.body[0], ast.FunctionDef):
+        return None
+    fndef = tree.body[0]
+    params = [a.arg for a in (list(fndef.args.posonlyargs) + list(fndef.args.args)
+                              + list(fndef.args.kwonlyargs))]
+    iterated = set()
+    for node in ast.walk(fndef):
+        if isinstance(node, ast.For) and isinstance(node.iter, ast.Name):
+            iterated.add(node.iter.id)
+        elif isinstance(node, ast.comprehension) and isinstance(node.iter, ast.Name):
+            iterated.add(node.iter.id)
+    hits = [p for p in params if p in iterated]
+    return hits[0] if hits else None
 
 
-def requested_payload(approval_id):
-    return _canonicalise(
-        {
-            "phase": "requested",
-            "approval_id": approval_id,
-            "session_id": SESSION,
-            "trace_id": "trace-" + approval_id,
-            "agent_id": "cordoctor",
-            "tool_name": TOOL,
-            "consent_preview": "Write " + CONSENT + " to the target file",
-            "arguments": ARGS,
-            "requested_at": "2026-03-22T10:00:02+00:00",
-            "expires_at": "2026-03-22T10:05:02+00:00",
-        },
-        "requested",
-    )
-
-
-def resolved_payload(approval_id, outcome, decision):
-    raw = {
-        "phase": "resolved",
-        "approval_id": approval_id,
-        "session_id": SESSION,
-        "trace_id": "trace-" + approval_id,
-        "agent_id": "cordoctor",
-        "tool_name": TOOL,
-        "consent_preview": "Write " + CONSENT + " to the target file",
-        "arguments": ARGS,
-        "resolved_at": "2026-03-22T10:00:07+00:00",
-        "outcome": outcome,
-        "approval_outcome": outcome,
-    }
-    if decision is not None:
-        raw["decision"] = decision
-        raw["approval_decision"] = decision
-    return _canonicalise(raw, "resolved")
-
-
-def make_event(idx, event_type, payload, created_at, canonical_event_id=None):
-    kwargs = {
-        "id": idx,
-        "session_id": SESSION,
-        "event_type": event_type,
-        "payload": payload,
-        "created_at": created_at,
-        "canonical_event_id": canonical_event_id,
-    }
-    try:
-        return EventRecord(**kwargs)
-    except TypeError:
-        fields = dataclasses.fields(EventRecord)
-        names = [f.name for f in fields]
-
-        def pick(*cands):
-            for cand in cands:
-                if cand in names:
-                    return cand
-            return None
-
-        data = {}
-        mapping = {
-            pick("id", "event_id", "row_id"): idx,
-            pick("session_id", "session"): SESSION,
-            pick("event_type", "type", "name"): event_type,
-            pick("payload", "data", "body"): payload,
-            pick("created_at", "timestamp", "ts", "created"): created_at,
-            pick("canonical_event_id", "canonical_id", "logical_id", "event_key"): canonical_event_id,
-        }
-        for key, value in mapping.items():
-            if key is not None:
-                data[key] = value
-        for field in fields:
-            if (
-                field.name not in data
-                and field.default is dataclasses.MISSING
-                and field.default_factory is dataclasses.MISSING
-            ):
-                data[field.name] = None
-        return EventRecord(**data)
-
-
-def durable_pair(approval_id, outcome="applied", decision="allow_once", base=10):
-    requested = make_event(
-        base,
-        "approval.requested",
-        requested_payload(approval_id),
-        "2026-03-22T10:00:02+00:00",
-        canon_id(approval_id, "requested"),
-    )
-    resolved = make_event(
-        base + 1,
-        "approval.resolved",
-        resolved_payload(approval_id, outcome, decision),
-        "2026-03-22T10:00:07+00:00",
-        canon_id(approval_id, "resolved"),
-    )
-    return requested, resolved
-
-
-# --------------------------------------------------------- timeline discovery
-def build(events):
-    """Return (raw_timeline_result, entries)."""
-    events = list(events)
-    try:
-        raw = st.build_timeline(events=events)
-    except TypeError:
-        raw = st.build_timeline(events=events, session_id=SESSION)
-    try:
-        entries = list(raw)
-    except TypeError:
-        entries = list(raw.entries)
-    return raw, entries
-
-
-def _value_for(name, entries, raw, mode):
-    low = name.lower()
-    if low in ("session_id", "session", "sid", "session_key"):
-        return SESSION
-    if "limit" in low or "max" in low or low in ("count", "n", "size", "top"):
-        return 200
-    if low in ("as_json", "json", "to_json", "as_dict", "asdict", "machine"):
-        return mode == "json"
-    if any(tok in low for tok in ("fmt", "format", "mode", "style", "representation", "renderer", "output")):
-        return mode
-    if "width" in low or "cols" in low:
-        return 120
-    if "entries" in low or "entry" in low:
-        return entries
-    if "timeline" in low:
-        return raw
-    if any(tok in low for tok in ("row", "item", "event", "record", "data", "payload", "value")):
-        return entries
-    return None
-
-
-def call_variants(fn, entries, raw, mode):
-    """Yield (args, kwargs) attempts for fn, signature aware."""
+def call_flex(fn, primary):
+    """Call fn binding `primary` to the parameter it actually consumes."""
     try:
         sig = inspect.signature(fn)
     except (TypeError, ValueError):
         sig = None
-    if sig is not None:
-        params = list(sig.parameters.values())
-        kwargs = {}
-        ok = True
-        for param in params:
+    errors = []
+    if sig is None:
+        try:
+            text = to_text(fn(primary))
+            if text and text.strip():
+                return True, text, "positional"
+        except Exception as exc:  # noqa: BLE001
+            errors.append("%s %s" % (type(exc).__name__, tb_hint(exc)))
+        return False, None, "; ".join(errors[:3])
+    params = [p for p in sig.parameters.values()
+              if p.kind not in (p.VAR_POSITIONAL, p.VAR_KEYWORD)]
+    required = [p for p in params if p.default is inspect.Parameter.empty]
+    names = [p.name for p in params]
+    container = ast_container_param(fn)
+    targets = []
+    if container and container in names:
+        targets.append(container)
+    for n in names:
+        if n not in targets and any(t in n.lower() for t in
+                                    ("entr", "timeline", "item", "row", "event")):
+            targets.append(n)
+    for n in names:
+        if n not in targets:
+            targets.append(n)
+    for target in targets:
+        for filler in (None, "sess-1", [], 0, ""):
+            args, kwargs = [], {}
+            for p in required:
+                value = primary if p.name == target else filler
+                if p.kind == p.POSITIONAL_ONLY:
+                    args.append(value)
+                else:
+                    kwargs[p.name] = value
+            try:
+                text = to_text(fn(*args, **kwargs))
+                if text and text.strip():
+                    return True, text, "%s(%s=..)" % (getattr(fn, "__name__", "fn"), target)
+            except Exception as exc:  # noqa: BLE001
+                errors.append("%s %s %s" % (target, type(exc).__name__, tb_hint(exc)))
+    return False, None, "; ".join(errors[:4])
+
+
+def canonical_ids(aid: str):
+    """Canonical event ids as defined by the installed package itself."""
+    approval = mod("openminion.modules.session.approval")
+    fn = getattr(approval, "approval_canonical_event_id", None)
+    if callable(fn):
+        for phases in (("requested", "resolved"), ("request", "resolve"),
+                       ("requested", "resolution")):
+            try:
+                req = fn(aid, phases[0])
+                res = fn(aid, phases[1])
+            except Exception:  # noqa: BLE001
+                continue
+            if (isinstance(req, str) and isinstance(res, str) and req != res
+                    and aid in req and aid in res):
+                return req, res
+    return "approval:%s:requested" % aid, "approval:%s:resolved" % aid
+
+
+def make_event(event_id, event_type, payload, created_at, canonical_event_id=None):
+    store = mod("openminion.modules.storage.runtime.session_store")
+    fields = dataclasses.fields(store.EventRecord)
+    names = {f.name for f in fields}
+    canon_name = "canonical_event_id"
+    if canon_name not in names:
+        alt = next((n for n in names if "canonical" in n), None)
+        if alt:
+            canon_name = alt
+    kwargs = {
+        "id": event_id,
+        "session_id": "sess-1",
+        "event_type": event_type,
+        "payload": payload,
+        "created_at": created_at,
+    }
+    if canonical_event_id is not None and canon_name in names:
+        kwargs[canon_name] = canonical_event_id
+    if set(kwargs) <= names:
+        try:
+            return store.EventRecord(**kwargs)
+        except TypeError:
+            pass
+    filtered = {k: v for k, v in kwargs.items() if k in names}
+    for f in fields:
+        if (f.name not in filtered and f.default is dataclasses.MISSING
+                and f.default_factory is dataclasses.MISSING):
+            filtered[f.name] = ""
+    return store.EventRecord(**filtered)
+
+
+def build(events):
+    fn = mod("openminion.cli.presentation.session_timeline").build_timeline
+    try:
+        return list(fn(events=list(events)))
+    except TypeError:
+        args, kwargs = [], {}
+        for name, param in inspect.signature(fn).parameters.items():
             if param.kind in (param.VAR_POSITIONAL, param.VAR_KEYWORD):
                 continue
-            value = _value_for(param.name, entries, raw, mode)
-            if value is None:
-                if param.default is param.empty:
-                    ok = False
-                    break
+            if param.default is not inspect.Parameter.empty:
                 continue
-            kwargs[param.name] = value
+            if "event" in name:
+                args.append(list(events))
+            elif "message" in name:
+                args.append([])
+            else:
+                kwargs[name] = None
+        return list(fn(*args, **kwargs))
+
+
+def render_text(entries, events):
+    fn = mod("openminion.cli.presentation.session_timeline").render_timeline
+    ok, text, how = call_flex(fn, entries)
+    if not ok:
+        ok, text, how = call_flex(fn, events)
+    if not ok:
+        raise RuntimeError("render_timeline: " + how)
+    return text, how
+
+
+def json_payload(entries):
+    """Serialize through the module's JSON payload path (timeline_payload)."""
+    module = mod("openminion.cli.presentation.session_timeline")
+    fn = getattr(module, "timeline_payload", None)
+    if callable(fn):
+        ok, text, how = call_flex(fn, entries)
         if ok:
-            yield (), dict(kwargs)
-            pos = []
-            pos_ok = True
-            for param in params:
-                if param.kind in (param.VAR_POSITIONAL, param.KEYWORD_ONLY):
-                    break
-                value = _value_for(param.name, entries, raw, mode)
-                if value is None:
-                    if param.default is not param.empty:
-                        break
-                    pos_ok = False
-                    break
-                pos.append(value)
-            if pos_ok and pos:
-                yield tuple(pos), {}
-        has_var_kw = any(p.kind == p.VAR_KEYWORD for p in params)
-        if has_var_kw:
-            base = dict(kwargs)
-            for extra in (
-                {"fmt": mode},
-                {"format": mode},
-                {"output": mode},
-                {"mode": mode},
-                {"as_json": mode == "json"},
-                {"session_id": SESSION},
-            ):
-                merged = dict(base)
-                merged.update(extra)
-                yield (), merged
-    yield (entries,), {}
-    yield (raw,), {}
-    for name in ("entries", "timeline", "rows", "events", "items", "data", "timeline_entries"):
-        yield (), {name: entries}
+            return text, "timeline_payload " + how
+    fallback = json.dumps([dataclasses.asdict(e) for e in entries], default=str)
+    return fallback, "asdict-fallback"
 
 
-def _module_names(tokens):
-    names = []
-    for name in dir(st):
-        if name.startswith("__"):
-            continue
-        obj = getattr(st, name, None)
-        if not callable(obj):
-            continue
-        low = name.lower()
-        if any(tok in low for tok in tokens):
-            names.append(name)
-    names.sort()
-    return names
+def collect_entries(obj):
+    found = []
+    if isinstance(obj, dict):
+        if "kind" in obj:
+            found.append(obj)
+        for value in obj.values():
+            found.extend(collect_entries(value))
+    elif isinstance(obj, (list, tuple)):
+        for value in obj:
+            found.extend(collect_entries(value))
+    return found
 
 
-def _parse_jsonish(out):
-    if isinstance(out, str):
-        try:
-            return json.loads(out)
-        except Exception:
-            return None
-    if isinstance(out, (dict, list)):
-        return out
-    return None
+def requested_event(aid="apr-1", event_id=1, created="2026-12-06T10:00:00Z",
+                    secret=True):
+    payload = {
+        "phase": "requested",
+        "approval_id": aid,
+        "session_id": "sess-1",
+        "trace_id": "trace-" + aid,
+        "agent_id": "cordoctor",
+        "tool_name": TOOL,
+        "requested_at": created,
+        "expires_at": "2026-12-06T10:05:00Z",
+    }
+    if secret:
+        payload["consent_preview"] = (
+            f"Write {PREVIEW_SECRET} with raw args {ARGS_SECRET}")
+    req_id, _ = canonical_ids(aid)
+    return make_event(event_id, REQUESTED_TYPE, payload, created,
+                      canonical_event_id=req_id)
 
 
-def _rows(parsed):
-    if isinstance(parsed, dict):
-        for key in ("entries", "timeline", "rows", "items", "events"):
-            value = parsed.get(key)
-            if isinstance(value, list):
-                return value
-        return [parsed]
-    if isinstance(parsed, list):
-        return parsed
-    return []
+def resolved_event(aid, outcome, decision, event_id, created, secret=False):
+    payload = {
+        "phase": "resolved",
+        "approval_id": aid,
+        "session_id": "sess-1",
+        "trace_id": "trace-" + aid,
+        "tool_name": TOOL,
+        "outcome": outcome,
+        "resolved_at": created,
+    }
+    if decision is not None:
+        payload["decision"] = decision
+    if secret:
+        payload["arguments"] = {"path": "/etc/openminion/agents.json",
+                                "raw": ARGS_SECRET}
+    _, res_id = canonical_ids(aid)
+    return make_event(event_id, RESOLVED_TYPE, payload, created,
+                      canonical_event_id=res_id)
 
 
-def _has_kind(parsed):
-    for row in _rows(parsed):
-        if isinstance(row, dict):
-            if any(key in row for key in ("kind", "type", "status", "state", "phase", "actor", "summary")):
-                return True
-        elif _get(row, "kind", default=None):
-            return True
-    return False
+def legacy_event(event_id=90, created="2026-12-06T10:00:30Z"):
+    return make_event(event_id, "policy_confirmation_prompt",
+                      {"tool_name": TOOL, "prompt": "Allow?", "scope": "write"},
+                      created, canonical_event_id="legacy:policy-confirmation")
 
 
-def row_field(row, *names):
-    if isinstance(row, dict):
-        for name in names:
-            if name in row and row[name] not in (None, ""):
-                return str(row[name])
-        return ""
-    for name in names:
-        value = _get(row, name, default=None)
-        if value not in (None, ""):
-            return str(value)
-    return ""
+def unrelated_event(event_id=91, created="2026-12-06T09:30:00Z"):
+    return make_event(event_id, "session.note", {"note": "unrelated neighbour"},
+                      created, canonical_event_id="note:1")
 
 
-def render_text(entries, raw):
-    """Exercise the package's timeline text renderer."""
-    names = _module_names(("render", "format", "text", "print", "display", "show", "line"))
-    names.sort(key=lambda n: (0 if "render" in n.lower() else 1, n))
-    errors = []
-    for name in names:
-        fn = getattr(st, name)
-        for args, kwargs in call_variants(fn, entries, raw, "text"):
-            try:
-                out = fn(*args, **kwargs)
-            except TypeError as exc:
-                errors.append("%s:%s" % (name, str(exc)[:60]))
-                continue
-            except Exception as exc:
-                errors.append("%s:%s" % (name, type(exc).__name__))
-                continue
-            if isinstance(out, str) and out.strip() and _parse_jsonish(out) is None:
-                return out, name
-    # last resort: the package's own entry representation
-    fallback = "\n".join(repr(entry) for entry in entries)
-    if fallback.strip():
-        return fallback, "entry repr fallback"
-    raise RuntimeError("no text renderer (%s)" % ("; ".join(errors)[:120] or "none"))
+def all_approval_events():
+    return [
+        requested_event("apr-1", 1, "2026-12-06T10:00:00Z"),
+        resolved_event("apr-2", "applied", "allow_once", 2, "2026-12-06T10:01:00Z"),
+        resolved_event("apr-3", "denied", "deny", 3, "2026-12-06T10:02:00Z"),
+        resolved_event("apr-4", "expired", None, 4, "2026-12-06T10:03:00Z"),
+        resolved_event("apr-5", "cancelled", None, 5, "2026-12-06T10:04:00Z"),
+    ]
 
 
-def json_view(entries, raw):
-    """Exercise the package's own JSON projection of the timeline."""
-    names = _module_names(("json", "dict", "payload", "serial", "export", "dump"))
-    names.sort(key=lambda n: (0 if "json" in n.lower() else 1, n))
-    errors = []
-    for name in names:
-        fn = getattr(st, name)
-        for args, kwargs in call_variants(fn, entries, raw, "json"):
-            try:
-                out = fn(*args, **kwargs)
-            except TypeError as exc:
-                errors.append("%s:%s" % (name, str(exc)[:60]))
-                continue
-            except Exception as exc:
-                errors.append("%s:%s" % (name, type(exc).__name__))
-                continue
-            parsed = _parse_jsonish(out)
-            if parsed is not None and _has_kind(parsed):
-                return parsed, name
-    renderer = getattr(st, "render_timeline", None)
-    if callable(renderer):
-        for args, kwargs in call_variants(renderer, entries, raw, "json"):
-            try:
-                out = renderer(*args, **kwargs)
-            except Exception as exc:
-                errors.append("render_timeline:%s" % type(exc).__name__)
-                continue
-            parsed = _parse_jsonish(out)
-            if parsed is not None and _has_kind(parsed):
-                return parsed, "render_timeline json"
-    for method in ("to_dict", "as_dict", "to_json", "as_json"):
-        rows = []
-        ok = True
-        for entry in entries:
-            fn = getattr(entry, method, None)
-            if not callable(fn):
-                ok = False
+def kind_column_counts(text):
+    """Count rendered lines whose kind column is approval / event."""
+    approval = 0
+    event = 0
+    for line in text.splitlines():
+        tokens = line.split()
+        for token in tokens[:4]:
+            if token == "approval":
+                approval += 1
                 break
-            try:
-                value = fn()
-            except Exception:
-                ok = False
+            if token == "event":
+                event += 1
                 break
-            if isinstance(value, str):
-                try:
-                    value = json.loads(value)
-                except Exception:
-                    ok = False
-                    break
-            rows.append(value)
-        if ok and rows and _has_kind(rows):
-            return rows, "entry.%s()" % method
-    rows = []
-    for entry in entries:
-        if dataclasses.is_dataclass(entry):
-            rows.append(dataclasses.asdict(entry))
-        else:
-            rows.append(
-                {
-                    "kind": ekind(entry),
-                    "actor": eactor(entry),
-                    "status": estatus(entry),
-                    "summary": esummary(entry),
-                    "canonical_event_id": canonical_of(entry),
-                }
-            )
-    if rows and _has_kind(rows):
-        return rows, "entry fields fallback"
-    raise RuntimeError("no JSON projection (%s)" % ("; ".join(errors)[:120] or "none"))
+    return approval, event
 
 
-# --------------------------------------------------------------------- checks
+# ---------------------------------------------------------------- checks ----
+
 def check_artifact():
     version = importlib.metadata.version("openminion")
-    return "openminion==%s at %s" % (version, st.__file__.rsplit("openminion", 1)[0] + "openminion")
+    path = mod("openminion.cli.presentation.session_timeline").__file__
+    ok = bool(version) and str(path).endswith("session_timeline.py")
+    return ok, "openminion==%s timeline=%s" % (version, path)
 
 
-def check_core_projection():
-    requested, resolved = durable_pair("apr-10")
-    _raw, entries = build([requested, resolved])
-    assert len(entries) == 2, "entries=%d" % len(entries)
-    kinds = [ekind(e) for e in entries]
-    assert kinds == ["approval", "approval"], "kind=%s" % kinds
-    actors = [eactor(e) for e in entries]
-    assert actors == ["policy", "policy"], "actor=%s" % actors
-    statuses = [estatus(e) for e in entries]
-    assert statuses == ["pending", "applied"], "status=%s" % statuses
-    for entry in entries:
-        assert TOOL in esummary(entry), "summary %r" % esummary(entry)
-        assert esummary(entry) not in ("approval.requested", "approval.resolved"), "generic summary"
-    return "kind=approval x2, actor=policy, status=pending/applied, tool=%s" % TOOL
+def check_requested_projection():
+    entries = build([requested_event()])
+    if not entries:
+        return False, "no timeline entries produced"
+    e = entries[0]
+    kind = str(field(e, "kind"))
+    actor = str(field(e, "actor"))
+    status = str(field(e, "status"))
+    summary = str(field(e, "summary"))
+    ok = (kind == "approval" and actor == "policy" and status == "pending"
+          and TOOL in summary)
+    return ok, "k=%s a=%s s=%s tool=%s" % (kind, actor, status, TOOL in summary)
 
 
-def check_outcome_labels():
-    seen = []
-    for index, (outcome, decision) in enumerate(OUTCOMES):
-        approval_id = "apr-2%d" % index
-        requested, resolved = durable_pair(approval_id, outcome, decision, base=20 + index * 2)
-        _raw, entries = build([requested, resolved])
-        entry = None
-        for candidate in entries:
-            if canon_id(approval_id, "resolved") in " ".join(ids_of(candidate)):
-                entry = candidate
-                break
-        assert entry is not None, "%s: no row" % outcome
-        assert ekind(entry) == "approval", "%s: kind=%s" % (outcome, ekind(entry))
-        assert estatus(entry) == outcome, "%s: status=%s" % (outcome, estatus(entry))
-        seen.append(outcome)
-    return "labels applied/denied/expired/cancelled -> %s" % ",".join(seen)
+def check_resolved_projection():
+    entries = build([resolved_event("apr-2", "applied", "allow_once", 2,
+                                    "2026-12-06T10:01:00Z")])
+    if not entries:
+        return False, "no timeline entries produced"
+    e = entries[0]
+    kind = str(field(e, "kind"))
+    status = str(field(e, "status"))
+    summary = str(field(e, "summary"))
+    ok = (kind == "approval" and status == "applied" and "allow_once" in summary
+          and TOOL in summary)
+    return ok, "k=%s s=%s dec=%s tool=%s" % (
+        kind, status, "allow_once" in summary, TOOL in summary)
 
 
-def check_canonical_ids_order():
-    requested, resolved = durable_pair("apr-40")
-    _raw, entries = build([requested, resolved])
-    assert len(entries) == 2, "entries=%d" % len(entries)
-    assert [ekind(e) for e in entries] == ["approval", "approval"], "kind=%s" % [ekind(e) for e in entries]
-    want_req = canon_id("apr-40", "requested")
-    want_res = canon_id("apr-40", "resolved")
-    first = " ".join(ids_of(entries[0]))
-    second = " ".join(ids_of(entries[1]))
-    assert want_req in first, "first ids=%s" % first
-    assert want_res in second, "second ids=%s" % second
-    seqs = [seq_of(e) for e in entries]
-    if all(s is not None for s in seqs):
-        assert seqs[0] < seqs[1], "seq=%s" % seqs
-    return "ids %s,%s seq=%s" % (want_req, want_res, seqs)
+def check_all_labels():
+    entries = build(all_approval_events())
+    statuses = [str(field(e, "status")) for e in entries]
+    normalized = sorted(s.replace("canceled", "cancelled") for s in statuses)
+    ok = normalized == sorted(LABELS) and len(entries) == 5
+    return ok, "entries=%d statuses=%s" % (len(entries), statuses)
 
 
-def check_json_path():
-    requested, resolved = durable_pair("apr-10", "applied", "allow_once")
-    raw, entries = build([requested, resolved])
-    parsed, api = json_view(entries, raw)
-    rows = _rows(parsed)
-    kinds = [row_field(r, "kind", "type") for r in rows]
-    statuses = [row_field(r, "status", "state", "phase") for r in rows]
-    ids = [row_field(r, "canonical_event_id", "canonical_id", "id", "entry_id", "event_id") for r in rows]
-    assert kinds == ["approval", "approval"], "json kind=%s" % kinds
-    assert statuses == ["pending", "applied"], "json status=%s" % statuses
-    assert ids == [canon_id("apr-10", "requested"), canon_id("apr-10", "resolved")], "json ids=%s" % ids
-    return "json(%s) kind=approval x2 status=pending/applied ids ok" % api
+def check_canonical_ids_and_order():
+    req_id, res_id = canonical_ids("apr-1")
+    events = [
+        unrelated_event(),
+        requested_event("apr-1", 1, "2026-12-06T10:00:00Z"),
+        legacy_event(),
+        resolved_event("apr-1", "applied", "allow_once", 2, "2026-12-06T10:01:00Z"),
+    ]
+    entries = build(events)
 
+    def index_of(wanted):
+        for idx, entry in enumerate(entries):
+            for value in entry_attrs(entry).values():
+                if isinstance(value, str) and value == wanted:
+                    return idx
+        return -1
 
-def check_text_path():
-    requested, resolved = durable_pair("apr-10", "applied", "allow_once")
-    raw, entries = build([requested, resolved])
-    text, api = render_text(entries, raw)
-    low = text.lower()
-    assert TOOL in text, "text lacks tool name: %r" % text[:160]
-    assert "approval" in low, "text lacks approval row: %r" % text[:160]
-    for label in ("pending", "applied"):
-        assert any(w in low for w in LABEL_WORDS[label]), "text lacks %s: %r" % (label, text[:160])
-    assert "approval.requested" not in low, "text shows raw event type: %r" % text[:160]
-    assert "approval.resolved" not in low, "text shows raw event type: %r" % text[:160]
-    return "text(%s) approval rows, tool=%s, labels pending/applied" % (api, TOOL)
-
-
-def check_no_raw_leak():
-    requested, resolved = durable_pair("apr-70")
-    raw, entries = build([requested, resolved])
-    text, text_api = render_text(entries, raw)
-    assert CONSENT not in text, "consent preview in text"
-    assert ARGS not in text, "raw arguments in text"
-    parsed, json_api = json_view(entries, raw)
-    blob = json.dumps(parsed, default=str)
-    assert CONSENT not in blob, "consent preview in json"
-    assert ARGS not in blob, "raw arguments in json"
-    return "no consent/args in text(%s) or json(%s)" % (text_api, json_api)
+    req_idx = index_of(req_id)
+    res_idx = index_of(res_id)
+    stamps = [str(field(e, "timestamp")) for e in entries]
+    ascending = (all(stamps[i] <= stamps[i + 1] for i in range(len(stamps) - 1))
+                 if all(stamps) else False)
+    ordered = req_idx >= 0 and res_idx >= 0 and req_idx < res_idx
+    ok = req_idx >= 0 and res_idx >= 0 and ordered and ascending
+    return ok, "req_id=%s@%s res_id=%s@%s ordered=%s asc=%s" % (
+        req_id, req_idx, res_id, res_idx, ordered, ascending)
 
 
 def check_legacy_neighbour():
-    legacy = make_event(
-        90,
-        "policy_confirmation_prompt",
-        {"tool_name": TOOL, "command": TOOL, "reason": "policy requires approval"},
-        "2026-03-22T10:00:01+00:00",
-    )
-    requested, resolved = durable_pair("apr-80")
-    _raw, entries = build([legacy, requested, resolved])
-    assert len(entries) >= 3, "entries=%d" % len(entries)
-    legacy_rows = [
-        e
-        for e in entries
-        if ekind(e) == "approval" and "apr-80" not in " ".join(ids_of(e)) and "apr-80" not in esummary(e)
+    entries = build([legacy_event()])
+    kind = str(field(entries[0], "kind")) if entries else "missing"
+    return kind == "approval", "legacy kind=%s" % kind
+
+
+def check_unrelated_neighbour():
+    entries = build([unrelated_event()])
+    kind = str(field(entries[0], "kind")) if entries else "missing"
+    return kind == "event", "unrelated kind=%s" % kind
+
+
+def check_mixed_neighbours():
+    events = [
+        unrelated_event(),
+        requested_event("apr-1", 1, "2026-12-06T10:00:00Z"),
+        legacy_event(),
+        resolved_event("apr-1", "applied", "allow_once", 2, "2026-12-06T10:01:00Z"),
     ]
-    assert legacy_rows, "legacy prompt not projected as approval"
-    assert estatus(legacy_rows[0]) == "pending", "legacy status=%s" % estatus(legacy_rows[0])
-    durable_rows = [e for e in entries if "apr-80" in " ".join(ids_of(e)) or "apr-80" in esummary(e)]
-    assert len(durable_rows) == 2, "durable rows=%d" % len(durable_rows)
-    return "legacy=approval/pending kept beside %d durable row(s)" % len(durable_rows)
+    entries = build(events)
+    kinds = [str(field(e, "kind")) for e in entries]
+    ok = kinds == ["event", "approval", "approval", "approval"]
+    return ok, "kinds=%s" % kinds
 
 
-def check_unrelated_neighbours():
-    switched = make_event(95, "agent.switched", {"from_agent": "a", "to_agent": "cordoctor"}, "2026-03-22T10:00:03+00:00")
-    unrelated = make_event(96, "custom.unrelated", {"note": "neighbour"}, "2026-03-22T10:00:04+00:00")
-    requested, resolved = durable_pair("apr-90")
-    _raw, with_nb = build([switched, unrelated, requested, resolved])
-    _raw2, base = build([requested, resolved])
-    assert len(with_nb) == len(base) + 2, "entries=%d base=%d" % (len(with_nb), len(base))
-    approvals = [e for e in with_nb if ekind(e) == "approval"]
-    base_approvals = [e for e in base if ekind(e) == "approval"]
-    assert len(approvals) == len(base_approvals), "approval rows=%d base=%d" % (len(approvals), len(base_approvals))
-    for entry in approvals:
-        blob = (esummary(entry) + " " + " ".join(ids_of(entry))).lower()
-        assert "agent.switched" not in blob, "neighbour swept into approval"
-        assert "custom.unrelated" not in blob, "neighbour swept into approval"
-    return "neighbours kept out of approval rows (entries=%d)" % len(with_nb)
+def check_text_labels():
+    events = all_approval_events()
+    entries = build(events)
+    text, how = render_text(entries, events)
+    low = text.lower()
+    approvals, events_kind = kind_column_counts(text)
+    found = [lab for lab in OUTCOME_LABELS if lab in low]
+    marker = next((m for m in PENDING_MARKERS if m in low), "")
+    ok = (approvals >= 5 and len(found) == len(OUTCOME_LABELS) and bool(marker)
+          and TOOL in text)
+    return ok, ("via=%s kind_approval_lines=%d outcome_labels=%s pending_marker=%r "
+                "tool=%s pending_label_in_text=%s"
+                % (how, approvals, found, marker, TOOL in text,
+                   "pending" in low))
 
 
-def check_not_tool_execution():
-    requested, resolved = durable_pair("apr-96")
-    _raw, entries = build([requested, resolved])
-    phrases = ("executed", "ran successfully", "reported ok", "tool result", "invocation", "succeeded", "completed")
-    for entry in entries:
-        assert ekind(entry) != "tool", "kind=tool"
-        summary = esummary(entry).lower()
-        for phrase in phrases:
-            assert phrase not in summary, "summary %r" % summary
-    return "kind=%s, no tool-execution wording" % ",".join(ekind(e) for e in entries)
+def check_text_no_leak():
+    events = [
+        requested_event("apr-1", 1, "2026-12-06T10:00:00Z", secret=True),
+        resolved_event("apr-2", "applied", "allow_once", 2,
+                       "2026-12-06T10:01:00Z", secret=True),
+    ]
+    entries = build(events)
+    text, how = render_text(entries, events)
+    leaks = [s for s in (PREVIEW_SECRET, ARGS_SECRET) if s in text]
+    return (not leaks), "via=%s leaks=%s len=%d" % (how, leaks, len(text))
 
 
-def main():
-    run("c1", "The installed openminion artifact is identified by version and location.", check_artifact)
-    run(
-        "c2",
-        "Durable approval.requested / approval.resolved events are projected as approval entries (actor policy, pending/applied status, tool name).",
-        check_core_projection,
-        bug_specific=True,
-    )
-    run(
-        "c3",
-        "Durable approval.resolved events carry the applied, denied, expired and cancelled status labels.",
-        check_outcome_labels,
-        bug_specific=True,
-    )
-    run(
-        "c4",
-        "Durable approval entries keep their canonical approval ids and requested-before-resolved ordering.",
-        check_canonical_ids_order,
-        bug_specific=True,
-    )
-    run(
-        "c5",
-        "The timeline JSON path projects the durable approval events as approval rows with pending/applied statuses and canonical ids.",
-        check_json_path,
-        bug_specific=True,
-    )
-    run(
-        "c6",
-        "The rendered timeline text path projects the durable approval events as approval rows with pending/applied labels and the tool name.",
-        check_text_path,
-        bug_specific=True,
-    )
-    run(
-        "c7",
-        "No raw consent preview or raw tool arguments leak into the timeline text or JSON output.",
-        check_no_raw_leak,
-    )
-    run(
-        "c8",
-        "The legacy policy_confirmation_prompt neighbour is still projected as a pending approval entry next to durable approval rows.",
-        check_legacy_neighbour,
-    )
-    run(
-        "c9",
-        "Unrelated-event neighbours are not swept into the approval projection.",
-        check_unrelated_neighbours,
-    )
-    run(
-        "c10",
-        "Approval facts are not presented as proof of tool execution.",
-        check_not_tool_execution,
-    )
-
-
-if __name__ == "__main__":
+def check_json_projection():
+    req_id, _ = canonical_ids("apr-1")
+    entries = build([requested_event("apr-1", 1, "2026-12-06T10:00:00Z")])
+    text, how = json_payload(entries)
     try:
-        main()
-    except Exception as exc:  # never lose the DONE marker
-        print("CHECK " + json.dumps(
-            {
-                "id": "c0",
-                "claim": "probe harness completed",
-                "pass": False,
-                "observed": "%s: %s" % (type(exc).__name__, exc),
-                "bug_specific": False,
-                "scope": "here",
-            }
-        ), flush=True)
-    print("DONE", flush=True)
+        parsed = collect_entries(json.loads(text))
+    except Exception:  # noqa: BLE001
+        parsed = []
+    if parsed:
+        hit = [p for p in parsed
+               if str(p.get("kind")) == "approval"
+               and str(p.get("status")) == "pending"
+               and str(p.get("event_id")) == req_id]
+        ok = bool(hit)
+        observed = "via=%s entries=%d approval_pending=%s id_match=%s" % (
+            how, len(parsed), bool(hit), bool(hit))
+    else:
+        ok = '"approval"' in text and '"pending"' in text and req_id in text
+        observed = "via=%s substring_ok=%s" % (how, ok)
+    return ok, observed
+
+
+def check_json_no_leak():
+    events = [
+        requested_event("apr-1", 1, "2026-12-06T10:00:00Z", secret=True),
+        resolved_event("apr-2", "applied", "allow_once", 2,
+                       "2026-12-06T10:01:00Z", secret=True),
+    ]
+    entries = build(events)
+    text, how = json_payload(entries)
+    leaks = [s for s in (PREVIEW_SECRET, ARGS_SECRET) if s in text]
+    return (not leaks), "via=%s leaks=%s" % (how, leaks)
+
+
+def check_literal_repro():
+    req_id, _ = canonical_ids("apr-1")
+    ev = make_event(
+        1, "approval.requested",
+        {
+            "phase": "requested",
+            "approval_id": "apr-1",
+            "session_id": "sess-1",
+            "trace_id": "trace-1",
+            "agent_id": "cordoctor",
+            "tool_name": "apply_workspace_remediation",
+            "consent_preview": "Write agents.json",
+            "requested_at": "2026-12-06T10:00:00Z",
+            "expires_at": "2026-12-06T10:05:00Z",
+        },
+        "2026-12-06T10:00:00Z",
+        canonical_event_id=req_id,
+    )
+    entries = build([ev])
+    if not entries:
+        return False, "no timeline entries produced"
+    e = entries[0]
+    kind = str(field(e, "kind"))
+    status = str(field(e, "status"))
+    return (kind == "approval" and status == "pending"), \
+        "literal: k=%s s=%s" % (kind, status)
+
+
+def check_entry_bounds():
+    events = [
+        requested_event("apr-1", 1, "2026-12-06T10:00:00Z", secret=True),
+        resolved_event("apr-2", "applied", "allow_once", 2,
+                       "2026-12-06T10:01:00Z", secret=True),
+    ]
+    entries = build(events)
+    summaries = " ".join(str(field(e, "summary")) for e in entries)
+    leaks = [s for s in (PREVIEW_SECRET, ARGS_SECRET) if s in summaries]
+    ok = TOOL in summaries and not leaks
+    return ok, "tool_in_summary=%s leaks=%s" % (TOOL in summaries, leaks)
+
+
+def check_no_tool_execution_claim():
+    events = [
+        requested_event("apr-1", 1, "2026-12-06T10:00:00Z"),
+        resolved_event("apr-1", "applied", "allow_once", 2, "2026-12-06T10:01:00Z"),
+        legacy_event(),
+        unrelated_event(),
+    ]
+    entries = build(events)
+    kinds = sorted({str(field(e, "kind")) for e in entries})
+    approval_text = " ".join(
+        str(field(e, "summary")) + " " + str(field(e, "status"))
+        for e in entries if str(field(e, "kind")) == "approval").lower()
+    claims = [w for w in ("execut", "ran ", "succeeded", "completed")
+              if w in approval_text]
+    ok = (set(kinds) <= {"approval", "event"} and not claims)
+    return ok, "kinds=%s execution_words=%s" % (kinds, claims)
+
+
+def check_canonical_constants():
+    approval = mod("openminion.modules.session.approval")
+    requested = getattr(approval, "APPROVAL_EVENT_REQUESTED", None)
+    resolved = getattr(approval, "APPROVAL_EVENT_RESOLVED", None)
+    ok = requested == REQUESTED_TYPE and resolved == RESOLVED_TYPE
+    return ok, "APPROVAL_EVENT_REQUESTED=%s APPROVAL_EVENT_RESOLVED=%s" % (
+        requested, resolved)
+
+
+run("c0",
+    "The installed openminion artifact/version backing the session timeline is identified.",
+    check_artifact, bug_specific=False)
+run("c1",
+    "A durable approval.requested session event is projected as kind=approval with actor=policy, status=pending and the bounded tool_name.",
+    check_requested_projection, bug_specific=True)
+run("c2",
+    "A durable approval.resolved session event is projected as kind=approval with status=applied and the recorded decision.",
+    check_resolved_projection, bug_specific=True)
+run("c3",
+    "Durable approval events project the canonical labels pending, applied, denied, expired and cancelled.",
+    check_all_labels, bug_specific=True)
+run("c4",
+    "Durable approval timeline entries carry the canonical approval event ids and keep requested before resolved in timeline order.",
+    check_canonical_ids_and_order, bug_specific=False)
+run("c5",
+    "A legacy policy_confirmation_prompt event still projects as kind=approval next to the durable approval events.",
+    check_legacy_neighbour, bug_specific=False)
+run("c6",
+    "An unrelated session event still projects as kind=event next to the durable approval events.",
+    check_unrelated_neighbour, bug_specific=False)
+run("c7",
+    "In a mixed session the unrelated, durable and legacy neighbours project in order as event, approval, approval, approval.",
+    check_mixed_neighbours, bug_specific=True)
+run("c8",
+    "The rendered session timeline text shows the durable approval entries in the approval kind column with the canonical outcome labels and a pending-approval marker.",
+    check_text_labels, bug_specific=True)
+run("c9",
+    "The rendered session timeline text contains no raw consent preview and no raw tool arguments.",
+    check_text_no_leak, bug_specific=False)
+run("c10",
+    "The session timeline JSON payload path reports the durable approval event as kind=approval with status=pending and its canonical event id.",
+    check_json_projection, bug_specific=True)
+run("c11",
+    "The session timeline JSON payload path contains no raw consent preview and no raw tool arguments.",
+    check_json_no_leak, bug_specific=False)
+run("c12",
+    "The literal reproduction from the issue report projects the durable approval.requested event as kind=approval with status=pending.",
+    check_literal_repro, bug_specific=True)
+run("c13",
+    "The durable approval entry summary exposes the bounded tool_name and never carries the raw consent preview or raw tool arguments.",
+    check_entry_bounds, bug_specific=True)
+run("c14",
+    "Durable approval entries are recorded as approval facts and are never projected as tool execution.",
+    check_no_tool_execution_claim, bug_specific=False)
+run("c15",
+    "The canonical durable approval event constants in the installed package match the approval.requested/approval.resolved event types used by the timeline.",
+    check_canonical_constants, bug_specific=False)
+
+print("DONE")

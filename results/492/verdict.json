@@ -2,7 +2,7 @@
   "issue": 492,
   "verdict": "PROBE_ERROR",
   "reasons": [
-    "worker exceeded its 2400s budget and was stopped"
+    "the agent produced no probe (TurnTimeoutError:  Turn execution timed out after 900.00 seconds.)"
   ],
   "r_prev": "0.1.24",
   "r_fix": "0.1.25",
@@ -10,5 +10,5 @@
   "fix": null,
   "linux_fix": null,
   "probe_sha256": null,
-  "decided_at": ""
+  "decided_at": "2026-12-15T02:49:12+00:00"
 }

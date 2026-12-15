@@ -1,20 +1,11 @@
-from __future__ import annotations
-
-import hashlib
-import importlib
 import inspect
 import json
-import os
 import tempfile
 from pathlib import Path
 
-PAYLOAD = b"issue-484 acceptance probe payload\n"
-FIRST_MEDIA = "text/plain"
-SECOND_MEDIA = "application/json"
-FIRST_EXT = "txt"
-SECOND_EXT = "json"
-UNREL_SUFFIX = ".aaa-unrelated"
-TMP = Path(tempfile.mkdtemp(prefix="i484-"))
+PAYLOAD = b"hello world"
+U1_BYTES = b"UNRELATED-ONE"
+U2_BYTES = b"UNRELATED-TWO"
 
 
 def emit(cid, claim, passed, observed, bug_specific=False, scope="here"):
@@ -28,452 +19,453 @@ def emit(cid, claim, passed, observed, bug_specific=False, scope="here"):
     }), flush=True)
 
 
-def safe(cid, claim, fn, bug_specific=False, scope="here"):
+def check(cid, claim, fn, bug_specific=False, scope="here"):
     try:
-        ok, obs = fn()
-    except Exception as e:
-        ok, obs = False, "EXC %s: %s" % (type(e).__name__, e)
-    emit(cid, claim, ok, obs, bug_specific, scope)
+        passed, observed = fn()
+    except Exception as exc:
+        passed, observed = False, "EXC %s: %s" % (type(exc).__name__, exc)
+    emit(cid, claim, passed, observed, bug_specific, scope)
 
 
-def pick(obj, *keys):
+def field(obj, name):
     if obj is None:
         return None
-    for k in keys:
-        if isinstance(obj, dict):
-            if k in obj:
-                return obj[k]
-            continue
-        v = getattr(obj, k, None)
-        if v is not None:
-            return v
+    if isinstance(obj, dict):
+        return obj.get(name)
+    return getattr(obj, name, None)
+
+
+def coerce_bytes(res):
+    if res is None:
+        return None
+    if isinstance(res, (bytes, bytearray)):
+        return bytes(res)
+    if isinstance(res, str):
+        return res.encode("utf-8", "replace")
+    if hasattr(res, "read"):
+        try:
+            data = res.read()
+            if isinstance(data, str):
+                data = data.encode("utf-8", "replace")
+            return bytes(data)
+        except Exception:
+            return None
+    if hasattr(res, "__enter__"):
+        try:
+            with res as handle:
+                data = handle.read()
+            if isinstance(data, str):
+                data = data.encode("utf-8", "replace")
+            return bytes(data)
+        except Exception:
+            return None
     return None
 
 
-def as_path(v):
-    if v is None:
-        return None
-    if isinstance(v, Path):
-        return str(v)
-    if isinstance(v, str):
-        return v
-    p = pick(v, "path", "file_path", "filename", "name")
-    return str(p) if p is not None else None
+def public_names(obj):
+    return ", ".join(sorted(n for n in dir(obj) if not n.startswith("_")))
 
 
-def norm(p):
-    if not p:
-        return None
-    try:
-        return os.path.normcase(os.path.abspath(str(p)))
-    except Exception:
-        return str(p)
-
-
-def rel_files(root):
-    root = Path(root)
-    out = []
-    for p in sorted(root.rglob("*")):
-        if p.is_file():
-            out.append(p.relative_to(root).as_posix())
-    return out
-
-
-def find_blob(root, digest, ext=None):
-    cands = [p for p in Path(root).rglob("*") if p.is_file() and p.name.startswith(digest)]
-    if not cands:
-        return None
-    if ext:
-        want = digest + "." + ext
-        for p in cands:
-            if p.name == want:
-                return p
-    cands.sort(key=lambda p: (len(p.name), p.name))
-    return cands[0]
-
-
-def read_digest(store, digest):
-    fn = getattr(store, "open", None)
-    if not callable(fn):
-        return "missing", b""
-    obj = None
-    for args in ((digest,), (digest, "rb")):
-        try:
-            obj = fn(*args)
-            break
-        except TypeError:
+def call_first(store, names, variants):
+    """Try each method name with each argument variant; return (label, result, error)."""
+    errs = []
+    for n in names:
+        fn = getattr(store, n, None)
+        if not callable(fn):
             continue
-        except Exception as e:
-            return "exc:%s" % type(e).__name__, b""
-    if obj is None:
-        return "exc:TypeError", b""
-    try:
-        if hasattr(obj, "read"):
-            data = obj.read()
+        for args, kwargs in variants:
             try:
-                obj.close()
-            except Exception:
-                pass
-        elif isinstance(obj, (bytes, bytearray)):
-            data = bytes(obj)
-        elif isinstance(obj, str):
-            data = obj.encode()
-        else:
-            return "other", repr(obj)[:60].encode()
-    except Exception as e:
-        return "exc:%s" % type(e).__name__, b""
-    if isinstance(data, str):
-        data = data.encode()
-    return "ok", data
+                return n, fn(*args, **kwargs)
+            except TypeError:
+                errs.append(n + ":TypeError")
+            except Exception as exc:
+                errs.append("%s:%s" % (n, type(exc).__name__))
+        continue
+    return None, None, ("tried " + ",".join(errs[:6]) if errs else "no method")
 
 
-def exists_of(store, digest):
-    fn = getattr(store, "exists", None)
-    if not callable(fn):
-        return "missing", None
-    try:
-        return "ok", bool(fn(digest))
-    except Exception as e:
-        return "exc:%s" % type(e).__name__, None
+def stat_of(store, key):
+    label, res, err = call_first(store, ("stat", "get_stat", "stat_blob", "info"), [((key,), {})])
+    if label is None:
+        return None, err
+    p = field(res, "path")
+    if p is None:
+        return None, "%s returned no path (%r)" % (label, res)
+    return Path(str(p)), label
 
 
-def verify_of(store, digest):
-    fn = getattr(store, "verify", None)
-    if not callable(fn):
-        return "n/a", None
-    try:
-        return "ok", repr(fn(digest))[:60]
-    except Exception as e:
-        return "exc:%s" % type(e).__name__, None
+def read_of(store, key):
+    label, res, err = call_first(store, ("read_bytes", "get_bytes", "read", "fetch", "get"),
+                                 [((key,), {})])
+    if label is not None:
+        data = coerce_bytes(res)
+        if data is not None:
+            return data, label
+    label2, res2, err2 = call_first(store, ("open", "open_blob"), [((key,), {})])
+    if label2 is not None:
+        data = coerce_bytes(res2)
+        if data is not None:
+            return data, label2 + "()"
+    return None, (err or err2 or "no read method")
 
 
-def delete_of(store, digest):
-    fn = getattr(store, "delete", None)
-    if not callable(fn):
-        return "n/a", None
-    try:
-        return "ok", repr(fn(digest))[:50]
-    except Exception as e:
-        return "exc:%s" % type(e).__name__, None
+def exists_of(store, key):
+    label, res, err = call_first(store, ("exists", "has", "contains"), [((key,), {})])
+    if label is None:
+        return None, err
+    if isinstance(res, dict):
+        for k in ("exists", "found", "present", "ok"):
+            if k in res:
+                return bool(res[k]), label
+    return bool(res), label
 
 
-def stat_of(store, digest):
-    fn = getattr(store, "stat", None)
-    if not callable(fn):
-        return None
-    try:
-        return fn(digest)
-    except Exception:
-        return None
+def delete_of(store, key):
+    label, res, err = call_first(store, ("delete", "remove", "unlink"), [((key,), {})])
+    if label is None:
+        raise RuntimeError("no delete method (%s)" % err)
+    return label
 
 
-def sidecar_media(root, digest, first_path):
-    entries = []
-    for p in sorted(Path(root).rglob("*.json")):
-        if not p.name.startswith(digest):
-            continue
-        try:
-            data = json.loads(p.read_text())
-        except Exception:
-            continue
-        if isinstance(data, dict):
-            mt = pick(data, "media_type", "mediaType", "content_type", "mime_type")
-            if mt:
-                entries.append((p.name, mt))
-    if not entries:
-        return None, ""
-    if first_path:
-        fext = Path(first_path).suffix
-        for name, mt in entries:
-            if fext and name.endswith(fext + ".json"):
-                return mt, name
-    return entries[0][1], ",".join("%s=%s" % (n, m) for n, m in entries)
-
-
-def media_of(store, digest, root, first_path):
-    st = stat_of(store, digest)
-    if st is not None:
-        mt = pick(st, "media_type", "mediaType", "content_type", "mime_type")
-        if mt is not None:
-            return mt, as_path(st), "api " + repr(st)[:80]
-    mt, src = sidecar_media(root, digest, first_path)
-    return mt, None, "sidecar " + src
-
-
-def resolved_path(store, digest):
+def own_path(ref, root, digest=None, ext=None):
+    raw = str(field(ref, "path") or "")
     cands = []
-    pf = getattr(store, "path_for", None)
-    if callable(pf):
-        for args in ((digest,), (digest, FIRST_EXT)):
-            try:
-                r = pf(*args)
-            except Exception:
-                continue
-            p = as_path(r)
-            if p:
-                cands.append(p)
-    st = stat_of(store, digest)
-    if st is not None:
-        p = as_path(st)
-        if p:
-            cands.append(p)
-    for p in cands:
-        try:
-            if Path(p).is_file():
-                return p
-        except Exception:
-            continue
+    if raw:
+        p = Path(raw)
+        cands = [p] if p.is_absolute() else [root / p, Path.cwd() / p, p]
+    for c in cands:
+        if c.exists():
+            return c
+    if digest:
+        want = digest + ("." + ext if ext else "")
+        for f in root.rglob("*"):
+            if f.is_file() and f.name == want:
+                return f
     return cands[0] if cands else None
 
 
-def digest_of(ref):
-    return pick(ref, "hash", "sha256", "digest")
-
-
-def make_store(root):
+def make_fixture():
     from openminion.modules.storage.backends.blob_store import BlobStoreFS
-
-    return BlobStoreFS(root)
-
-
-def find_cas_class():
-    for modname in (
-        "openminion.modules.artifact.storage.fs_cas",
-        "openminion.modules.artifact.storage",
-    ):
-        try:
-            mod = importlib.import_module(modname)
-        except Exception:
-            continue
-        for name in dir(mod):
-            if "CAS" not in name.upper():
-                continue
-            obj = getattr(mod, name)
-            if isinstance(obj, type):
-                return obj
-    return None
+    root = Path(tempfile.mkdtemp(prefix="om484-"))
+    return root, BlobStoreFS(root)
 
 
-def cas_delete(cas, digest):
-    for attr in ("delete", "delete_blob", "remove", "unlink"):
-        fn = getattr(cas, attr, None)
-        if callable(fn):
+def plant_unrelated(owned, digest):
+    pdir = owned.parent
+    u1 = pdir / (digest + "-backup")
+    u2 = pdir / (digest + "backup")
+    u1.write_bytes(U1_BYTES)
+    u2.write_bytes(U2_BYTES)
+    return u1, u2
+
+
+def find_sidecars(root, digest):
+    out = {}
+    for f in root.rglob("*"):
+        if f.is_file() and f.name.startswith(digest) and f.name.endswith(".json"):
             try:
-                return "ok:" + attr, repr(fn(digest))[:40]
-            except Exception as e:
-                return "exc:%s" % type(e).__name__, None
-    core = getattr(cas, "_core", None)
-    if core is not None:
-        fn = getattr(core, "delete", None)
-        if callable(fn):
-            try:
-                return "ok:_core.delete", repr(fn(digest))[:40]
-            except Exception as e:
-                return "exc:%s" % type(e).__name__, None
-    return "n/a", None
+                out[f.name] = json.loads(f.read_text(encoding="utf-8"))
+            except Exception:
+                out[f.name] = None
+    return out
 
 
-def c1_provenance():
-    import openminion
+def same_time(a, b):
+    if a is None or b is None:
+        return True
+    if a == b or str(a) == str(b):
+        return True
+    try:
+        import datetime as dt
+        def norm(v):
+            if isinstance(v, dt.datetime):
+                return v.astimezone(dt.timezone.utc).isoformat()
+            return str(v).replace(" ", "T")
+        return norm(a) == norm(b)
+    except Exception:
+        return False
+
+
+def c_prov():
     from openminion.base.version import OPENMINION_VERSION
-    from openminion.modules.storage.backends import blob_store as bsm
-    import openminion.modules.artifact.storage.fs_cas as fsm
-
-    try:
-        dist = importlib.metadata.version("openminion")
-    except Exception:
-        dist = "?"
-    bs = inspect.getsourcefile(bsm) or "?"
-    cas = inspect.getsourcefile(fsm) or "?"
-    return True, "pkg=%s ver=%s attr=%s | blob_store=%s | fs_cas=%s" % (
-        dist, OPENMINION_VERSION, getattr(openminion, "__version__", "?"), bs, cas)
+    from openminion.modules.storage.backends import blob_store as bs
+    return True, "version=%s blob_store=%s" % (OPENMINION_VERSION, getattr(bs, "__file__", "?"))
 
 
-def c2_api():
+def c_api_blob():
     from openminion.modules.storage.backends.blob_store import BlobStoreFS
-    import openminion.modules.artifact.storage.fs_cas as fsm
-
-    names = sorted(n for n in dir(BlobStoreFS) if not n.startswith("_"))
-    casnames = sorted(n for n in dir(fsm) if not n.startswith("_"))
-    return True, "BS=%s | CASMOD=%s" % (",".join(names), ",".join(casnames))
+    return True, "BlobStoreFS: " + public_names(BlobStoreFS)
 
 
-def c3_first_blob_file():
-    root = TMP / "C3"
-    store = make_store(root)
-    ref = store.put_bytes(PAYLOAD, media_type=FIRST_MEDIA, ext=FIRST_EXT)
-    h = digest_of(ref)
-    p = as_path(ref) or as_path(find_blob(root, h))
-    ok = False
-    obs = "no blob path"
-    if p:
-        pp = Path(p)
-        ok = pp.is_file() and pp.read_bytes() == PAYLOAD
-        obs = "path=%s bytes_match=%s files=%s" % (pp.name[:24], ok, rel_files(root))
-    else:
-        obs = "h=%s files=%s" % (h[:12], rel_files(root))
-    return ok, obs
-
-
-def c4_first_write_metadata():
-    root = TMP / "C4"
-    store = make_store(root)
-    ref1 = store.put_bytes(PAYLOAD, media_type=FIRST_MEDIA, ext=FIRST_EXT)
-    h = digest_of(ref1)
-    first_path = as_path(ref1)
+def c_api_cas():
+    from openminion.modules.artifact.storage.fs_cas import FileSystemCASBlobStore
     try:
-        ref2 = store.put_bytes(PAYLOAD, media_type=SECOND_MEDIA, ext=SECOND_EXT)
-        second = "accepted path=%s media=%s" % (
-            Path(as_path(ref2)).name[:20] if as_path(ref2) else "?",
-            pick(ref2, "media_type", "mediaType"))
-    except Exception as e:
-        second = "rejected %s: %s" % (type(e).__name__, e)
-    mt, spath, src = media_of(store, h, root, first_path)
-    ok = (mt == FIRST_MEDIA)
-    return ok, "media=%r (want %r) | %s | second=%s | files=%s" % (
-        mt, FIRST_MEDIA, src, second, rel_files(root))
-
-
-def c5_digest_addressable():
-    root = TMP / "C5"
-    store = make_store(root)
-    ref1 = store.put_bytes(PAYLOAD, media_type=FIRST_MEDIA, ext=FIRST_EXT)
-    h = digest_of(ref1)
-    first_path = as_path(ref1)
-    try:
-        store.put_bytes(PAYLOAD, media_type=SECOND_MEDIA, ext=SECOND_EXT)
+        sig = str(inspect.signature(FileSystemCASBlobStore))
     except Exception:
-        pass
-    rp = resolved_path(store, h)
-    state, data = read_digest(store, h)
-    same = norm(rp) == norm(first_path)
-    ok = bool(same and state == "ok" and data == PAYLOAD)
-    return ok, "resolved=%s first_write=%s same=%s read=%s bytes_ok=%s files=%s" % (
-        Path(rp).name if rp else None,
-        Path(first_path).name if first_path else None,
-        same, state, data == PAYLOAD, rel_files(root))
+        sig = "()"
+    return True, "FileSystemCASBlobStore%s: %s" % (sig, public_names(FileSystemCASBlobStore))
 
 
-def c6_unrelated_lookup():
-    root = TMP / "C6"
-    store = make_store(root)
-    ref = store.put_bytes(PAYLOAD, media_type=FIRST_MEDIA, ext=FIRST_EXT)
-    h = digest_of(ref)
-    bf = find_blob(root, h, FIRST_EXT) or find_blob(root, h)
-    if bf is None:
-        return False, "no blob file for %s files=%s" % (h[:12], rel_files(root))
-    unrel = bf.parent / (h + UNREL_SUFFIX)
-    unrel.write_bytes(b"unrelated-payload")
-    state, data = read_digest(store, h)
-    ok = (state == "ok" and data == PAYLOAD)
-    return ok, "read=%s data=%r unrelated_file=%s | files=%s" % (
-        state, data[:32], unrel.name[:24], rel_files(root))
+def c_src_resolve():
+    from openminion.modules.storage.backends.blob_store import BlobStoreFS
+    fn = getattr(BlobStoreFS, "_resolve_path", None)
+    src = inspect.getsource(fn) if fn else "MISSING"
+    return True, src.replace("\n", " / ")[:280]
 
 
-def c7_unrelated_delete():
-    root = TMP / "C7"
-    store = make_store(root)
-    ref = store.put_bytes(PAYLOAD, media_type=FIRST_MEDIA, ext=FIRST_EXT)
-    h = digest_of(ref)
-    bf = find_blob(root, h, FIRST_EXT) or find_blob(root, h)
-    if bf is None:
-        return False, "no blob file for %s" % h[:12]
-    unrel = bf.parent / (h + UNREL_SUFFIX)
-    unrel.write_bytes(b"unrelated-payload")
-    dl = delete_of(store, h)
-    intact = unrel.exists() and unrel.read_bytes() == b"unrelated-payload"
-    ok = bool(intact)
-    return ok, "unrelated_intact=%s delete=%s | owned_blob_exists=%s files=%s" % (
-        intact, dl[0], bf.exists(), rel_files(root))
+def c_src_owned():
+    from openminion.modules.storage.backends.blob_store import BlobStoreFS
+    fn = getattr(BlobStoreFS, "_owned_payload_paths", None)
+    src = inspect.getsource(fn) if fn else "MISSING"
+    return True, src.replace("\n", " / ")[:280]
 
 
-def c8_blobstorefs_lifecycle():
-    root = TMP / "C8"
-    store = make_store(root)
-    ref = store.put_bytes(PAYLOAD, media_type=FIRST_MEDIA, ext=FIRST_EXT)
-    h = digest_of(ref)
-    ex1 = exists_of(store, h)
-    rd1 = read_digest(store, h)
-    vf1 = verify_of(store, h)
-    dl = delete_of(store, h)
-    ex2 = exists_of(store, h)
-    rd2 = read_digest(store, h)
-    vf2 = verify_of(store, h)
-    ok = (ex1 == ("ok", True) and rd1[0] == "ok" and rd1[1] == PAYLOAD
-          and ex2 == ("ok", False) and not (rd2[0] == "ok" and rd2[1] == PAYLOAD))
-    return ok, "before exists=%s read=%s verify=%s | delete=%s | after exists=%s read=%s verify=%s" % (
-        ex1[1], rd1[0], vf1[1], dl[0], ex2[1], rd2[0], vf2[1])
+def c_lookup_owned():
+    root, store = make_fixture()
+    ref = store.put_bytes(PAYLOAD, media_type="text/plain", ext="txt")
+    digest = ref.hash
+    owned = own_path(ref, root, digest, "txt")
+    u1, u2 = plant_unrelated(owned, digest)
+    path, label = stat_of(store, digest)
+    if path is None:
+        data, rlabel = read_of(store, digest)
+        if data is None:
+            return False, "no digest lookup (%s)" % label
+        return data == PAYLOAD, "read %s -> %r" % (rlabel, data[:40])
+    resolved = path if path.is_absolute() else (root / path)
+    ok = resolved.name == owned.name and resolved.exists() and resolved.read_bytes() == PAYLOAD
+    return ok, "stat(%s)->%s owned=%s" % (label, path.name, owned.name)
 
 
-def c9_cas_lifecycle():
-    cls = find_cas_class()
-    if cls is None:
-        return False, "no FileSystemCAS class found"
-    root = TMP / "C9"
-    cas = cls(root)
-    digest = hashlib.sha256(PAYLOAD).hexdigest()
-    try:
-        cas.put_bytes(digest, PAYLOAD)
-    except Exception as e:
-        return False, "cas put_bytes failed %s: %s" % (type(e).__name__, e)
-    ex1 = exists_of(cas, digest)
-    rd1 = read_digest(cas, digest)
-    dl = cas_delete(cas, digest)
-    ex2 = exists_of(cas, digest)
-    rd2 = read_digest(cas, digest)
-    ok = (ex1 == ("ok", True) and rd1[0] == "ok" and rd1[1] == PAYLOAD
-          and ex2 == ("ok", False) and not (rd2[0] == "ok" and rd2[1] == PAYLOAD))
-    return ok, "cas=%s before exists=%s read=%s | delete=%s | after exists=%s read=%s files=%s" % (
-        cls.__name__, ex1[1], rd1[0], dl[0], ex2[1], rd2[0], rel_files(root))
+def c_read_owned():
+    root, store = make_fixture()
+    ref = store.put_bytes(PAYLOAD, media_type="text/plain", ext="txt")
+    digest = ref.hash
+    owned = own_path(ref, root, digest, "txt")
+    u1, u2 = plant_unrelated(owned, digest)
+    data, label = read_of(store, digest)
+    if data is None:
+        return False, "no digest read path"
+    return data == PAYLOAD, "read %s -> %r" % (label, data[:60])
 
 
-def c10_caller_owned_path():
-    root = TMP / "C10"
-    store = make_store(root)
-    caller = TMP / "caller-owned.txt"
-    caller.write_bytes(PAYLOAD)
-    try:
-        ref = store.put_file(caller, media_type=FIRST_MEDIA)
-    except Exception as e:
-        return False, "put_file failed %s: %s" % (type(e).__name__, e)
-    h = digest_of(ref)
-    refpath = as_path(ref)
-    dl = delete_of(store, h)
-    survived = caller.exists() and caller.read_bytes() == PAYLOAD
-    ok = bool(survived)
-    return ok, "caller_survived=%s ref_path=%s delete=%s files=%s" % (
-        survived, Path(refpath).name if refpath else None, dl[0], rel_files(root))
+def c_delete_scope():
+    root, store = make_fixture()
+    ref = store.put_bytes(PAYLOAD, media_type="text/plain", ext="txt")
+    digest = ref.hash
+    owned = own_path(ref, root, digest, "txt")
+    u1, u2 = plant_unrelated(owned, digest)
+    label = delete_of(store, digest)
+    survived = u1.exists() and u2.exists()
+    intact = survived and u1.read_bytes() == U1_BYTES and u2.read_bytes() == U2_BYTES
+    owned_gone = not owned.exists()
+    return intact and owned_gone, "delete(%s): unrelated_kept=%s owned_removed=%s" % (
+        label, survived, owned_gone)
 
 
-def c11_owned_siblings():
-    root = TMP / "C11"
-    store = make_store(root)
-    ref1 = store.put_bytes(PAYLOAD, media_type=FIRST_MEDIA, ext=FIRST_EXT)
-    h = digest_of(ref1)
-    first_path = as_path(ref1)
-    before = rel_files(root)
-    try:
-        store.put_bytes(PAYLOAD, media_type=SECOND_MEDIA, ext=SECOND_EXT)
-    except Exception:
-        pass
-    after = rel_files(root)
+def c_after_delete():
+    root, store = make_fixture()
+    ref = store.put_bytes(PAYLOAD, media_type="text/plain", ext="txt")
+    digest = ref.hash
+    owned = own_path(ref, root, digest, "txt")
+    u1, u2 = plant_unrelated(owned, digest)
+    delete_of(store, digest)
+    ex, elabel = exists_of(store, digest)
+    data, rlabel = read_of(store, digest)
+    lookup_gone = data is None or data not in (U1_BYTES, U2_BYTES)
+    ok = (ex is not True) and lookup_gone
+    return ok, "exists=%s(%s) read=%r" % (ex, elabel, data[:30] if data is not None else None)
+
+
+def c_siblings():
+    root, store = make_fixture()
+    ref_txt = store.put_bytes(PAYLOAD, media_type="text/plain", ext="txt")
+    ref_json = store.put_bytes(PAYLOAD, media_type="application/json", ext="json")
+    owned_txt = own_path(ref_txt, root, ref_txt.hash, "txt")
+    owned_json = own_path(ref_json, root, ref_json.hash, "json")
+    both = bool(owned_txt and owned_json and owned_txt.exists() and owned_json.exists())
+    path, label = stat_of(store, ref_txt.hash)
+    resolved_ok = path is not None and path.name in (owned_txt.name, owned_json.name)
+    return both and resolved_ok, "txt=%s json=%s stat->%s" % (
+        owned_txt.name if owned_txt else None, owned_json.name if owned_json else None,
+        path.name if path else label)
+
+
+def c_first_meta():
+    root, store = make_fixture()
+    ref1 = store.put_bytes(PAYLOAD, media_type="text/plain", ext="txt", meta={"note": "first"})
+    ref2 = store.put_bytes(PAYLOAD, media_type="text/plain", ext="txt", meta={"note": "second"})
+    sides = find_sidecars(root, ref1.hash)
+    pool = {k: v for k, v in sides.items() if "txt" in k} or sides
     ok = False
-    if first_path:
-        pp = Path(first_path)
-        ok = pp.is_file() and pp.read_bytes() == PAYLOAD
-    return ok, "first_blob_kept=%s | before=%s after=%s" % (ok, before, after)
+    detail = "sidecars=%s" % sorted(sides)
+    for k, v in pool.items():
+        if isinstance(v, dict) and v.get("meta") == {"note": "first"}:
+            ok = same_time(v.get("created_at"), field(ref1, "created_at"))
+            detail = "sidecar=%s meta=%s created_at=%s vs %s" % (
+                k, v.get("meta"), v.get("created_at"), field(ref1, "created_at"))
+            break
+    return ok, detail
 
 
-safe("c1", "The installed openminion package version and the provenance of the blob store implementation exercised by this probe are recorded.", c1_provenance)
-safe("c2", "The consumer storage API exercised here (BlobStoreFS and the filesystem CAS) is present in the installed openminion package.", c2_api)
-safe("c3", "The first write of content creates a content-addressed blob file under the store root whose bytes match the stored payload.", c3_first_blob_file)
-safe("c4", "A second write of identical content under a different extension does not overwrite the first write's metadata: the digest still reports the first write's media type.", c4_first_write_metadata, bug_specific=True)
-safe("c5", "Digest lookup stays content-addressable after two extensions of the same content: it resolves to the first write's blob file and returns its bytes.", c5_digest_addressable, bug_specific=True)
-safe("c6", "A file that merely shares the hash prefix is not returned by a digest lookup: reading the digest yields the stored blob's own bytes.", c6_unrelated_lookup, bug_specific=True)
-safe("c7", "A file that merely shares the hash prefix is not deleted by a digest deletion: it remains untouched on disk.", c7_unrelated_delete, bug_specific=True)
-safe("c8", "The BlobStoreFS consumer path resolves exists/read/verify before deletion and reports the digest as absent and unreadable after deletion.", c8_blobstorefs_lifecycle, bug_specific=True)
-safe("c9", "The FileSystemCAS consumer path resolves exists/read before deletion and reports the digest as absent and unreadable after deletion.", c9_cas_lifecycle)
-safe("c10", "A caller-owned file referenced by a BlobRef path survives a digest deletion of the store.", c10_caller_owned_path)
-safe("c11", "Storing identical content under a second extension keeps the first write's blob file and its bytes on disk (legacy owned siblings retained).", c11_owned_siblings)
+def c_two_ext_meta():
+    root, store = make_fixture()
+    ref_txt = store.put_bytes(PAYLOAD, media_type="text/plain", ext="txt", meta={"note": "first"})
+    ref_json = store.put_bytes(PAYLOAD, media_type="application/json", ext="json",
+                               meta={"note": "second"})
+    sides = find_sidecars(root, ref_txt.hash)
+    txt_sides = {k: v for k, v in sides.items() if "txt" in k}
+    found = [k for k, v in txt_sides.items()
+             if isinstance(v, dict) and v.get("meta") == {"note": "first"}]
+    return bool(found), "sidecars=%s txt_sidecar_with_first_meta=%s" % (sorted(sides), found)
 
+
+def make_cas(root):
+    from openminion.modules.artifact.storage.fs_cas import FileSystemCASBlobStore
+    from openminion.modules.storage.backends.blob_store import BlobStoreFS
+    errs = []
+    store = BlobStoreFS(root)
+    for args in ((root,), (str(root),), (store,), (store, root), (root, store)):
+        try:
+            return FileSystemCASBlobStore(*args), "ctor(%d args)" % len(args)
+        except Exception as exc:
+            errs.append("%d:%s" % (len(args), type(exc).__name__))
+    for kw in ({"root": root}, {"base_dir": root}, {"path": root}, {"store": store}):
+        try:
+            return FileSystemCASBlobStore(**kw), "ctor(kw=%s)" % list(kw)[0]
+        except Exception as exc:
+            errs.append("kw:%s" % type(exc).__name__)
+    raise RuntimeError("cannot construct FileSystemCASBlobStore (%s)" % ",".join(errs[:6]))
+
+
+def cas_fixture():
+    root = Path(tempfile.mkdtemp(prefix="om484-cas-"))
+    cas, label = make_cas(root)
+    return root, cas, label
+
+
+def c_cas_lookup():
+    root, cas, label = cas_fixture()
+    plabel, ref, perr = call_first(cas, ("put_bytes", "put", "write_bytes", "store_bytes"),
+                                   [((PAYLOAD,), {}),
+                                    ((PAYLOAD,), {"media_type": "text/plain", "ext": "txt"}),
+                                    ((PAYLOAD, "text/plain"), {})])
+    if plabel is None:
+        return False, "no CAS put method (%s)" % perr
+    digest = field(ref, "hash")
+    if not digest:
+        return False, "CAS put %s returned no hash (%r)" % (plabel, ref)
+    owned = own_path(ref, root, digest, None)
+    if owned is None:
+        return False, "CAS put %s gave no payload path" % plabel
+    u1, u2 = plant_unrelated(owned, digest)
+    rlabel, res, rerr = call_first(cas, ("get_bytes", "read_bytes", "read", "get", "fetch"),
+                                   [((digest,), {}), ((ref,), {})])
+    data = coerce_bytes(res)
+    if data is None:
+        return False, "no CAS read method (%s)" % rerr
+    elabel, eres, eerr = call_first(cas, ("exists", "has", "contains"),
+                                    [((digest,), {}), ((ref,), {})])
+    ok = data == PAYLOAD and (eres is None or bool(eres))
+    return ok, "%s put; read %s -> %r; exists %s -> %r" % (label, rlabel, data[:30], elabel, eres)
+
+
+def c_cas_delete():
+    root, cas, label = cas_fixture()
+    plabel, ref, perr = call_first(cas, ("put_bytes", "put", "write_bytes", "store_bytes"),
+                                   [((PAYLOAD,), {}),
+                                    ((PAYLOAD,), {"media_type": "text/plain", "ext": "txt"}),
+                                    ((PAYLOAD, "text/plain"), {})])
+    if plabel is None:
+        return False, "no CAS put method (%s)" % perr
+    digest = field(ref, "hash")
+    owned = own_path(ref, root, digest, None)
+    if owned is None:
+        return False, "CAS put %s gave no payload path" % plabel
+    u1, u2 = plant_unrelated(owned, digest)
+    dlabel, dres, derr = call_first(cas, ("delete", "remove"), [((digest,), {}), ((ref,), {})])
+    if dlabel is None:
+        return False, "no CAS delete method (%s)" % derr
+    elabel, eres, eerr = call_first(cas, ("exists", "has", "contains"),
+                                    [((digest,), {}), ((ref,), {})])
+    survived = u1.exists() and u2.exists()
+    intact = survived and u1.read_bytes() == U1_BYTES and u2.read_bytes() == U2_BYTES
+    gone = eres is None or not bool(eres)
+    return intact and gone, "delete %s; unrelated_kept=%s exists_after=%r" % (
+        dlabel, survived, eres)
+
+
+def c_caller_owned():
+    root, store = make_fixture()
+    ref = store.put_bytes(PAYLOAD, media_type="text/plain", ext="txt")
+    digest = ref.hash
+    owned = own_path(ref, root, digest, "txt")
+    caller_file = root / "caller_owned_payload.txt"
+    caller_file.write_bytes(b"caller owned bytes")
+    newref = None
+    try:
+        import dataclasses
+        if dataclasses.is_dataclass(ref):
+            newref = dataclasses.replace(ref, path=str(caller_file))
+    except Exception:
+        newref = None
+    if newref is None and hasattr(ref, "model_copy"):
+        try:
+            newref = ref.model_copy(update={"path": str(caller_file)})
+        except Exception:
+            newref = None
+    if newref is None:
+        try:
+            import copy as _copy
+            newref = _copy.copy(ref)
+            object.__setattr__(newref, "path", str(caller_file))
+        except Exception:
+            newref = None
+    if newref is None:
+        return False, "cannot build a BlobRef with a caller-owned path"
+    data, label = read_of(store, newref)
+    lookup_ok = data == b"caller owned bytes"
+    delete_of(store, newref)
+    survived = caller_file.exists()
+    return lookup_ok and survived, "read %s -> %r; caller file survived delete=%s" % (
+        label, data, survived)
+
+
+def main():
+    check("c0", "The probe runs against the published openminion release and records its version and blob_store provenance.",
+          c_prov)
+    check("c1", "BlobStoreFS exposes the digest lookup surface (stat/read/open/exists/delete) used by consumers.",
+          c_api_blob)
+    check("c2", "FileSystemCASBlobStore (artifact consumer) is importable and exposes its lookup/read/exists surface.",
+          c_api_cas)
+    check("c3", "diagnostic: source of BlobStoreFS._resolve_path in the installed release", c_src_resolve)
+    check("c4", "diagnostic: source of BlobStoreFS._owned_payload_paths in the installed release", c_src_owned)
+    check("c5", "Digest lookup resolves to the owned payload file and not to an unrelated hash-prefix file.",
+          c_lookup_owned, True)
+    check("c6", "Digest read returns the stored bytes and not the bytes of an unrelated hash-prefix file.",
+          c_read_owned, True)
+    check("c7", "Deleting by digest removes the owned payload but leaves unrelated hash-prefix files untouched.",
+          c_delete_scope, True)
+    check("c8", "After deleting by digest the digest no longer resolves and exists() reports false.",
+          c_after_delete)
+    check("c9", "Legacy owned payload siblings for one digest are retained as owned and are still addressable by digest.",
+          c_siblings)
+    check("c10", "Repeating a put of identical content preserves the first write's sidecar metadata.",
+          c_first_meta)
+    check("c11", "Putting identical content under a second extension does not overwrite the first write's metadata.",
+          c_two_ext_meta, True)
+    check("c12", "The FileSystemCAS consumer can put and read back content by digest while ignoring unrelated hash-prefix files.",
+          c_cas_lookup, True)
+    check("c13", "The FileSystemCAS consumer delete removes the blob but leaves unrelated hash-prefix files untouched.",
+          c_cas_delete, True)
+    check("c14", "A caller-owned BlobRef path is resolved by its own path and is not deleted by the store.",
+          c_caller_owned)
+
+
+try:
+    main()
+except Exception as exc:
+    print("CHECK " + json.dumps({"id": "c99", "claim": "probe harness completed",
+                                 "pass": False, "observed": "EXC %s: %s" % (type(exc).__name__, exc),
+                                 "bug_specific": False, "scope": "here"}), flush=True)
 print("DONE")

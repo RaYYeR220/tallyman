@@ -2,57 +2,13 @@
   "issue": 905,
   "verdict": "PROBE_ERROR",
   "reasons": [
-    "the probe produced no checks on the fixing release: Traceback (most recent call last):\n  File \"C:\\Users\\egori\\AppData\\Local\\Temp\\tallyman-probe-_wcc958x\\probe.py\", line 27, in <module>\n    from dataclasses import MISSING, dataclasses, fields, is_datacl"
+    "worker exceeded its 2400s budget and was stopped"
   ],
   "r_prev": "0.1.24",
   "r_fix": "0.1.25",
-  "prev": {
-    "version": "0.1.24",
-    "platform": "Windows 11 (AMD64)",
-    "python": "3.12.11",
-    "import_path": "C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.24\\Lib\\site-packages\\openminion\\__init__.py",
-    "wheel_sha256": "d93caac70fa0daed97bc32362dd9769ef607a5c75ab34e9c240dc59ce016c2ff",
-    "record_ok": 2812,
-    "record_files": 2812,
-    "checks": [
-      {
-        "id": "crash",
-        "claim": "probe reported its checks",
-        "pass": false,
-        "observed": "Traceback (most recent call last):\n  File \"C:\\Users\\egori\\AppData\\Local\\Temp\\tallyman-probe-jbdca4os\\probe.py\", line 27, in <module>\n    from dataclasses import MISSING, dataclasses, fields, is_dataclass\nImportError: cannot import name 'dataclasses' from 'dataclasses' (C:\\Users\\egori\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\dataclasses.py). Did you mean: 'dataclass'?\n",
-        "bug_specific": false,
-        "scope": "here"
-      }
-    ],
-    "exit_code": 1,
-    "seconds": 1.8,
-    "stdout_tail": "",
-    "stderr_tail": "Traceback (most recent call last):\n  File \"C:\\Users\\egori\\AppData\\Local\\Temp\\tallyman-probe-jbdca4os\\probe.py\", line 27, in <module>\n    from dataclasses import MISSING, dataclasses, fields, is_dataclass\nImportError: cannot import name 'dataclasses' from 'dataclasses' (C:\\Users\\egori\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\dataclasses.py). Did you mean: 'dataclass'?\n"
-  },
-  "fix": {
-    "version": "0.1.25",
-    "platform": "Windows 11 (AMD64)",
-    "python": "3.12.11",
-    "import_path": "C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.25\\Lib\\site-packages\\openminion\\__init__.py",
-    "wheel_sha256": "f3afb96cb733505a3a85a8ca1c4bdecf283fd9b33d91e6c21a02fed1ddea21ce",
-    "record_ok": 2818,
-    "record_files": 2818,
-    "checks": [
-      {
-        "id": "crash",
-        "claim": "probe reported its checks",
-        "pass": false,
-        "observed": "Traceback (most recent call last):\n  File \"C:\\Users\\egori\\AppData\\Local\\Temp\\tallyman-probe-_wcc958x\\probe.py\", line 27, in <module>\n    from dataclasses import MISSING, dataclasses, fields, is_dataclass\nImportError: cannot import name 'dataclasses' from 'dataclasses' (C:\\Users\\egori\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\dataclasses.py). Did you mean: 'dataclass'?\n",
-        "bug_specific": false,
-        "scope": "here"
-      }
-    ],
-    "exit_code": 1,
-    "seconds": 1.9,
-    "stdout_tail": "",
-    "stderr_tail": "Traceback (most recent call last):\n  File \"C:\\Users\\egori\\AppData\\Local\\Temp\\tallyman-probe-_wcc958x\\probe.py\", line 27, in <module>\n    from dataclasses import MISSING, dataclasses, fields, is_dataclass\nImportError: cannot import name 'dataclasses' from 'dataclasses' (C:\\Users\\egori\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\dataclasses.py). Did you mean: 'dataclass'?\n"
-  },
+  "prev": null,
+  "fix": null,
   "linux_fix": null,
-  "probe_sha256": "4062b5ceeac96d4d860c7eba3f43d101c70e327086e6b74f4e8a9c95388010eb",
-  "decided_at": "2026-12-14T22:50:17+00:00"
+  "probe_sha256": null,
+  "decided_at": ""
 }

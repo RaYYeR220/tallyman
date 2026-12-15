@@ -1,539 +1,519 @@
 #!/usr/bin/env python3
-"""Release-acceptance probe for openminion issue #823 (AWS SSM transport outcomes)."""
+"""Release-acceptance probe for openminion issue #823 (SSM transport terminal outcomes).
 
+Run 1: version binding + transport-level matrix + service-API discovery.
+"""
 from __future__ import annotations
 
-import copy
-import importlib
-import importlib.metadata
 import inspect
 import json
-import pkgutil
 import sys
-
-IMPORT_ERROR = ""
-try:
-    from openminion.tools.ops import contracts as ops_contracts
-    from openminion.tools.ops.transports.ssm import SsmTransport
-except Exception as exc:  # pragma: no cover
-    ops_contracts = None
-    SsmTransport = None
-    IMPORT_ERROR = f"{type(exc).__name__}: {exc}"
+from importlib.metadata import version as _pkg_version
 
 
-def emit(cid, claim, passed, observed, bug_specific=False, scope="here"):
-    record = {
+def emit(cid, claim, ok, observed, bug_specific=False, scope="here"):
+    rec = {
         "id": cid,
         "claim": claim,
-        "pass": bool(passed),
+        "pass": bool(ok),
         "observed": str(observed)[:300],
         "bug_specific": bool(bug_specific),
         "scope": scope,
     }
-    print("CHECK " + json.dumps(record, ensure_ascii=False), flush=True)
+    print("CHECK " + json.dumps(rec, ensure_ascii=False), flush=True)
 
 
-def check(cid, claim, fn, bug_specific=False, scope="here"):
+def run_check(cid, claim, fn, bug_specific=False, scope="here"):
     try:
-        passed, observed = fn()
-    except BaseException as exc:  # noqa: BLE001
-        passed, observed = False, f"EXC {type(exc).__name__}: {exc}"
-    emit(cid, claim, passed, observed, bug_specific, scope)
+        ok, observed = fn()
+    except Exception as exc:  # noqa: BLE001
+        ok, observed = False, "EXC %s: %s" % (type(exc).__name__, exc)
+    emit(cid, claim, ok, observed, bug_specific, scope)
 
 
-# --------------------------------------------------------------------------- helpers
-class FakeSsmClient:
-    """Minimal AWS SSM client double (no network, no AWS credentials)."""
+try:
+    import openminion
+    from openminion.tools.ops import contracts as ops_contracts
+    from openminion.tools.ops.transports import ssm as ssm_mod
 
-    def __init__(self, invocation, command_response):
-        self.invocation = invocation
-        self.command_response = command_response
-        self.calls = []
-
-    def send_command(self, *args, **kwargs):
-        self.calls.append("send_command")
-        return copy.deepcopy(self.command_response)
-
-    def get_command_invocation(self, *args, **kwargs):
-        self.calls.append("get_command_invocation")
-        return copy.deepcopy(self.invocation)
-
-    def cancel_command(self, *args, **kwargs):
-        self.calls.append("cancel_command")
-        return {"CommandId": "cmd-probe-1"}
-
-    def list_commands(self, *args, **kwargs):
-        self.calls.append("list_commands")
-        return {"Commands": []}
-
-    def describe_instance_information(self, *args, **kwargs):
-        self.calls.append("describe_instance_information")
-        return {"InstanceInformationList": []}
+    IMPORT_ERROR = None
+except Exception as exc:  # noqa: BLE001
+    openminion = None
+    ops_contracts = None
+    ssm_mod = None
+    IMPORT_ERROR = "%s: %s" % (type(exc).__name__, exc)
 
 
-def _credential_candidates():
-    out = []
-    if ops_contracts is None:
-        return out
-    for name, obj in vars(ops_contracts).items():
-        if inspect.isclass(obj) and hasattr(obj, "model_fields") and "credential" in name.lower():
-            out.append((name, obj))
-    built = []
-    for _name, obj in out:
-        kwargs = {}
-        usable = True
-        for fname, field in obj.model_fields.items():
-            if not field.is_required():
-                continue
-            ann = field.annotation
-            args = getattr(ann, "__args__", ())
-            if "Literal" in str(ann) and args:
-                kwargs[fname] = args[0]
-            elif ann is str:
-                kwargs[fname] = "probe-credential"
-            elif ann is int:
-                kwargs[fname] = 0
-            elif ann is bool:
-                kwargs[fname] = False
-            else:
-                usable = False
-                break
-        if not usable:
-            continue
-        try:
-            built.append(obj(**kwargs))
-            continue
-        except Exception:
-            pass
-        try:
-            built.append(obj.model_construct(**kwargs))
-        except Exception:
-            pass
-    built.extend(["probe-credential", "aws://probe", "env://PROBE_CREDENTIAL"])
-    return built
-
-
-_TARGET_DESIRED = {
-    "target_id": "probe-node",
-    "kind": "ssm",
-    "environment": "staging",
-    "account_id": "123456789012",
-    "region": "us-west-2",
-    "managed_node_id": "mi-0probe0000000000",
-    "document_name": "AWS-RunShellScript",
-    "platform": "linux",
-    "capabilities": (),
-}
-
-
-def _make_target():
-    if ops_contracts is None:
-        raise RuntimeError(IMPORT_ERROR)
-    fields = getattr(ops_contracts.SsmTarget, "model_fields", {})
-    base = {k: v for k, v in _TARGET_DESIRED.items() if k in fields}
-    for cred in _credential_candidates():
-        for env in ("staging", "dev", "prod", "test"):
-            cand = dict(base)
-            cand["environment"] = env
-            cand["credential_ref"] = cred
-            try:
-                return ops_contracts.SsmTarget(**cand)
-            except Exception:
-                continue
+# ---------------------------------------------------------------- helpers
+def fields_of(res):
     try:
-        return ops_contracts.SsmTarget.model_construct(
-            **dict(base, credential_ref="probe-credential")
-        )
-    except Exception as exc:
-        raise RuntimeError(f"SsmTarget construction failed: {exc}") from exc
-
-
-def _make_transport(invocation, command_response=None):
-    client = FakeSsmClient(
-        invocation,
-        command_response if command_response is not None else {"Command": {"CommandId": "cmd-probe-1"}},
-    )
-    clock = {"t": 0.0}
-
-    def monotonic():
-        clock["t"] += 0.25
-        return clock["t"]
-
-    transport = SsmTransport(
-        lambda *a, **k: "probe-credential",
-        client_factory=lambda *a, **k: client,
-        sleep=lambda *a, **k: None,
-        monotonic=monotonic,
-    )
-    return transport, client
-
-
-def _run(invocation, command_response=None, argv=("true",)):
-    transport, client = _make_transport(invocation, command_response)
-    target = _make_target()
-    return transport.run(target, argv, timeout_seconds=1)
-
-
-def _unknown_outcome(invocation, label):
-    """Terminal invocation whose response facts must yield 'unknown outcome'."""
-    try:
-        result = _run(invocation)
-    except RuntimeError as exc:
-        return True, f"{label}: RuntimeError unknown outcome: {exc}"
-    except Exception as exc:
-        return False, f"{label}: raised {type(exc).__name__} (not RuntimeError): {exc}"
-    return False, (
-        f"{label}: returned result rc={result.return_code} "
-        f"cancelled={result.cancelled} timed_out={result.timed_out}"
-    )
-
-
-def _sentinel(invocation, label, flag):
-    """Cancellation/timeout sentinel must not be reported as invented success."""
-    try:
-        result = _run(invocation)
-    except RuntimeError as exc:
-        return True, f"{label}: unknown outcome RuntimeError: {exc}"
-    except Exception as exc:
-        return False, f"{label}: raised {type(exc).__name__}: {exc}"
-    other = "timed_out" if flag == "cancelled" else "cancelled"
-    ok = bool(getattr(result, flag)) and not bool(getattr(result, other))
-    return ok, (
-        f"{label}: cancelled={result.cancelled} timed_out={result.timed_out} "
-        f"rc={result.return_code}"
-    )
-
-
-def _find_service_classes():
-    found = []
-    modules = []
-    try:
-        import openminion.tools.ops as ops_pkg
-
-        modules.append(("openminion.tools.ops", ops_pkg))
-        for info in pkgutil.iter_modules(ops_pkg.__path__):
-            try:
-                modules.append(
-                    ("openminion.tools.ops." + info.name,
-                     importlib.import_module("openminion.tools.ops." + info.name))
-                )
-            except Exception:
-                continue
+        return dict(res.model_dump())
     except Exception:
         pass
-    for mod_name in ("openminion.tools.ops.service",):
-        try:
-            modules.append((mod_name, importlib.import_module(mod_name)))
-        except Exception:
-            pass
-    seen = set()
-    for mod_name, mod in modules:
-        for name, obj in vars(mod).items():
-            if not inspect.isclass(obj):
-                continue
-            if hasattr(obj, "submit") and hasattr(obj, "_dispatch_plan"):
-                key = (mod_name, name)
-                if key not in seen:
-                    seen.add(key)
-                    found.append((mod_name, name, obj))
-    return found
-
-
-# --------------------------------------------------------------------------- checks
-def c1():
-    """Installed release must be the fixing release and carry the unknown-outcome logic."""
-    version = ""
+    out = {}
     try:
-        version = importlib.metadata.version("openminion")
+        for k in dir(res):
+            if k.startswith("_"):
+                continue
+            v = getattr(res, k)
+            if callable(v):
+                continue
+            out[k] = v
     except Exception:
-        import openminion
-
-        version = getattr(openminion, "__version__", "")
-    from openminion.tools.ops.transports import ssm as ssm_module
-
-    source = inspect.getsource(ssm_module)
-    marker = "unknown after provider acceptance" in source
-    ok = version == "0.1.24" and marker
-    return ok, f"installed={version} unknown_outcome_logic_in_installed_source={marker}"
+        pass
+    return out
 
 
-def c2():
-    return _unknown_outcome(
-        {"Status": "Success", "StatusDetails": "Success"}, "Success/missing ResponseCode"
-    )
-
-
-def c3():
-    return _unknown_outcome(
-        {"Status": "Success", "StatusDetails": "Success", "ResponseCode": False},
-        "Success/boolean ResponseCode",
-    )
-
-
-def c4():
-    return _unknown_outcome(
-        {"Status": "Success", "StatusDetails": "Success", "ResponseCode": None},
-        "Success/null ResponseCode",
-    )
-
-
-def c5():
-    return _unknown_outcome(
-        {"Status": "Success", "StatusDetails": "Success", "ResponseCode": "0"},
-        "Success/string ResponseCode",
-    )
-
-
-def c6():
-    return _unknown_outcome(
-        {"Status": "Failed", "StatusDetails": "Command failed", "ResponseCode": 0},
-        "Failed/ResponseCode=0",
-    )
-
-
-def c7():
-    return _unknown_outcome(
-        {"Status": "Failed", "StatusDetails": "Undeliverable", "ResponseCode": -1},
-        "Failed/ResponseCode=-1",
-    )
-
-
-def c8():
+def dump(res):
     try:
-        result = _run({"Status": "Failed", "StatusDetails": "Command failed", "ResponseCode": 3})
-    except Exception as exc:
-        return False, f"raised {type(exc).__name__}: {exc}"
-    ok = (
-        result.return_code == 3
-        and not result.cancelled
-        and not result.timed_out
-    )
-    return ok, f"rc={result.return_code} cancelled={result.cancelled} timed_out={result.timed_out}"
+        return json.dumps(fields_of(res), default=str, sort_keys=True)
+    except Exception:
+        return repr(res)
 
 
-def c9():
-    return _sentinel(
-        {"Status": "Cancelled", "StatusDetails": "Cancelled", "ResponseCode": 0},
-        "Cancelled",
-        "cancelled",
-    )
+UNKNOWN_WORDS = (
+    "unknown",
+    "indeterminate",
+    "unobserved",
+    "not_observed",
+    "uncertain",
+    "unavailable",
+    "no_exit",
+)
+UNKNOWN_KEYS = ("unknown", "indeterminate", "unobserved", "uncertain", "not_observed")
 
 
-def c10():
-    return _sentinel(
-        {"Status": "TimedOut", "StatusDetails": "Execution Timed Out", "ResponseCode": 0},
-        "TimedOut",
-        "timed_out",
-    )
+def unknown_signal(res):
+    """Signals that the transport reports an unknown/unobserved outcome."""
+    sigs = []
+    for k, v in fields_of(res).items():
+        kl = k.lower()
+        if isinstance(v, str):
+            vl = v.lower()
+            if any(w in vl for w in UNKNOWN_WORDS):
+                sigs.append("%s=%s" % (k, v))
+        elif isinstance(v, bool):
+            if v is True and any(h in kl for h in UNKNOWN_KEYS):
+                sigs.append("%s=True" % k)
+            if v is False and "observed" in kl:
+                sigs.append("%s=False" % k)
+        elif v is None and ("code" in kl or "exit" in kl):
+            sigs.append("%s=None" % k)
+    return sigs
 
 
-def c11():
-    return _sentinel(
-        {"Status": "Cancelling", "StatusDetails": "Cancelling", "ResponseCode": 0},
-        "Cancelling",
-        "cancelled",
-    )
+def observed_success(res):
+    """True when the transport claims a successful observed exit."""
+    f = fields_of(res)
+    if f.get("cancelled") or f.get("timed_out"):
+        return False
+    if unknown_signal(res):
+        return False
+    for k, v in f.items():
+        if isinstance(v, str) and v.lower() in ("exit_observed", "observed", "succeeded", "success"):
+            return True
+    return f.get("return_code") == 0
 
 
-def c12():
+def build_target():
+    SsmTarget = ops_contracts.SsmTarget
+    cand = {
+        "target_id": "node",
+        "kind": "ssm",
+        "environment": "staging",
+        "credential_ref": "cred-1",
+        "account_id": "123456789012",
+        "region": "us-west-2",
+        "managed_node_id": "mi-123",
+        "document_name": "AWS-RunShellScript",
+        "platform": "linux",
+    }
     try:
-        _run({"Status": "Success", "ResponseCode": 0}, command_response={})
-    except RuntimeError as exc:
-        return True, f"RuntimeError: {exc}"
-    except Exception as exc:
-        return False, f"raised {type(exc).__name__} (not RuntimeError): {exc}"
-    return False, "no exception: malformed send_command response accepted"
-
-
-def c13():
-    for bad in (123, True, "   "):
-        try:
-            _run(
-                {"Status": "Success", "ResponseCode": 0},
-                command_response={"Command": {"CommandId": bad}},
-            )
-        except RuntimeError as exc:
+        return SsmTarget(**cand)
+    except Exception:
+        pass
+    try:
+        fields = SsmTarget.model_fields
+    except Exception:
+        fields = getattr(SsmTarget, "__fields__", {})
+    kwargs = {}
+    for name, f in fields.items():
+        if name in cand:
+            kwargs[name] = cand[name]
             continue
-        except Exception as exc:
-            return False, f"CommandId={bad!r} raised {type(exc).__name__} (not RuntimeError): {exc}"
-        return False, f"CommandId={bad!r} accepted without error"
-    return True, "malformed CommandId values (123, True, '   ') all rejected with RuntimeError"
+        required = getattr(f, "is_required", None)
+        if required is not None and required():
+            kwargs[name] = "cred-1" if "cred" in name.lower() else "x"
+        else:
+            default = getattr(f, "default", None)
+            if default is not None and type(default).__name__ != "PydanticUndefinedType":
+                kwargs[name] = default
+    return SsmTarget.model_construct(**kwargs)
 
 
-def c16():
-    """Positive control: genuine Success with ResponseCode 0 still yields exit 0."""
+def make_credential_reader():
     try:
-        result = _run({"Status": "Success", "StatusDetails": "Success", "ResponseCode": 0})
-    except Exception as exc:
-        return False, f"raised {type(exc).__name__}: {exc}"
-    ok = (
-        result.return_code == 0
-        and not result.cancelled
-        and not result.timed_out
-    )
-    return ok, f"rc={result.return_code} cancelled={result.cancelled} timed_out={result.timed_out}"
-
-
-def c17():
-    """Non-terminal status must not produce an invented terminal outcome."""
-    try:
-        result = _run({"Status": "InProgress", "StatusDetails": "InProgress", "ResponseCode": None})
-    except Exception as exc:
-        return True, f"non-terminal status raised {type(exc).__name__}: {exc}"
-    return False, f"non-terminal status returned rc={result.return_code}"
-
-
-def c14():
-    """DISCOVERY: locate OpsService class and constructor signature."""
-    found = _find_service_classes()
-    if not found:
-        return False, "no class with submit/_dispatch_plan found"
-    parts = []
-    for mod_name, name, obj in found[:3]:
-        try:
-            sig = str(inspect.signature(obj.__init__))
-        except Exception:
-            sig = "(?)"
-        parts.append(f"{mod_name}.{name}{sig}")
-    return True, " | ".join(parts)
-
-
-def c15():
-    """DISCOVERY: OpsService method signatures relevant to plan attempts."""
-    found = _find_service_classes()
-    if not found:
-        return False, "no OpsService class found"
-    _mod, _name, obj = found[0]
-    parts = []
-    for meth in ("submit", "_dispatch_plan", "_finish_plan_result", "build_evidence"):
-        fn = getattr(obj, meth, None)
-        if fn is None:
-            continue
-        try:
-            parts.append(f"{meth}{inspect.signature(fn)}")
-        except Exception:
-            parts.append(f"{meth}(?)")
-    return True, " | ".join(parts)[:300]
-
-
-def c16b():
-    """DISCOVERY: module-level helpers for plans/attempts/evidence/store."""
-    names = []
-    for mod_name in ("openminion.tools.ops.service", "openminion.tools.ops"):
-        try:
-            mod = importlib.import_module(mod_name)
-        except Exception:
-            continue
-        for name, obj in vars(mod).items():
-            if name.startswith("_"):
+        from openminion.tools.ops.transports.ssh import CredentialReader
+    except Exception:
+        return lambda *a, **k: "cred-secret"
+    if inspect.isclass(CredentialReader):
+        for args in ((), ("cred-1",)):
+            try:
+                inst = CredentialReader(*args)
+                return inst
+            except Exception:
                 continue
-            if inspect.isfunction(obj) or inspect.isclass(obj):
-                names.append(f"{mod_name.rsplit('.', 1)[-1]}.{name}")
-    return True, ",".join(sorted(set(names)))[:300]
+    return lambda *a, **k: "cred-secret"
 
 
-def main():
-    check(
-        "c1",
-        "The installed release is the fixing release 0.1.24 and carries the unknown-outcome SSM logic.",
-        c1,
-        bug_specific=True,
+def make_transport(factory, sleep=None):
+    cls = ssm_mod.SsmTransport
+    sig = inspect.signature(cls.__init__)
+    kwargs = {}
+    positional = []
+    for name, p in sig.parameters.items():
+        if name == "self":
+            continue
+        if p.kind in (p.VAR_KEYWORD, p.VAR_POSITIONAL):
+            continue
+        if name == "client_factory":
+            kwargs[name] = factory
+        elif name == "sleep":
+            kwargs[name] = sleep if sleep is not None else (lambda s: None)
+        elif p.default is inspect.Parameter.empty:
+            if name == "credential_reader":
+                if p.kind == p.KEYWORD_ONLY:
+                    kwargs[name] = make_credential_reader()
+                else:
+                    positional.append(make_credential_reader())
+            else:
+                kwargs[name] = None
+    return cls(*positional, **kwargs)
+
+
+def run_transport(factory, target, timeout_seconds=1, sleep=None):
+    tr = make_transport(factory, sleep=sleep)
+    sig = inspect.signature(tr.run)
+    kwargs = {}
+    for name in ("timeout_seconds", "timeout", "timeout_s"):
+        if name in sig.parameters:
+            kwargs[name] = timeout_seconds
+            break
+    for name, p in sig.parameters.items():
+        if name in ("self", "target", "argv", "command") or name in kwargs:
+            continue
+        if p.default is inspect.Parameter.empty and p.kind not in (p.VAR_KEYWORD, p.VAR_POSITIONAL):
+            kwargs[name] = None
+    return tr.run(target, ("true",), **kwargs)
+
+
+class FakeClient:
+    def __init__(self, invocation=None, send_response=None, raise_exc=None):
+        self._invocation = invocation if invocation is not None else {}
+        self._send = {"Command": {"CommandId": "cmd-1"}} if send_response is None else send_response
+        self._raise = raise_exc
+        self.get_calls = 0
+        self.send_calls = 0
+
+    def send_command(self, *a, **k):
+        self.send_calls += 1
+        if isinstance(self._send, Exception):
+            raise self._send
+        return self._send
+
+    def get_command_invocation(self, *a, **k):
+        self.get_calls += 1
+        if self._raise is not None:
+            raise self._raise
+        inv = self._invocation
+        if isinstance(inv, list):
+            inv = inv[min(self.get_calls - 1, len(inv) - 1)]
+        return inv
+
+
+class AccessDeniedException(Exception):
+    pass
+
+
+OMIT = object()
+
+
+def inv(status=None, code=OMIT, details=None):
+    d = {}
+    if status is not None:
+        d["Status"] = status
+    if details is not None:
+        d["StatusDetails"] = details
+    if code is not OMIT:
+        d["ResponseCode"] = code
+    d.setdefault("CommandId", "cmd-1")
+    d.setdefault("InvocationId", "inv-1")
+    d.setdefault("DocumentName", "AWS-RunShellScript")
+    d.setdefault("StandardOutputContent", "")
+    d.setdefault("StandardErrorContent", "")
+    return d
+
+
+def factory_for(fake):
+    def _factory(*a, **k):
+        return fake
+
+    return _factory
+
+
+def one(payload, send_response=None, raise_exc=None):
+    """Run one invocation payload; returns (result_fields, fake, target)."""
+    target = build_target()
+    fake = FakeClient(invocation=payload, send_response=send_response, raise_exc=raise_exc)
+    res = run_transport(factory_for(fake), target)
+    return res, fake, target
+
+
+# ---------------------------------------------------------------- checks
+def c1_version_binding():
+    ver = "unknown"
+    try:
+        ver = _pkg_version("openminion")
+    except Exception:
+        ver = getattr(openminion, "__version__", "unknown")
+    src = inspect.getsource(ssm_mod)
+    markers = {m: (m in src) for m in ("_read_ssm_command_id", "_PENDING", "_CANCELLED")}
+    found = ",".join(sorted(k for k, v in markers.items() if v)) or "none"
+    ok = ver == "0.1.24" and all(markers.values())
+    return ok, "installed=%s delivered_markers=%s" % (ver, found)
+
+
+def c2_success_zero():
+    res, _, _ = one(inv("Success", 0))
+    f = fields_of(res)
+    ok = f.get("return_code") == 0 and not f.get("cancelled") and not f.get("timed_out")
+    return ok, dump(res)
+
+
+def c3_success_nonzero():
+    res, _, _ = one(inv("Success", 3))
+    f = fields_of(res)
+    ok = f.get("return_code") == 3 and not f.get("cancelled") and not f.get("timed_out")
+    return ok, dump(res)
+
+
+def c4_failed_zero():
+    res, _, _ = one(inv("Failed", 0))
+    ok = (not observed_success(res)) and bool(unknown_signal(res))
+    return ok, "unknown=%s %s" % (unknown_signal(res), dump(res))
+
+
+def c5_failed_sentinel():
+    res, _, _ = one(inv("Failed", -1, details="Undeliverable"))
+    ok = (not observed_success(res)) and bool(unknown_signal(res))
+    return ok, "unknown=%s %s" % (unknown_signal(res), dump(res))
+
+
+def c6_success_missing_code():
+    res, _, _ = one(inv("Success"))
+    ok = (not observed_success(res)) and bool(unknown_signal(res))
+    return ok, "unknown=%s %s" % (unknown_signal(res), dump(res))
+
+
+def c7_success_code_none():
+    res, _, _ = one(inv("Success", None))
+    ok = (not observed_success(res)) and bool(unknown_signal(res))
+    return ok, "unknown=%s %s" % (unknown_signal(res), dump(res))
+
+
+def c8_success_code_bool():
+    res, _, _ = one(inv("Success", False))
+    ok = (not observed_success(res)) and bool(unknown_signal(res))
+    return ok, "unknown=%s %s" % (unknown_signal(res), dump(res))
+
+
+def c9_success_code_nonnumeric():
+    res, _, _ = one(inv("Success", "abc"))
+    ok = (not observed_success(res)) and bool(unknown_signal(res))
+    return ok, "unknown=%s %s" % (unknown_signal(res), dump(res))
+
+
+def c10_cancelled():
+    res, _, _ = one(inv("Cancelled", 0))
+    f = fields_of(res)
+    ok = bool(f.get("cancelled")) and not observed_success(res)
+    return ok, dump(res)
+
+
+def c11_timedout():
+    res, _, _ = one(inv("TimedOut", 0))
+    f = fields_of(res)
+    ok = bool(f.get("timed_out")) and not observed_success(res)
+    return ok, dump(res)
+
+
+def c12_cancelling():
+    res, _, _ = one(inv("Cancelling", 0))
+    f = fields_of(res)
+    ok = not observed_success(res) and (
+        bool(f.get("cancelled")) or bool(f.get("timed_out")) or bool(unknown_signal(res))
     )
-    check(
-        "c2",
-        "A terminal Success invocation without ResponseCode yields unknown outcome instead of an invented exit 0.",
-        c2,
-        bug_specific=True,
-    )
-    check(
-        "c3",
-        "A terminal Success invocation with boolean ResponseCode yields unknown outcome instead of coercing False to exit 0.",
-        c3,
-        bug_specific=True,
-    )
-    check(
-        "c4",
-        "A terminal Success invocation with null ResponseCode yields unknown outcome instead of raising an uncaught TypeError.",
-        c4,
-        bug_specific=True,
-    )
-    check(
-        "c5",
-        "A terminal Success invocation with a non-integer ResponseCode yields unknown outcome.",
-        c5,
-        bug_specific=True,
-    )
-    check(
-        "c6",
-        "A Failed invocation paired with ResponseCode 0 yields unknown outcome instead of a succeeded exit.",
-        c6,
-        bug_specific=True,
-    )
-    check(
-        "c7",
-        "A Failed invocation with the documented not-started sentinel ResponseCode -1 yields unknown outcome instead of an observed exit.",
-        c7,
-        bug_specific=True,
-    )
-    check(
-        "c8",
-        "A Failed invocation with a genuine nonzero ResponseCode keeps that real exit code without invented success.",
-        c8,
-    )
-    check(
-        "c9",
-        "A Cancelled invocation is reported as cancelled, never as a successful exit.",
-        c9,
-    )
-    check(
-        "c10",
-        "A TimedOut invocation is reported as timed out, never as a successful exit.",
-        c10,
-    )
-    check(
-        "c11",
-        "A Cancelling invocation is not reported as an invented successful exit.",
-        c11,
-    )
-    check(
-        "c12",
-        "A malformed send_command response is rejected with a handled RuntimeError instead of an escaping KeyError.",
-        c12,
-        bug_specific=True,
-    )
-    check(
-        "c13",
-        "Malformed send_command CommandId values are rejected with a handled RuntimeError.",
-        c13,
-        bug_specific=True,
-    )
-    check(
-        "c14",
-        "DISCOVERY: locate OpsService class and constructor signature.",
-        c14,
-    )
-    check(
-        "c15",
-        "DISCOVERY: OpsService method signatures relevant to plan attempts.",
-        c15,
-    )
-    check(
-        "c16",
-        "DISCOVERY: module-level helpers for plans/attempts/evidence/store.",
-        c16b,
-    )
-    check(
-        "c17",
-        "A genuine Success invocation with ResponseCode 0 still returns exit code 0 (no regression).",
-        c16,
-    )
-    check(
-        "c18",
-        "A non-terminal status never yields an invented terminal outcome.",
-        c17,
-    )
+    return ok, dump(res)
+
+
+def c13_failed_nonzero():
+    res, _, _ = one(inv("Failed", 7))
+    f = fields_of(res)
+    ok = f.get("return_code") == 7 and not observed_success(res)
+    return ok, dump(res)
+
+
+def c14_pending_polls():
+    payload = [inv("Pending"), inv("InProgress"), inv("Success", 0)]
+    res, fake, _ = one(payload)
+    f = fields_of(res)
+    ok = f.get("return_code") == 0 and fake.get_calls >= 3
+    return ok, "get_calls=%d %s" % (fake.get_calls, dump(res))
+
+
+def c15_malformed_send_command():
+    bad = [
+        None,
+        {},
+        {"Command": None},
+        {"Command": {}},
+        {"Command": {"CommandId": None}},
+        {"Command": {"CommandId": "   "}},
+        {"Command": {"CommandId": 123}},
+        {"Command": {"CommandId": True}},
+    ]
+    target = build_target()
+    problems = []
+    for resp in bad:
+        fake = FakeClient(invocation=inv("Success", 0), send_response=resp)
+        try:
+            run_transport(factory_for(fake), target)
+            problems.append("%r->no-error" % (resp,))
+        except RuntimeError as exc:
+            problems.append("%r->RuntimeError(%s)" % (resp, exc))
+        except Exception as exc:  # noqa: BLE001
+            problems.append("%r->%s(%s)" % (resp, type(exc).__name__, exc))
+    ok = not problems
+    return ok, ("all %d malformed send_command responses raised RuntimeError" % len(bad)) if ok else ("; ".join(problems)[:280])
+
+
+def c16_permission_neighbor():
+    res = None
+    try:
+        res, _, _ = one(inv("Success", 0), raise_exc=AccessDeniedException("denied"))
+        ok = not observed_success(res)
+        return ok, "returned %s" % dump(res)
+    except Exception as exc:
+        return True, "raised %s: %s" % (type(exc).__name__, exc)
+
+
+def c17_replay_neighbor():
+    target = build_target()
+    fake = FakeClient(invocation=inv("Success", 4))
+    tr = make_transport(factory_for(fake))
+    sig = inspect.signature(tr.run)
+    kwargs = {}
+    for name in ("timeout_seconds", "timeout", "timeout_s"):
+        if name in sig.parameters:
+            kwargs[name] = 1
+            break
+    a = tr.run(target, ("true",), **kwargs)
+    b = tr.run(target, ("true",), **kwargs)
+    ok = dump(a) == dump(b)
+    return ok, "first=%s second=%s" % (dump(a), dump(b))
+
+
+def c18_cleanup_neighbor():
+    target = build_target()
+    bad = FakeClient(invocation=inv("Success", 0), raise_exc=AccessDeniedException("denied"))
+    good = FakeClient(invocation=inv("Success", 0))
+    seq = [bad, good]
+
+    def factory(*a, **k):
+        return seq[0] if len(seq) > 1 else seq[-1]
+
+    tr = make_transport(factory)
+    sig = inspect.signature(tr.run)
+    kwargs = {}
+    for name in ("timeout_seconds", "timeout", "timeout_s"):
+        if name in sig.parameters:
+            kwargs[name] = 1
+            break
+    first = "none"
+    try:
+        tr.run(target, ("true",), **kwargs)
+        first = "no-error"
+    except Exception as exc:  # noqa: BLE001
+        first = "%s" % type(exc).__name__
+    res = tr.run(target, ("true",), **kwargs)
+    ok = fields_of(res).get("return_code") == 0
+    return ok, "first=%s then=%s" % (first, dump(res))
+
+
+def c19_live_aws():
+    return False, "no AWS credentials or live managed instance here; controlled AWS-client fixtures only"
+
+
+def d1_ops_service():
+    try:
+        import openminion.tools.ops.service as svc_mod
+    except Exception as exc:
+        return True, "import failed: %s" % exc
+    svc = getattr(svc_mod, "OpsService", None)
+    if svc is None:
+        return True, "no OpsService in openminion.tools.ops.service"
+    try:
+        sig = str(inspect.signature(svc.__init__))
+    except Exception:
+        sig = "?"
+    methods = [n for n in dir(svc) if not n.startswith("_") and callable(getattr(svc, n, None))]
+    return True, ("init=%s methods=%s" % (sig, ",".join(methods)))[:290]
+
+
+def d2_service_module():
+    try:
+        import openminion.tools.ops.service as svc_mod
+    except Exception as exc:
+        return True, "import failed: %s" % exc
+    names = [n for n in dir(svc_mod) if not n.startswith("_")]
+    ev = getattr(svc_mod, "build_evidence", None)
+    try:
+        sig = str(inspect.signature(ev)) if ev is not None else "none"
+    except Exception:
+        sig = "?"
+    return True, ("module=%s build_evidence=%s" % (",".join(names)[:110], sig))[:290]
+
+
+def d3_contracts():
+    names = [n for n in dir(ops_contracts) if not n.startswith("_")]
+    return True, ("contracts=%s" % ",".join(names))[:290]
+
+
+if IMPORT_ERROR:
+    emit("c0", "openminion package imports", False, IMPORT_ERROR, False, "here")
     print("DONE")
+    sys.exit(0)
 
-
-if __name__ == "__main__":
-    main()
+run_check("c1", "Installed openminion release is 0.1.24 and its SSM transport carries the delivered #828 source markers.", c1_version_binding, True)
+run_check("c2", "A documented Success invocation with ResponseCode 0 reports an observed zero exit.", c2_success_zero)
+run_check("c3", "A documented Success invocation with ResponseCode 3 keeps the genuine nonzero exit code 3.", c3_success_nonzero)
+run_check("c4", "Status=Failed with ResponseCode 0 yields an unknown outcome instead of an invented successful exit.", c4_failed_zero, True)
+run_check("c5", "Status=Failed with the documented not-received sentinel ResponseCode -1 yields an unknown outcome instead of an observed exit.", c5_failed_sentinel, True)
+run_check("c6", "A terminal invocation with no ResponseCode field yields an unknown outcome instead of an invented zero exit.", c6_success_missing_code, True)
+run_check("c7", "A terminal invocation with ResponseCode None yields an unknown outcome instead of raising TypeError.", c7_success_code_none, True)
+run_check("c8", "A terminal invocation with boolean ResponseCode False yields an unknown outcome instead of coercing to exit 0.", c8_success_code_bool, True)
+run_check("c9", "A terminal invocation with a non-numeric ResponseCode yields an unknown outcome instead of raising.", c9_success_code_nonnumeric, True)
+run_check("c10", "The documented Cancelled terminal status is reported as cancelled without an invented success.", c10_cancelled)
+run_check("c11", "The documented TimedOut terminal status is reported as timed out without an invented success.", c11_timedout)
+run_check("c12", "The documented Cancelling terminal status yields no invented successful exit.", c12_cancelling)
+run_check("c13", "Status=Failed with a genuine nonzero ResponseCode 7 keeps the observed exit code 7.", c13_failed_nonzero)
+run_check("c14", "Non-terminal Pending/InProgress statuses keep polling until the documented terminal status is reached.", c14_pending_polls)
+run_check("c15", "Malformed send_command responses raise a documented RuntimeError instead of leaking KeyError/TypeError.", c15_malformed_send_command, True)
+run_check("c16", "A permission/authorization error from GetCommandInvocation surfaces as an error rather than an invented success.", c16_permission_neighbor)
+run_check("c17", "Replaying the same terminal invocation yields the same result (no state corruption).", c17_replay_neighbor)
+run_check("c18", "After a failed invocation the transport is cleaned up and a later invocation still succeeds.", c18_cleanup_neighbor)
+run_check("c19", "Live AWS SSM delivery requires live AWS credentials and a managed instance, which this environment lacks.", c19_live_aws, False, "env-missing")
+run_check("d1", "DISCOVERY: OpsService constructor and public methods.", d1_ops_service)
+run_check("d2", "DISCOVERY: ops service module names and build_evidence signature.", d2_service_module)
+run_check("d3", "DISCOVERY: ops contract names.", d3_contracts)
+print("DONE")

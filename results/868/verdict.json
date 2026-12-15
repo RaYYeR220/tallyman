@@ -2,8 +2,7 @@
   "issue": 868,
   "verdict": "VACUOUS",
   "reasons": [
-    "no bug-specific check fails on 0.1.25; the probe does not detect the original defect",
-    "unconfirmed: d6_mutate_task_metadata, d6_update_task_metadata, dz fail on both releases without discriminating (not defect checks, or the same crash before and after; not evidence about this fix)"
+    "no bug-specific check fails on 0.1.25; the probe does not detect the original defect"
   ],
   "r_prev": "0.1.25",
   "r_fix": "0.1.26",
@@ -17,65 +16,25 @@
     "record_files": 2818,
     "checks": [
       {
-        "id": "d1",
-        "claim": "installed openminion version and location",
+        "id": "a1",
+        "claim": "scope API surface",
         "pass": true,
-        "observed": "ver=0.1.25 file=C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.25\\Lib\\site-packages\\openminion\\__init__.py path=['C:\\\\Users\\\\egori\\\\.cache\\\\tallyman\\\\envs\\\\om-0.1.25\\\\Lib\\\\site-packages\\\\openminion']",
+        "observed": "sig=(manager: 'TaskManager', task_id: 'str', parent_agent_id: 'str', target_agent_id: 'str', workspace: 'Path', *, readonly: 'bool' = False) -> 'Iterator[dict[str, str]]' calls=get_task,get_latest_checkpoint,update_task_metadata keys= raises= mutate=False update=True",
         "bug_specific": false,
         "scope": "here"
       },
       {
-        "id": "d2",
-        "claim": "policy module import path",
+        "id": "a2",
+        "claim": "TaskManager API surface",
         "pass": true,
-        "observed": "openminion.modules.task.project.policy",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "d3_0",
-        "claim": "source of security_repair_child_scope",
-        "pass": true,
-        "observed": "@contextmanager\ndef security_repair_child_scope(\n    manager: TaskManager,\n    task_id: str,\n    parent_agent_id: str,\n    target_agent_id: str,\n    workspace: Path,\n    *,\n    readonly: bool = False,\n) -> Iterator[dict[str, str]]:\n    task = manager.get_task(task_id)\n    latest = manager.get_latest",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "d3_1",
-        "claim": "source of security_repair_child_scope",
-        "pass": true,
-        "observed": "_checkpoint(task_id)\n    checkpoint = ProjectCheckpoint.model_validate(latest[1])\n    binding_id = uuid4().hex\n    active = {\n        \"binding_id\": binding_id,\n        \"checkpoint_id\": checkpoint.checkpoint_id,\n        \"parent_agent_id\": parent_agent_id,\n        \"target_agent_id\": target_agent_id,\n ",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "d3_2",
-        "claim": "source of security_repair_child_scope",
-        "pass": true,
-        "observed": "       \"workspace\": str(workspace.resolve()),\n        \"readonly\": readonly,\n    }\n    manager.update_task_metadata(\n        task_id=task_id, metadata={**task.metadata, \"security_repair_child\": active}\n    )\n    try:\n        yield {\"task_id\": task_id, \"binding_id\": binding_id}\n    finally:\n        ta",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "d3_3",
-        "claim": "source of security_repair_child_scope",
-        "pass": true,
-        "observed": "sk = manager.get_task(task_id)\n        metadata = dict(task.metadata)\n        if metadata.get(\"security_repair_child\") == active:\n            metadata.pop(\"security_repair_child\")\n            manager.update_task_metadata(task_id=task_id, metadata=metadata)\n",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "dz",
-        "claim": "discovery crashed",
-        "pass": false,
-        "observed": "_matches))\n                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAttributeError: module 'openminion.modules.task.project.policy' has no attribute 'security_repair_child_matches'. Did you mean: 'security_repair_child_scope'?\n",
+        "observed": "path=openminion.modules.task.runtime.lifecycle_manager init=(self, *, cron_repository: 'TaskCronStoreProtocol', lifecycle_repository: 'TaskLifecycleRepository', owns_lifecycle_repository: 'bool' = False) -> 'None' meths=create_task(*, session_id: 'str', mode_name: 'str', goal: 's",
         "bug_specific": false,
         "scope": "here"
       }
     ],
     "exit_code": 0,
-    "seconds": 11.5,
-    "stdout_tail": "CHECK {\"id\": \"d1\", \"claim\": \"installed openminion version and location\", \"pass\": true, \"observed\": \"ver=0.1.25 file=C:\\\\Users\\\\egori\\\\.cache\\\\tallyman\\\\envs\\\\om-0.1.25\\\\Lib\\\\site-packages\\\\openminion\\\\__init__.py path=['C:\\\\\\\\Users\\\\\\\\egori\\\\\\\\.cache\\\\\\\\tallyman\\\\\\\\envs\\\\\\\\om-0.1.25\\\\\\\\Lib\\\\\\\\site-packages\\\\\\\\openminion']\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d2\", \"claim\": \"policy module import path\", \"pass\": true, \"observed\": \"openminion.modules.task.project.policy\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d3_0\", \"claim\": \"source of security_repair_child_scope\", \"pass\": true, \"observed\": \"@contextmanager\\ndef security_repair_child_scope(\\n    manager: TaskManager,\\n    task_id: str,\\n    parent_agent_id: str,\\n    target_agent_id: str,\\n    workspace: Path,\\n    *,\\n    readonly: bool = False,\\n) -> Iterator[dict[str, str]]:\\n    task = manager.get_task(task_id)\\n    latest = manager.get_latest\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d3_1\", \"claim\": \"source of security_repair_child_scope\", \"pass\": true, \"observed\": \"_checkpoint(task_id)\\n    checkpoint = ProjectCheckpoint.model_validate(latest[1])\\n    binding_id = uuid4().hex\\n    active = {\\n        \\\"binding_id\\\": binding_id,\\n        \\\"checkpoint_id\\\": checkpoint.checkpoint_id,\\n        \\\"parent_agent_id\\\": parent_agent_id,\\n        \\\"target_agent_id\\\": target_agent_id,\\n \", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d3_2\", \"claim\": \"source of security_repair_child_scope\", \"pass\": true, \"observed\": \"       \\\"workspace\\\": str(workspace.resolve()),\\n        \\\"readonly\\\": readonly,\\n    }\\n    manager.update_task_metadata(\\n        task_id=task_id, metadata={**task.metadata, \\\"security_repair_child\\\": active}\\n    )\\n    try:\\n        yield {\\\"task_id\\\": task_id, \\\"binding_id\\\": binding_id}\\n    finally:\\n        ta\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d3_3\", \"claim\": \"source of security_repair_child_scope\", \"pass\": true, \"observed\": \"sk = manager.get_task(task_id)\\n        metadata = dict(task.metadata)\\n        if metadata.get(\\\"security_repair_child\\\") == active:\\n            metadata.pop(\\\"security_repair_child\\\")\\n            manager.update_task_metadata(task_id=task_id, metadata=metadata)\\n\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"dz\", \"claim\": \"discovery crashed\", \"pass\": false, \"observed\": \"_matches))\\n                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\\nAttributeError: module 'openminion.modules.task.project.policy' has no attribute 'security_repair_child_matches'. Did you mean: 'security_repair_child_scope'?\\n\", \"bug_specific\": false, \"scope\": \"here\"}\nDONE\n",
+    "seconds": 1.6,
+    "stdout_tail": "CHECK {\"id\": \"a1\", \"claim\": \"scope API surface\", \"pass\": true, \"observed\": \"sig=(manager: 'TaskManager', task_id: 'str', parent_agent_id: 'str', target_agent_id: 'str', workspace: 'Path', *, readonly: 'bool' = False) -> 'Iterator[dict[str, str]]' calls=get_task,get_latest_checkpoint,update_task_metadata keys= raises= mutate=False update=True\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"a2\", \"claim\": \"TaskManager API surface\", \"pass\": true, \"observed\": \"path=openminion.modules.task.runtime.lifecycle_manager init=(self, *, cron_repository: 'TaskCronStoreProtocol', lifecycle_repository: 'TaskLifecycleRepository', owns_lifecycle_repository: 'bool' = False) -> 'None' meths=create_task(*, session_id: 'str', mode_name: 'str', goal: 's\", \"bug_specific\": false, \"scope\": \"here\"}\nDONE\n",
     "stderr_tail": ""
   },
   "fix": {
@@ -88,132 +47,28 @@
     "record_files": 2818,
     "checks": [
       {
-        "id": "d1",
-        "claim": "installed openminion version and location",
+        "id": "a1",
+        "claim": "scope API surface",
         "pass": true,
-        "observed": "ver=0.1.26 file=C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.26\\Lib\\site-packages\\openminion\\__init__.py path=['C:\\\\Users\\\\egori\\\\.cache\\\\tallyman\\\\envs\\\\om-0.1.26\\\\Lib\\\\site-packages\\\\openminion']",
+        "observed": "sig=(manager: 'TaskManager', task_id: 'str', parent_agent_id: 'str', target_agent_id: 'str', workspace: 'Path', *, readonly: 'bool' = False) -> 'Iterator[dict[str, str]]' calls=get_latest_checkpoint,mutate_task_metadata keys= raises= mutate=True update=False",
         "bug_specific": false,
         "scope": "here"
       },
       {
-        "id": "d2",
-        "claim": "policy module import path",
+        "id": "a2",
+        "claim": "TaskManager API surface",
         "pass": true,
-        "observed": "openminion.modules.task.project.policy",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "d3_0",
-        "claim": "source of security_repair_child_scope",
-        "pass": true,
-        "observed": "@contextmanager\ndef security_repair_child_scope(\n    manager: TaskManager,\n    task_id: str,\n    parent_agent_id: str,\n    target_agent_id: str,\n    workspace: Path,\n    *,\n    readonly: bool = False,\n) -> Iterator[dict[str, str]]:\n    latest = manager.get_latest_checkpoint(task_id)\n    checkpoint =",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "d3_1",
-        "claim": "source of security_repair_child_scope",
-        "pass": true,
-        "observed": " ProjectCheckpoint.model_validate(latest[1])\n    binding_id = uuid4().hex\n    active = {\n        \"binding_id\": binding_id,\n        \"checkpoint_id\": checkpoint.checkpoint_id,\n        \"parent_agent_id\": parent_agent_id,\n        \"target_agent_id\": target_agent_id,\n        \"workspace\": str(workspace.res",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "d3_2",
-        "claim": "source of security_repair_child_scope",
-        "pass": true,
-        "observed": "olve()),\n        \"readonly\": readonly,\n    }\n    manager.mutate_task_metadata(\n        task_id=task_id,\n        mutate=lambda metadata: {**metadata, \"security_repair_child\": active},\n    )\n\n    def clear_binding(metadata: dict[str, Any]) -> dict[str, Any]:\n        if metadata.get(\"security_repair_ch",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "d3_3",
-        "claim": "source of security_repair_child_scope",
-        "pass": true,
-        "observed": "ild\") == active:\n            metadata.pop(\"security_repair_child\")\n        return metadata\n\n    try:\n        yield {\"task_id\": task_id, \"binding_id\": binding_id}\n    finally:\n        manager.mutate_task_metadata(task_id=task_id, mutate=clear_binding)\n",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "d4_0",
-        "claim": "source of security_repair_child_matches",
-        "pass": true,
-        "observed": "def security_repair_child_matches(\n    task: TaskLifecycleRecord,\n    checkpoint_id: str,\n    agent_id: str,\n    binding: Mapping[str, str],\n) -> bool:\n    active = task.metadata.get(\"security_repair_child\")\n    return (\n        isinstance(active, dict)\n        and binding\n        == {\n            \"",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "d4_1",
-        "claim": "source of security_repair_child_matches",
-        "pass": true,
-        "observed": "task_id\": task.task_id,\n            \"binding_id\": active[\"binding_id\"],\n            \"parent_agent_id\": active[\"parent_agent_id\"],\n            \"target_agent_id\": active[\"target_agent_id\"],\n        }\n        and active[\"checkpoint_id\"] == checkpoint_id\n        and active[\"target_agent_id\"] == agent_id",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "d4_2",
-        "claim": "source of security_repair_child_matches",
-        "pass": true,
-        "observed": "\n    )\n",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "d5",
-        "claim": "lifecycle_progress module import path",
-        "pass": true,
-        "observed": "openminion.modules.task.runtime.lifecycle_progress",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "d6_mutate_task_metadata",
-        "claim": "source of mutate_task_metadata",
-        "pass": false,
-        "observed": "attribute missing",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "d6_update_task_metadata",
-        "claim": "source of update_task_metadata",
-        "pass": false,
-        "observed": "attribute missing",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "d7",
-        "claim": "manager class name and signature",
-        "pass": true,
-        "observed": "TaskManagerProgressMixin sig=() file=openminion.modules.task.runtime.lifecycle_progress",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "d8",
-        "claim": "manager public method list",
-        "pass": true,
-        "observed": "get_checkpoint,get_latest_checkpoint,list_checkpoints,mutate_task_metadata,save_checkpoint,update_progress,update_task_metadata",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "dz",
-        "claim": "discovery crashed",
-        "pass": false,
-        "observed": "Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\inspect.py\", line 935, in getfile\n    raise TypeError('module, class, method, function, traceback, frame, or '\nTypeError: module, class, method, function, traceback, frame, or code object was expected, got wrapper_descriptor\n",
+        "observed": "path=openminion.modules.task.runtime.lifecycle_manager init=(self, *, cron_repository: 'TaskCronStoreProtocol', lifecycle_repository: 'TaskLifecycleRepository', owns_lifecycle_repository: 'bool' = False) -> 'None' meths=create_task(*, session_id: 'str', mode_name: 'str', goal: 's",
         "bug_specific": false,
         "scope": "here"
       }
     ],
     "exit_code": 0,
-    "seconds": 9.8,
-    "stdout_tail": ",\\n    *,\\n    readonly: bool = False,\\n) -> Iterator[dict[str, str]]:\\n    latest = manager.get_latest_checkpoint(task_id)\\n    checkpoint =\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d3_1\", \"claim\": \"source of security_repair_child_scope\", \"pass\": true, \"observed\": \" ProjectCheckpoint.model_validate(latest[1])\\n    binding_id = uuid4().hex\\n    active = {\\n        \\\"binding_id\\\": binding_id,\\n        \\\"checkpoint_id\\\": checkpoint.checkpoint_id,\\n        \\\"parent_agent_id\\\": parent_agent_id,\\n        \\\"target_agent_id\\\": target_agent_id,\\n        \\\"workspace\\\": str(workspace.res\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d3_2\", \"claim\": \"source of security_repair_child_scope\", \"pass\": true, \"observed\": \"olve()),\\n        \\\"readonly\\\": readonly,\\n    }\\n    manager.mutate_task_metadata(\\n        task_id=task_id,\\n        mutate=lambda metadata: {**metadata, \\\"security_repair_child\\\": active},\\n    )\\n\\n    def clear_binding(metadata: dict[str, Any]) -> dict[str, Any]:\\n        if metadata.get(\\\"security_repair_ch\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d3_3\", \"claim\": \"source of security_repair_child_scope\", \"pass\": true, \"observed\": \"ild\\\") == active:\\n            metadata.pop(\\\"security_repair_child\\\")\\n        return metadata\\n\\n    try:\\n        yield {\\\"task_id\\\": task_id, \\\"binding_id\\\": binding_id}\\n    finally:\\n        manager.mutate_task_metadata(task_id=task_id, mutate=clear_binding)\\n\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d4_0\", \"claim\": \"source of security_repair_child_matches\", \"pass\": true, \"observed\": \"def security_repair_child_matches(\\n    task: TaskLifecycleRecord,\\n    checkpoint_id: str,\\n    agent_id: str,\\n    binding: Mapping[str, str],\\n) -> bool:\\n    active = task.metadata.get(\\\"security_repair_child\\\")\\n    return (\\n        isinstance(active, dict)\\n        and binding\\n        == {\\n            \\\"\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d4_1\", \"claim\": \"source of security_repair_child_matches\", \"pass\": true, \"observed\": \"task_id\\\": task.task_id,\\n            \\\"binding_id\\\": active[\\\"binding_id\\\"],\\n            \\\"parent_agent_id\\\": active[\\\"parent_agent_id\\\"],\\n            \\\"target_agent_id\\\": active[\\\"target_agent_id\\\"],\\n        }\\n        and active[\\\"checkpoint_id\\\"] == checkpoint_id\\n        and active[\\\"target_agent_id\\\"] == agent_id\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d4_2\", \"claim\": \"source of security_repair_child_matches\", \"pass\": true, \"observed\": \"\\n    )\\n\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d5\", \"claim\": \"lifecycle_progress module import path\", \"pass\": true, \"observed\": \"openminion.modules.task.runtime.lifecycle_progress\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d6_mutate_task_metadata\", \"claim\": \"source of mutate_task_metadata\", \"pass\": false, \"observed\": \"attribute missing\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d6_update_task_metadata\", \"claim\": \"source of update_task_metadata\", \"pass\": false, \"observed\": \"attribute missing\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d7\", \"claim\": \"manager class name and signature\", \"pass\": true, \"observed\": \"TaskManagerProgressMixin sig=() file=openminion.modules.task.runtime.lifecycle_progress\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d8\", \"claim\": \"manager public method list\", \"pass\": true, \"observed\": \"get_checkpoint,get_latest_checkpoint,list_checkpoints,mutate_task_metadata,save_checkpoint,update_progress,update_task_metadata\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"dz\", \"claim\": \"discovery crashed\", \"pass\": false, \"observed\": \"Roaming\\\\uv\\\\python\\\\cpython-3.12-windows-x86_64-none\\\\Lib\\\\inspect.py\\\", line 935, in getfile\\n    raise TypeError('module, class, method, function, traceback, frame, or '\\nTypeError: module, class, method, function, traceback, frame, or code object was expected, got wrapper_descriptor\\n\", \"bug_specific\": false, \"scope\": \"here\"}\nDONE\n",
+    "seconds": 1.6,
+    "stdout_tail": "CHECK {\"id\": \"a1\", \"claim\": \"scope API surface\", \"pass\": true, \"observed\": \"sig=(manager: 'TaskManager', task_id: 'str', parent_agent_id: 'str', target_agent_id: 'str', workspace: 'Path', *, readonly: 'bool' = False) -> 'Iterator[dict[str, str]]' calls=get_latest_checkpoint,mutate_task_metadata keys= raises= mutate=True update=False\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"a2\", \"claim\": \"TaskManager API surface\", \"pass\": true, \"observed\": \"path=openminion.modules.task.runtime.lifecycle_manager init=(self, *, cron_repository: 'TaskCronStoreProtocol', lifecycle_repository: 'TaskLifecycleRepository', owns_lifecycle_repository: 'bool' = False) -> 'None' meths=create_task(*, session_id: 'str', mode_name: 'str', goal: 's\", \"bug_specific\": false, \"scope\": \"here\"}\nDONE\n",
     "stderr_tail": ""
   },
   "linux_fix": null,
-  "probe_sha256": "abf2f918e3e50ff8ff9b51f3f9f63b90025fdf54af3f7d4e1e1401265c636ee9",
-  "decided_at": "2026-12-14T22:55:18+00:00"
+  "probe_sha256": "d1d1380e00dee2dcbb04bd60317d18c622236c02f6a4c96235ef88ee7a88d919",
+  "decided_at": "2026-12-15T04:56:01+00:00"
 }

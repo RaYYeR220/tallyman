@@ -1,116 +1,111 @@
-import inspect
-import json
-import os
-import sys
-import tempfile
-
-
-def _mockenv():
-    """Pinned isolation helper: empty HOME/OPENMINION_HOME/OPENMINION_DATA_ROOT."""
-    root = tempfile.mkdtemp(prefix="om384_")
-    os.environ["HOME"] = root
-    os.environ["OPENMINION_HOME"] = os.path.join(root, "home")
-    os.environ["OPENMINION_DATA_ROOT"] = os.path.join(root, "data")
-    for p in (os.environ["OPENMINION_HOME"], os.environ["OPENMINION_DATA_ROOT"]):
-        os.makedirs(p, exist_ok=True)
-    os.chdir(root)
-    return root
-
-
-def log(*a):
-    print(" ".join(str(x) for x in a), file=sys.stderr, flush=True)
-
-
-_mockenv()
-
+#!/usr/bin/env python3
+"""Contract discovery on the installed openminion release (no model calls)."""
+import inspect, json, os, re
 import openminion
-from openminion import tool
-from scripted_provider import ScriptedProvider, configure_openminion
 
+V = getattr(openminion, "__version__", "?")
 
-class NotJSON:
-    pass
+def clip(s, n=280):
+    s = re.sub(r"\s+", " ", str(s)).strip()
+    return s[:n]
 
+def emit(cid, claim, observed, ok=True):
+    print("CHECK " + json.dumps({"id": cid, "claim": claim, "pass": bool(ok),
+          "observed": clip(observed, 300), "bug_specific": False, "scope": "here"}), flush=True)
 
-@tool(idempotent=True, min_scope="READ_ONLY")
-def bad_return() -> str:
-    """Returns an object that cannot be JSON-serialized."""
-    return NotJSON()
-
-
-def reply_fn(body):
-    return {
-        "role": "assistant",
-        "content": None,
-        "tool_calls": [
-            {"id": "call_1", "type": "function",
-             "function": {"name": "bad_return", "arguments": "{}"}}
-        ],
-    }
-
-
-log("VER", getattr(openminion, "__version__", "?"), os.path.basename(os.path.dirname(openminion.__file__)))
-
-with ScriptedProvider(reply=reply_fn) as sp:
-    cfg = configure_openminion(sp.base_url)
-    log("CFGPATH", os.path.basename(str(cfg)))
-    with openminion.Agent(config_path=cfg, tools=[bad_return], session_id="disc384") as agent:
-        try:
-            r = agent.run("call the tool", timeout_seconds=90)
-            log("RES", "rs=%r" % getattr(r, "run_state", None),
-                "text=%r" % str(getattr(r, "text", ""))[:60])
-            log("FIELDS", ",".join([n for n in dir(r) if not n.startswith("_")]))
-            for a in ("error", "error_code", "error_message"):
-                if hasattr(r, a):
-                    log("HASATTR", a, repr(getattr(r, a))[:120])
-            log("RAW", json.dumps(getattr(r, "raw", None), default=str)[:260])
-        except Exception as e:
-            log("RAISED", type(e).__module__ + "." + type(e).__name__, str(e)[:160])
-        log("AGM", ",".join([n for n in dir(agent) if not n.startswith("_")]))
+def src_of(obj):
     try:
-        log("AGRUN", str(inspect.signature(openminion.Agent.run))[:170])
+        return inspect.getsource(obj)
     except Exception as e:
-        log("AGRUNERR", repr(e))
+        return "ERR " + str(e)
+
+ROOT = os.path.dirname(os.path.abspath(openminion.__file__))
+PYFILES = []
+for dp, dn, fn in os.walk(ROOT):
+    dn[:] = [d for d in dn if d != "__pycache__"]
+    for f in fn:
+        if f.endswith(".py"):
+            PYFILES.append(os.path.join(dp, f))
+BLOBS = {}
+for p in PYFILES:
     try:
-        log("AGINIT", str(inspect.signature(openminion.Agent.__init__))[:170])
-    except Exception as e:
-        log("AGINITERR", repr(e))
+        BLOBS[os.path.relpath(p, ROOT)] = open(p, encoding="utf-8", errors="ignore").read()
+    except Exception:
+        pass
 
-# installed-package source scan (runtime introspection)
-pkgdir = os.path.dirname(os.path.abspath(openminion.__file__))
-rs, facts = [], []
-for dirpath, _dirs, files in os.walk(pkgdir):
-    for fn in files:
-        if not fn.endswith(".py"):
-            continue
-        try:
-            with open(os.path.join(dirpath, fn), encoding="utf-8", errors="replace") as fh:
-                for i, line in enumerate(fh, 1):
-                    s = line.strip()
-                    if "run_state" in s and "fail" in s.lower():
-                        rs.append("%s:%d:%s" % (fn, i, s[:70]))
-                    if "event_run_facts" in s:
-                        facts.append("%s:%d:%s" % (fn, i, s[:70]))
-        except Exception:
-            pass
-log("RSGREP", " ;; ".join(rs[:8])[:420])
-log("FACTS", " ;; ".join(facts[:8])[:420])
+def lines_with(pattern, limit=4, width=110):
+    out = []
+    rx = re.compile(pattern)
+    for rel, s in sorted(BLOBS.items()):
+        for i, ln in enumerate(s.splitlines(), 1):
+            if rx.search(ln):
+                out.append("%s:%d:%s" % (rel, i, ln.strip()[:width]))
+                if len(out) >= limit:
+                    return out
+    return out
 
-for mn in ("openminion.api.queries.runs", "openminion.api.queries.sessions"):
+# e1: the run_state mapping used by the gateway turn flow
+try:
+    from openminion.services.gateway.turn import flow_models as FM
+    emit("e1", "_response_run_state source", clip(src_of(FM._response_run_state), 290))
+except Exception as e:
+    emit("e1", "_response_run_state source", "ERR " + repr(e))
+
+# e2: public result model + public runs reader signature
+try:
+    import dataclasses
+    from openminion.api.agent import AgentRunResult
     try:
-        m = __import__(mn, fromlist=["*"])
-        names = [n for n in dir(m)
-                 if not n.startswith("_") and callable(getattr(m, n))
-                 and getattr(getattr(m, n), "__module__", "") == mn]
-        log("APIS", mn.split(".")[-1], ",".join(names)[:190])
-    except Exception as e:
-        log("APISERR", mn, repr(e)[:120])
+        flds = [f.name for f in dataclasses.fields(AgentRunResult)]
+    except Exception:
+        flds = sorted(getattr(AgentRunResult, "__annotations__", {}))
+    from openminion.api.queries.runs import list_runs
+    emit("e2", "AgentRunResult fields and list_runs signature",
+         "fields=" + ",".join(flds) + " sig=list_runs" + clip(inspect.signature(list_runs), 130))
+except Exception as e:
+    emit("e2", "AgentRunResult fields and list_runs signature", "ERR " + repr(e))
 
+# e3: run_state / error_code vocabulary in the installed package
+try:
+    st, ec = set(), set()
+    for s in BLOBS.values():
+        for m in re.finditer(r"run_state[\"']?\s*[:=]\s*[\"']([a-z_]+)[\"']", s):
+            st.add(m.group(1))
+        for m in re.finditer(r"error_code[\"']?\s*[:=]\s*[\"']([A-Za-z_]+)[\"']", s):
+            ec.add(m.group(1))
+    emit("e3", "run_state and error_code vocabulary",
+         "states=" + ",".join(sorted(st)) + " codes=" + ",".join(sorted(ec)) +
+         " || " + " || ".join(lines_with(r"run_state\s*=\s*[\"']", 2, 70)))
+except Exception as e:
+    emit("e3", "run_state and error_code vocabulary", "ERR " + repr(e))
+
+# e4: cancel / approval / timeout entry points
 try:
     from openminion.api.runtime import APIRuntime
-    log("RTM", ",".join([n for n in dir(APIRuntime) if not n.startswith("_")])[:190])
+    rt = [n for n in dir(APIRuntime) if not n.startswith("_") and
+          re.search(r"cancel|stop|abort|approval|timeout|run", n, re.I)]
+    def modsig(modname, names):
+        out = []
+        try:
+            m = __import__(modname, fromlist=["*"])
+        except Exception as e:
+            return ["import-err " + repr(e)]
+        for n in names:
+            f = getattr(m, n, None)
+            if f is None:
+                continue
+            try:
+                out.append(n + str(inspect.signature(f))[:60])
+            except Exception:
+                out.append(n)
+        return out
+    ap = modsig("openminion.api.operations.approve_pending",
+                [n for n in dir(__import__("openminion.api.operations.approve_pending", fromlist=["*"])) if not n.startswith("_")])
+    ev = modsig("openminion.api.operations.events",
+                [n for n in dir(__import__("openminion.api.operations.events", fromlist=["*"])) if not n.startswith("_")])
+    emit("e4", "cancel approval timeout entry points",
+         "APIRuntime:" + ",".join(rt) + " approve:" + ";".join(ap)[:80] + " events:" + ";".join(ev)[:70])
 except Exception as e:
-    log("RTMERR", repr(e)[:120])
+    emit("e4", "cancel approval timeout entry points", "ERR " + repr(e))
 
-log("RES_END", "done")
 print("DONE")

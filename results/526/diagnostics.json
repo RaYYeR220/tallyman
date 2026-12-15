@@ -4,25 +4,20 @@
       {
         "attempt": 1,
         "session_id": "tallyman-issue-526-a1",
-        "error": "TurnTimeoutError:  Turn execution timed out after 900.00 seconds."
-      },
-      {
-        "attempt": 2,
-        "session_id": "tallyman-issue-526-a2",
-        "run_id": "519e0716aebc4a3eba4a9ef9e222f335",
-        "thread_id": "tallyman-issue-526-a2:a227737f1d3c4f0fa041df1d0e34d52c",
+        "run_id": "f564a38a0bda44b6a2925fc9acc86eaf",
+        "thread_id": "tallyman-issue-526-a1:89d3e1cffcb54116972a8d21082d4937",
         "run_state": "completed",
         "stats": {
-          "input_tokens": 238588,
-          "output_tokens": 66914,
-          "cache_read_tokens": 181120,
+          "input_tokens": 269130,
+          "output_tokens": 50669,
+          "cache_read_tokens": 205696,
           "llm_calls": 14,
-          "tool_calls": 23,
+          "tool_calls": 22,
           "tool_errors": 0,
-          "duration_ms": 871131
+          "duration_ms": 246733
         },
         "reply": "openminion: The task, messages and tool schemas exceed the remaining token budget. Split the task or increase its budget before continuing.",
-        "stream_events": 133,
+        "stream_events": 130,
         "stream_kinds": [
           "PhaseStatus",
           "budget_event",
@@ -32,90 +27,119 @@
         "provider": "openai",
         "model": "brain-orchestrator",
         "llm_calls_count": "14",
-        "tool_calls_count": "23",
+        "tool_calls_count": "22",
         "llm_call_counts_by_purpose": "{\"act\": 12, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
-        "total_input_tokens_used": "238588",
-        "total_output_tokens_used": "66914",
-        "total_tokens_used": "305502",
-        "elapsed_ms": "871131",
+        "total_input_tokens_used": "269130",
+        "total_output_tokens_used": "50669",
+        "total_tokens_used": "319799",
+        "elapsed_ms": "246733",
+        "tool_loop_termination_reason": "model_final",
+        "finish_reason": "stop",
+        "respond_kind": "assistant"
+      },
+      {
+        "attempt": 2,
+        "session_id": "tallyman-issue-526-a2",
+        "run_id": "a5c941acb8184e73871a1360d38888c7",
+        "thread_id": "tallyman-issue-526-a2:d7e16e22a59248c9bd2a03f8d921ddd6",
+        "run_state": "completed",
+        "stats": {
+          "input_tokens": 21789,
+          "output_tokens": 1233,
+          "cache_read_tokens": 4864,
+          "llm_calls": 2,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "duration_ms": 9335
+        },
+        "reply": "openminion: This request is too long to start as a task: it has 16,032 characters, and the task context holds a new request word for word only up to 12,000. Please shorten it or split it into smaller requests.",
+        "stream_events": 9,
+        "stream_kinds": [
+          "PhaseStatus"
+        ],
+        "provider": "openai",
+        "model": "brain-orchestrator",
+        "llm_calls_count": "2",
+        "tool_calls_count": "0",
+        "llm_call_counts_by_purpose": "{\"act\": 0, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
+        "total_input_tokens_used": "21789",
+        "total_output_tokens_used": "1233",
+        "total_tokens_used": "23022",
+        "elapsed_ms": "9335",
+        "tool_loop_termination_reason": "model_final",
+        "finish_reason": "stop",
+        "respond_kind": "assistant"
+      },
+      {
+        "attempt": 3,
+        "session_id": "tallyman-issue-526-a3",
+        "run_id": "6c5db8b9a4d14e848e19e4cfa38341e5",
+        "thread_id": "tallyman-issue-526-a3:178e4c0aa74b40b3bf0c659c192d287f",
+        "run_state": "completed",
+        "stats": {
+          "input_tokens": 27972,
+          "output_tokens": 10765,
+          "cache_read_tokens": 27776,
+          "llm_calls": 2,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "duration_ms": 365331
+        },
+        "reply": "openminion: I could not safely update the task conditions. Please restate the current task and its required conditions.",
+        "stream_events": 9,
+        "stream_kinds": [
+          "PhaseStatus"
+        ],
+        "provider": "openai",
+        "model": "brain-orchestrator",
+        "llm_calls_count": "2",
+        "tool_calls_count": "0",
+        "llm_call_counts_by_purpose": "{\"act\": 0, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
+        "total_input_tokens_used": "27972",
+        "total_output_tokens_used": "10765",
+        "total_tokens_used": "38737",
+        "elapsed_ms": "365331",
         "tool_loop_termination_reason": "model_final",
         "finish_reason": "stop",
         "respond_kind": "assistant"
       }
     ],
-    "wall_seconds": 1780.2,
+    "wall_seconds": 623.7,
     "requested_model": "minimax-m3-1-flash"
   },
-  "error": "TurnTimeoutError:  Turn execution timed out after 900.00 seconds.",
+  "error": null,
   "summary": "(not submitted by the agent; last trial-run script)",
-  "reply": "openminion: The task, messages and tool schemas exceed the remaining token budget. Split the task or increase its budget before continuing.",
+  "reply": "openminion: I could not safely update the task conditions. Please restate the current task and its required conditions.",
   "approvals": [
     {
       "tool": "tally_explore",
-      "approval_id": "call_93a48901709a4a75ad879597",
+      "approval_id": "call_e57ec7c434a940bfbf2acc51",
       "allowed": true
     },
     {
       "tool": "tally_explore",
-      "approval_id": "call_fa9e50da242a4583ba65d71f",
+      "approval_id": "call_0a7413baae78499eb696eb1f",
       "allowed": true
     },
     {
       "tool": "tally_explore",
-      "approval_id": "call_d048010afb9447c9ae627297",
+      "approval_id": "call_0a403b5f489c43c7adf9e041",
       "allowed": true
     },
     {
       "tool": "tally_explore",
-      "approval_id": "call_f41d0f5da7c04663b8837ce3",
-      "allowed": true
-    },
-    {
-      "tool": "tally_explore",
-      "approval_id": "call_380513aa6be54a43b49ec748",
+      "approval_id": "call_1a515009b636447cb760ea96",
       "allowed": true
     },
     {
       "tool": "tally_trial_run",
-      "approval_id": "call_e27eec1df5d946c3a1a987a8",
-      "allowed": true
-    },
-    {
-      "tool": "tally_trial_run",
-      "approval_id": "call_3da6d374a47144b9b18f8348",
-      "allowed": true
-    },
-    {
-      "tool": "tally_trial_run",
-      "approval_id": "call_342b60556d544ff7a1747bd9",
-      "allowed": true
-    },
-    {
-      "tool": "tally_trial_run",
-      "approval_id": "call_424450afd14849ad95c23f16",
-      "allowed": true
-    },
-    {
-      "tool": "tally_trial_run",
-      "approval_id": "call_a1dc53d3c58043d998bb8f87",
+      "approval_id": "call_349e94078d1b47b8b8e876e4",
       "allowed": true
     }
   ],
   "trials": [
     {
-      "table": "| id | bug_specific | scope | 0.1.20 | 0.1.21 |\n|---|---|---|---|---|\n| c1 | False | here | PASS: openminion==0.1.20 RECORD_sha256_16=41adba40b367767f | PASS: openminion==0.1.21 RECORD_sha256_16=df10b5c26fdee3ab |\n| c2 | False | here | PASS: wheel ships: openminion/cli/commands/agent/delegation.py,openminion/cli/interactive/runtime/delegation.py,openminion/cli/interactive/termina | PASS: wheel ships: openminion/cli/commands/agent/delegation.py,openminion/cli/interactive/runtime/delegation.py,openminion/cli/interactive/termina |\n| c3 | False | here | PASS: found: C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.20\\Lib\\site-packages\\openminion\\cli\\commands\\agent\\delegation.py,C:\\Users\\egori\\.cache\\tal | PASS: found: C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.21\\Lib\\site-packages\\openminion\\cli\\commands\\agent\\delegation.py,C:\\Users\\egori\\.cache\\tal |\n| c4 | False | here | FAIL: fields=['target', 'name', 'description'] risk_like=[] | FAIL: fields=['target', 'name', 'description'] risk_like=[] |\n| c5 | False | here | PASS: REQUIRE_CONFIRM UNKNOWN_REVERSIBILITY write unknown | PASS: REQUIRE_CONFIRM UNKNOWN_REVERSIBILITY write unknown |\n| c6 | False | here | FAIL: init=['self', 'instructions', 'output_type', 'runtime', 'config_path', 'agent_id', 'model', 'tools', 'forced_tools', 'handoffs', 'name', 'se | FAIL: init=['self', 'instructions', 'output_type', 'runtime', 'config_path', 'agent_id', 'model', 'tools', 'forced_tools', 'handoffs', 'name', 'se |\n| c7 | False | here | PASS: from_config_path['config_path', 'home_root', 'data_root', 'run_profile_overrides', 'logging_mode'] members=['activate_tool_profile', 'add_ag | PASS: from_config_path['config_path', 'home_root', 'data_root', 'run_profile_overrides', 'logging_mode'] members=['activate_tool_profile', 'add_ag |\n| c8 | False | here | PASS: files: api\\agent.py,api\\operations\\acp.py,api\\runtime.py,api\\turns.py,cli\\commands\\agent\\delegation.py,cli\\interactive\\runtime\\__init__.py,c | PASS: files: api\\agent.py,api\\operations\\acp.py,api\\runtime.py,api\\turns.py,cli\\commands\\agent\\delegation.py,cli\\interactive\\runtime\\__init__.py,c |\n| c9 | False | here | PASS: api\\agent.py:293 on_delta: Callable[[object], None] | None = None, | timeout_seconds: float | None = None, | approval_callback: _ApprovalCal | PASS: api\\agent.py:293 on_delta: Callable[[object], None] | None = None, | timeout_seconds: float | None = None, | approval_callback: _ApprovalCal |\n| c10 | False | here | PASS: exports=['Agent', 'Any', 'Handoff', 'OPENMINION_VERSION', 'PROVIDER_ERROR_PUBLIC_VERSION', 'TURN_TIMEOUT_ERROR_PUBLIC_VERSION', 'TYPE_CHECKI | PASS: exports=['Agent', 'Any', 'Handoff', 'OPENMINION_VERSION', 'PROVIDER_ERROR_PUBLIC_VERSION', 'TURN_TIMEOUT_ERROR_PUBLIC_VERSION', 'TYPE_CHECKI |\n| c11 | False | here | PASS: build_delegate_family_spec(handoffs: list[openminion.api.handoff.Handoff]) -> openminion.modules.tool.framework.ToolFamilySpec | None | PASS: build_delegate_family_spec(handoffs: list[openminion.api.handoff.Handoff]) -> openminion.modules.tool.framework.ToolFamilySpec | None |"
-    },
-    {
-      "table": "| id | bug_specific | scope | 0.1.20 | 0.1.21 |\n|---|---|---|---|---|\n| d1 | False | here | PASS: agent approval-ish params: approval_callback | PASS: agent approval-ish params: approval_callback |\n| d2 | False | here | PASS: api\\agent.py:293; api\\agent.py:336; api\\agent.py:337; api\\agent.py:339 | PASS: api\\agent.py:293; api\\agent.py:336; api\\agent.py:337; api\\agent.py:339 |\n| d3 | False | here | PASS: message: InputT, | *, | session_id: str | None = None, | on_delta: Callable[[object], None] | None = None, | timeout_seconds: float | None = | PASS: message: InputT, | *, | session_id: str | None = None, | on_delta: Callable[[object], None] | None = None, | timeout_seconds: float | None = |\n| d4 | False | here | PASS: api\\operations\\acp.py:338; api\\operations\\acp.py:363; api\\operations\\acp.py:365; api\\operations\\approve_pending.py:93 | PASS: api\\operations\\acp.py:338; api\\operations\\acp.py:363; api\\operations\\acp.py:365; api\\operations\\approve_pending.py:93 |\n| d5 | False | here | PASS: from_config_path['config_path', 'home_root', 'data_root', 'run_profile_overrides', 'logging_mode'] run['self', 'message', 'session_id', 'thr | PASS: from_config_path['config_path', 'home_root', 'data_root', 'run_profile_overrides', 'logging_mode'] run['self', 'message', 'session_id', 'thr |\n| d6 | False | here | PASS: api\\operations\\tasks.py:84; api\\routes\\task_controls.py:20; api\\routes\\task_controls.py:21; api\\routes\\task_controls.py:91 | PASS: api\\operations\\tasks.py:84; api\\routes\\task_controls.py:20; api\\routes\\task_controls.py:21; api\\routes\\task_controls.py:91 |"
-    },
-    {
-      "table": "| id | bug_specific | scope | 0.1.20 | 0.1.21 |\n|---|---|---|---|---|\n| d1 | False | here | PASS: examples=0 [] delegation_files=['openminion/cli/commands/agent/delegation.py', 'openminion/cli/interactive/runtime/delegation.py', 'openmini | PASS: examples=0 [] delegation_files=['openminion/cli/commands/agent/delegation.py', 'openminion/cli/interactive/runtime/delegation.py', 'openmini |\n| d2 | False | here | PASS: 121:\"\"\"Explicit read-only memory scope requested by trusted developer code.\"\"\" ;; 141:class Handoff: ;; 162:def build_delegate_tool(handoff: | PASS: 121:\"\"\"Explicit read-only memory scope requested by trusted developer code.\"\"\" ;; 141:class Handoff: ;; 162:def build_delegate_tool(handoff: |\n| d3 | False | here | FAIL: no sibling env (found 0) | FAIL: no sibling env (found 0) |\n| d4 | False | here | PASS: 86:approval_callback: Any | None = None, ;; 101:approval_callback=approval_callback, | PASS: 86:approval_callback: Any | None = None, ;; 101:approval_callback=approval_callback, |"
-    },
-    {
-      "table": "| id | bug_specific | scope | 0.1.20 | 0.1.21 |\n|---|---|---|---|---|\n| d1 | False | here | FAIL: cur_env=C:\\Users\\egori\\.cache\\tallyman\\envs siblings=[] | FAIL: cur_env=C:\\Users\\egori\\.cache\\tallyman\\envs siblings=[] |\n| d2 | False | here | FAIL: no sibling env | FAIL: no sibling env |\n| d3 | False | here | PASS: RECORD entries=2801 interesting=['openminion/cli/commands/agent/delegation.py', 'openminion/cli/interactive/runtime/delegation.py', 'openmin | PASS: RECORD entries=2805 interesting=['openminion/cli/commands/agent/delegation.py', 'openminion/cli/interactive/runtime/delegation.py', 'openmin |"
-    },
-    {
-      "table": "| id | bug_specific | scope | 0.1.20 | 0.1.21 |\n|---|---|---|---|---|\n| crash | False | here | FAIL: tructure.py', 'api\\\\core\\\\lifecycle.py', 'api\\\\core\\\\profiles.py', 'api\\\\handoff.py', 'api\\\\operations\\\\cron.py', 'api\\\\operations\\\\tasks.py | FAIL: tructure.py', 'api\\\\core\\\\lifecycle.py', 'api\\\\core\\\\profiles.py', 'api\\\\handoff.py', 'api\\\\operations\\\\cron.py', 'api\\\\operations\\\\tasks.py |\n\n0.1.20 exit=0 stderr tail:\n\n\n0.1.21 exit=0 stderr tail:\n"
+      "table": "| id | bug_specific | scope | 0.1.20 | 0.1.21 |\n|---|---|---|---|---|\n| c1 | False | here | PASS: version=0.1.20 RECORD_sha256=41adba40b367767f files=2801 | PASS: version=0.1.21 RECORD_sha256=df10b5c26fdee3ab files=2805 |\n| c2 | True | here | FAIL: examples/sdk/delegation.py shipped=False; delegation files in dist=['openminion/cli/commands/agent/delegation.py', 'openminion/cli/interacti | FAIL: examples/sdk/delegation.py shipped=False; delegation files in dist=['openminion/cli/commands/agent/delegation.py', 'openminion/cli/interacti |\n| c3 | False | here | PASS: Agent params=['self', 'instructions', 'output_type', 'runtime', 'config_path', 'agent_id', 'model', 'tools', 'forced_tools', 'handoffs', 'na | PASS: Agent params=['self', 'instructions', 'output_type', 'runtime', 'config_path', 'agent_id', 'model', 'tools', 'forced_tools', 'handoffs', 'na |\n| c4 | False | here | FAIL: EXC NameError: name 'Handoff' is not defined | FAIL: EXC NameError: name 'Handoff' is not defined |\n| c5 | False | here | PASS: Handoff fields=['target', 'name', 'description']; caller-declared risk field present=False | PASS: Handoff fields=['target', 'name', 'description']; caller-declared risk field present=False |\n| c6 | False | here | FAIL: EXC NameError: name 'Handoff' is not defined | FAIL: EXC NameError: name 'Handoff' is not defined |\n| c7 | False | here | PASS: python -m openminion --help rc=0; mentions delegat=False | PASS: python -m openminion --help rc=0; mentions delegat=False |\n| c8 | True | provider-scripted | FAIL: EXC NameError: name 'Handoff' is not defined | FAIL: EXC NameError: name 'Handoff' is not defined |\n| c9 | False | provider-scripted | FAIL: EXC NameError: name 'Handoff' is not defined | FAIL: EXC NameError: name 'Handoff' is not defined |"
     }
   ]
 }

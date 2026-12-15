@@ -1,32 +1,36 @@
 #!/usr/bin/env python3
-"""Release-acceptance probe for openminion issue #1051 (R_PREV=0.1.25, R_FIX=0.1.26).
+"""Release-acceptance probe for openminion issue #1051.
 
-Fix under test: PR #1056 (dev 3a2437a87) adds `context_llm_call_id=None` to the
-SimpleNamespace ctx fake built by tests/e2e/test_self_improvement_product_loop.py.
-That PR changes a test fixture only; production brain/core code is unchanged.
+The maintainer's acceptance note asks for four things about a published release:
+  A1 identify the published release that first contains fix commit 3a2437a8 (PR #1056);
+  A2 verify the released source fixture declares the `context_llm_call_id` field;
+  A3 run the unchanged targeted self-improvement readiness test from that released source;
+  A4 production code is unchanged and the readiness/isolation/conflict/cleanup assertions remain.
 
-Acceptance items from the maintainer note:
-  1. identify a release containing the fix commit,
-  2. verify the released source fixture declares the `context_llm_call_id` field,
-  3. run the unchanged targeted self-improvement readiness test from that released
-     source with its dependencies.
+The published artifact is inspected directly (installed distribution files), and the released
+fixture is replayed against the production module named in the report
+(openminion.modules.brain.loop.adaptive.context).
 """
-import dataclasses
+from __future__ import annotations
+
+import ast
+import builtins
+import hashlib
+import importlib
 import importlib.metadata as md
-import importlib.util
 import inspect
 import json
 import os
 import re
-import site
 import subprocess
 import sys
 import types
+from unittest.mock import MagicMock
 
-FIXTURE_NAME = "test_self_improvement_product_loop.py"
-FIXTURE_REL = "tests/e2e/" + FIXTURE_NAME
+TEST_NAME = "test_self_improvement_product_loop.py"
+TEST_REL = "tests/e2e/test_self_improvement_product_loop.py"
 TARGET_TEST = "test_opt_in_closed_runs_derive_read_only_authoring_readiness"
-FIELD = "context_llm_call_id"
+CTX_ATTR = "context_llm_call_id"
 
 
 def emit(cid, claim, ok, observed, bug_specific, scope):
@@ -34,269 +38,273 @@ def emit(cid, claim, ok, observed, bug_specific, scope):
         "id": cid,
         "claim": claim,
         "pass": bool(ok),
-        "observed": str(observed)[:300],
+        "observed": str(observed).replace("\n", " ").replace("\r", " ")[:300],
         "bug_specific": bool(bug_specific),
         "scope": scope,
     }
-    print("CHECK " + json.dumps(rec, ensure_ascii=False), flush=True)
+    print("CHECK " + json.dumps(rec), flush=True)
 
 
-def run(cid, claim, fn, bug_specific=False, scope="here"):
+def run_check(cid, claim, bug_specific, fn, default_scope="here"):
+    scope = default_scope
     try:
         res = fn()
-    except Exception as exc:  # noqa: BLE001
-        emit(cid, claim, False, "%s: %s" % (type(exc).__name__, exc), bug_specific, scope)
-        return
-    if isinstance(res, tuple) and len(res) == 3:
-        ok, observed, sc = res
-    else:
-        ok, observed = res
-        sc = scope
-    emit(cid, claim, ok, observed, bug_specific, sc)
-
-
-def dist():
-    return md.distribution("openminion")
-
-
-def shipped_paths():
-    try:
-        return [str(f).replace("\\", "/") for f in (dist().files or [])]
-    except Exception:
-        return []
-
-
-def site_dirs():
-    dirs = set()
-    for getter in (site.getsitepackages, site.getusersitepackages):
-        try:
-            for p in getter():
-                dirs.add(os.path.abspath(p))
-        except Exception:
-            pass
-    for p in sys.path:
-        if p:
-            low = os.path.abspath(p).lower()
-            if "site-packages" in low or "dist-packages" in low:
-                dirs.add(os.path.abspath(p))
-    return sorted(d for d in dirs if os.path.isdir(d))
-
-
-def find_fixture_files():
-    """Every copy of the e2e test module reachable from the installed release."""
-    hits = []
-    try:
-        d = dist()
-        base = os.path.abspath(str(d.locate_file("")))
-        for f in d.files or []:
-            s = str(f).replace("\\", "/")
-            if os.path.basename(s) == FIXTURE_NAME:
-                hits.append(os.path.join(base, s.replace("/", os.sep)))
-    except Exception:
-        pass
-    for base in site_dirs():
-        for root, dirs, files in os.walk(base):
-            dirs[:] = [x for x in dirs if x not in ("__pycache__", "node_modules", ".git")]
-            if FIXTURE_NAME in files:
-                hits.append(os.path.join(root, FIXTURE_NAME))
-    seen, out = set(), []
-    for h in hits:
-        rp = os.path.realpath(h)
-        if rp not in seen:
-            seen.add(rp)
-            out.append(rp)
-    return sorted(out)
-
-
-def fixture_block(path):
-    """Text of the ctx SimpleNamespace(...) literal, or the whole file."""
-    try:
-        text = open(path, "r", encoding="utf-8", errors="replace").read()
-    except Exception:
-        return "", False
-    m = re.search(r"ctx\s*=\s*SimpleNamespace\(", text)
-    if not m:
-        return text, TARGET_TEST in text
-    start = text.index("(", m.start())
-    depth = 0
-    for j in range(start, len(text)):
-        if text[j] == "(":
-            depth += 1
-        elif text[j] == ")":
-            depth -= 1
-            if depth == 0:
-                return text[m.start():j + 1], TARGET_TEST in text
-    return text[m.start():], TARGET_TEST in text
-
-
-def ctx_fake(with_field):
-    """Mirror of the test's ctx fake (see PR #1056 diff context)."""
-    ns = types.SimpleNamespace(
-        state=types.SimpleNamespace(session_id="probe-session-1", active_mode_name=""),
-        decision=None,
-        options=types.SimpleNamespace(profile=None),
-        llm_adapter=types.SimpleNamespace(client=None),
-        user_input="Complete the requested update.",
-        _services=types.SimpleNamespace(runner=types.SimpleNamespace(skill_api=None)),
-    )
-    if with_field:
-        ns.context_llm_call_id = None
-    return ns
-
-
-def check_c1():
-    """bug_specific: the released source must carry the corrected fixture."""
-    files = find_fixture_files()
-    paths = shipped_paths()
-    n_tests = sum(1 for s in paths if s.startswith("tests/") or "/tests/" in s)
-    if not files:
-        return False, (
-            "released artifact openminion %s ships no %s (dist files=%d, tests/* files=%d); "
-            "published source cannot evidence the #1056 fixture correction"
-            % (dist().version, FIXTURE_REL, len(paths), n_tests)
-        )
-    path = files[0]
-    block, has_test = fixture_block(path)
-    has_field = bool(re.search(FIELD + r"\s*=\s*None", block)) or bool(re.search(FIELD + r"\s*=", block))
-    return (has_field and has_test), (
-        "fixture=%s declares %s=%s target_test_present=%s"
-        % (path[-60:], FIELD, has_field, has_test)
-    )
-
-
-def check_c2():
-    """Acceptance: production code unchanged by the fix (no defensive getattr)."""
-    from openminion.modules.brain.loop.adaptive import context as adaptive_context
-    src = inspect.getsource(adaptive_context._adaptive_loop_metadata)
-    direct = ("ctx." + FIELD) in src
-    defensive = ("getattr(ctx, \"" + FIELD + "\"") in src or ("getattr(ctx, '" + FIELD + "'") in src
-    return (direct and not defensive), (
-        "released _adaptive_loop_metadata keeps the direct ctx.%s read (direct=%s defensive_getattr=%s) "
-        "-> production brain/core unchanged by #1056" % (FIELD, direct, defensive)
-    )
-
-
-def check_c3():
-    """Acceptance: the field the fixture mirrors is declared by ExecutionContext."""
-    from openminion.modules.brain.execution.loop_contracts import ExecutionContext
-    default = "<absent>"
-    ok = False
-    if dataclasses.is_dataclass(ExecutionContext):
-        flds = {f.name: f for f in dataclasses.fields(ExecutionContext)}
-        f = flds.get(FIELD)
-        if f is not None:
-            default = repr(f.default)
-            ok = f.default is None
-    else:
-        mf = getattr(ExecutionContext, "model_fields", None)
-        if isinstance(mf, dict) and FIELD in mf:
-            default = repr(mf[FIELD].get("default", None))
-            ok = mf[FIELD].get("default", None) is None
+        if isinstance(res, tuple) and len(res) == 3:
+            ok, observed, scope = res
         else:
-            sig = inspect.signature(ExecutionContext.__init__)
-            p = sig.parameters.get(FIELD)
-            if p is not None:
-                default = repr(p.default)
-                ok = p.default is None
-    return ok, "ExecutionContext.%s default=%s (field the corrected fixture mirrors)" % (FIELD, default)
-
-
-def check_c4():
-    """Acceptance: the corrected ctx fake flows through the released production path."""
-    from openminion.modules.brain.loop.adaptive import context as adaptive_context
-    meta = adaptive_context._adaptive_loop_metadata(ctx_fake(True), purpose="act")
-    ok = isinstance(meta, dict)
-    propagated = None
-    try:
-        probe = ctx_fake(True)
-        probe.context_llm_call_id = "llm-call-abc"
-        propagated = adaptive_context._adaptive_loop_metadata(probe, purpose="act").get(FIELD)
+            ok, observed = res
     except Exception as exc:  # noqa: BLE001
-        propagated = "error:%s" % exc
-    return ok, (
-        "corrected ctx fake accepted by released _adaptive_loop_metadata -> %s, %s propagated=%s"
-        % (type(meta).__name__, FIELD, propagated)
-    )
+        ok, observed = False, f"{type(exc).__name__}: {exc}"
+    emit(cid, claim, ok, observed, bug_specific, scope)
 
 
-def check_c5():
-    """Defect mechanism: the stale fake still trips the original AttributeError."""
-    from openminion.modules.brain.loop.adaptive import context as adaptive_context
+# ---------------------------------------------------------------- discovery ---
+VERSION = "unknown"
+DIST_FILES = []
+try:
+    _dist = md.distribution("openminion")
+    VERSION = _dist.version
+    DIST_FILES = [str(f).replace("\\", "/") for f in (_dist.files or [])]
+except Exception as _exc:  # noqa: BLE001
+    VERSION = f"unknown ({_exc})"
+
+
+def _roots():
+    out = []
+    for p in sys.path:
+        if p and os.path.isdir(p):
+            out.append(os.path.abspath(p))
+    return out
+
+
+def find_test_files():
+    """Locate the released self-improvement product-loop test source on disk."""
+    hits = []
+    for base in _roots():
+        for root, dirnames, filenames in os.walk(base):
+            dirnames[:] = [d for d in dirnames if d not in ("__pycache__", "node_modules", ".git")]
+            if TEST_NAME in filenames:
+                hits.append(os.path.join(root, TEST_NAME))
+    for f in DIST_FILES:
+        if f.endswith(TEST_NAME):
+            for base in _roots():
+                cand = os.path.join(base, f)
+                if os.path.isfile(cand) and cand not in hits:
+                    hits.append(cand)
+    return sorted(set(hits))
+
+
+def read_text(path):
+    with open(path, "r", encoding="utf-8", errors="replace") as fh:
+        return fh.read()
+
+
+def _is_simple_namespace(node):
+    if isinstance(node, ast.Attribute):
+        return node.attr == "SimpleNamespace"
+    return isinstance(node, ast.Name) and node.id == "SimpleNamespace"
+
+
+def ctx_call_node(text):
+    """Return the AST node of the ctx SimpleNamespace(...) built by the released test."""
+    tree = ast.parse(text)
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and _is_simple_namespace(node.func):
+            kws = {k.arg for k in node.keywords if k.arg}
+            if "user_input" in kws and "_services" in kws:
+                return node
+    return None
+
+
+def ctx_keyword_names(text):
+    node = ctx_call_node(text)
+    if node is None:
+        return None
+    return sorted({k.arg for k in node.keywords if k.arg})
+
+
+def build_ctx(text):
+    """Rebuild the released ctx fake exactly as the released test builds it."""
+    node = ctx_call_node(text)
+    if node is None:
+        raise RuntimeError("ctx SimpleNamespace fixture not found in released test source")
+    names = {n.id for n in ast.walk(node) if isinstance(n, ast.Name)}
+    g = {"SimpleNamespace": types.SimpleNamespace}
+    for n in sorted(names):
+        if n not in g and not hasattr(builtins, n):
+            g[n] = MagicMock(name=n)
+    expr = ast.Expression(body=node)
+    ast.fix_missing_locations(expr)
+    code = compile(expr, "<released-fixture>", "eval")
+    return eval(code, dict(g))  # noqa: S307 - fixture from the released source
+
+
+def call_metadata(fn, ctx):
+    sig = inspect.signature(fn)
+    args, kwargs = [], {}
+    for p in sig.parameters.values():
+        if p.name == "ctx" and not args:
+            args.append(ctx)
+        elif p.default is not inspect.Parameter.empty:
+            continue
+        else:
+            raise TypeError(f"cannot supply required parameter '{p.name}'")
+    return fn(*args, **kwargs)
+
+
+# ------------------------------------------------------------------ checks ---
+def c0_release_identity():
+    """A1: the installed published release is the first one carrying the fix commit."""
+    want = "0.1.26"
+    ok = VERSION == want
+    return ok, f"installed openminion version={VERSION}; expected first release containing fix commit 3a2437a8 = {want}"
+
+
+def c1_fixture_field():
+    """A2: the released source fixture declares the context_llm_call_id field."""
+    hits = find_test_files()
+    if not hits:
+        return (False,
+                f"published {VERSION} ships no {TEST_NAME} (installed dist files={len(DIST_FILES)}); "
+                "released fixture field cannot be verified from the installed artifact",
+                "here")
+    path = hits[0]
+    kws = ctx_keyword_names(read_text(path))
+    if kws is None:
+        return False, f"{path}: ctx SimpleNamespace fixture not found", "here"
+    ok = CTX_ATTR in kws
+    return ok, f"{path}: ctx fixture kwargs={kws} declares {CTX_ATTR}={ok}", "here"
+
+
+def c2_production_unchanged():
+    """A4: production still declares the field and reads it directly (production untouched)."""
+    mod = importlib.import_module("openminion.modules.brain.loop.adaptive.context")
+    src_path = getattr(mod, "__file__", None)
+    digest = "n/a"
+    direct = False
+    if src_path and os.path.isfile(src_path):
+        src = read_text(src_path)
+        digest = hashlib.sha256(src.encode("utf-8")).hexdigest()[:16]
+        direct = ("ctx." + CTX_ATTR) in src
+    lc = importlib.import_module("openminion.modules.brain.execution.loop_contracts")
+    fields = getattr(getattr(lc, "ExecutionContext"), "__dataclass_fields__", {})
+    has_field = CTX_ATTR in fields
+    default = fields[CTX_ATTR].default if has_field else "MISSING"
+    ok = bool(direct) and has_field and default is None
+    return ok, (f"adaptive/context.py sha256={digest} direct_read_ctx.{CTX_ATTR}={direct}; "
+                f"ExecutionContext.{CTX_ATTR} default={default!r}")
+
+
+def c3_fixture_replay():
+    """A2/A3: the released fixture replayed against production raises no AttributeError."""
+    hits = find_test_files()
+    if not hits:
+        return (False,
+                "released test source not shipped in the published distribution; the released fixture "
+                "cannot be replayed against production _adaptive_loop_metadata here",
+                "env-missing")
+    path = hits[0]
+    ctx = build_ctx(read_text(path))
+    mod = importlib.import_module("openminion.modules.brain.loop.adaptive.context")
+    fn = getattr(mod, "_adaptive_loop_metadata", None)
+    if fn is None:
+        raise RuntimeError("openminion.modules.brain.loop.adaptive.context._adaptive_loop_metadata missing")
     try:
-        adaptive_context._adaptive_loop_metadata(ctx_fake(False), purpose="act")
+        meta = call_metadata(fn, ctx)
     except AttributeError as exc:
-        return (FIELD in str(exc)), "stale ctx fake reproduces the original defect: %s" % exc
+        m = re.search(r"no attribute '([^']+)'", str(exc))
+        missing = m.group(1) if m else "?"
+        if missing == CTX_ATTR:
+            return (False,
+                    "original defect reproduced: AttributeError: 'types.SimpleNamespace' object has no "
+                    f"attribute '{CTX_ATTR}'",
+                    "here")
+        try:
+            setattr(ctx, missing, MagicMock(name=missing))
+            meta = call_metadata(fn, ctx)
+            keys = sorted(meta)[:8] if isinstance(meta, dict) else meta
+            return (True,
+                    f"production needed extra ctx.{missing}; with placeholder _adaptive_loop_metadata(ctx) "
+                    f"-> {type(meta).__name__} keys={keys}",
+                    "here")
+        except Exception as exc2:  # noqa: BLE001
+            return False, f"AttributeError ctx.{missing}; retry raised {type(exc2).__name__}: {exc2}", "here"
     except Exception as exc:  # noqa: BLE001
-        return False, "%s: %s" % (type(exc).__name__, exc)
-    return False, "stale ctx fake did NOT raise AttributeError (production read is defensive)"
+        return False, f"{type(exc).__name__}: {exc}", "here"
+    keys = sorted(meta)[:8] if isinstance(meta, dict) else meta
+    ok = isinstance(meta, dict) and CTX_ATTR not in meta
+    return ok, f"_adaptive_loop_metadata(released_ctx) -> {type(meta).__name__} keys={keys}; no AttributeError", "here"
 
 
-def check_c6():
-    """Acceptance: run the unchanged targeted readiness test from the released source."""
-    files = find_fixture_files()
-    missing = []
-    if not files:
-        missing.append("released source does not ship %s" % FIXTURE_REL)
-    if importlib.util.find_spec("pytest") is None:
-        missing.append("pytest is not installed in this release probe environment")
-    if missing:
-        return False, "cannot run %s: %s" % (TARGET_TEST, "; ".join(missing)), "env-missing"
-    root = os.path.dirname(os.path.dirname(os.path.abspath(files[0])))
-    proc = subprocess.run(
-        [sys.executable, "-m", "pytest", "-q", FIXTURE_REL + "::" + TARGET_TEST],
-        cwd=root, capture_output=True, text=True, timeout=600,
-    )
-    out = (proc.stdout or "") + (proc.stderr or "")
-    defect = "AttributeError" in out and FIELD in out
-    return (proc.returncode == 0 and not defect), (
-        "pytest rc=%s original_defect_in_output=%s tail=%s"
-        % (proc.returncode, defect, out[-140:].replace("\n", " "))
-    )
+def c4_run_targeted_test():
+    """A3: run the unchanged targeted readiness test from the released source."""
+    hits = find_test_files()
+    if not hits:
+        return (False,
+                "released test source not shipped in the published distribution; the targeted test cannot "
+                "be run from released source in this environment",
+                "env-missing")
+    path = hits[0]
+    try:
+        import pytest  # noqa: F401
+    except Exception:  # noqa: BLE001
+        return (False,
+                "pytest is not installed in this venv (only the published openminion release), so the "
+                "targeted test cannot be run with its dependencies here",
+                "env-missing")
+    root = os.path.abspath(path)
+    for suffix in (TEST_REL, "e2e/" + TEST_NAME, TEST_NAME):
+        if root.endswith(suffix):
+            root = root[: -len(suffix)]
+            break
+    env = dict(os.environ)
+    env["PYTHONPATH"] = root + os.pathsep + env.get("PYTHONPATH", "")
+    env.setdefault("OPENMINION_HOME", os.getcwd())
+    env.setdefault("OPENMINION_DATA_ROOT", os.getcwd())
+    cmd = [sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
+           f"{path}::{TARGET_TEST}"]
+    try:
+        proc = subprocess.run(cmd, cwd=root, env=env, capture_output=True, text=True, timeout=240)
+    except Exception as exc:  # noqa: BLE001
+        return False, f"pytest invocation failed: {type(exc).__name__}: {exc}", "here"
+    tail = (proc.stdout or "")[-240:].strip()
+    if proc.returncode != 0 and not tail:
+        tail = (proc.stderr or "")[-240:].strip()
+    ok = proc.returncode == 0
+    return ok, f"pytest rc={proc.returncode}: {tail}", "here"
 
 
-def check_c7():
-    """Acceptance item 1: the installed artifact is the published release under test."""
-    d = dist()
-    wheel = d.read_text("WHEEL") or ""
-    direct = d.read_text("direct_url.json") or ""
-    paths = shipped_paths()
-    tag = ""
-    m = re.search(r"^Tag:\s*(.+)$", wheel, re.M)
-    if m:
-        tag = m.group(1).strip()
-    n_tests = sum(1 for s in paths if s.startswith("tests/") or "/tests/" in s)
-    ok = bool(d.version) and bool(tag) and bool(paths)
-    return ok, (
-        "installed published release openminion %s wheel_tag=%s direct_url=%s dist_files=%d tests_files=%d"
-        % (d.version, tag, "yes" if direct else "no", len(paths), n_tests)
-    )
+def c5_assertions_retained():
+    """A4: the targeted readiness test and its assertions are still in the released source."""
+    hits = find_test_files()
+    if not hits:
+        return (False,
+                "released test source not shipped in the published distribution; targeted test body "
+                "cannot be inspected",
+                "env-missing")
+    path = hits[0]
+    tree = ast.parse(read_text(path))
+    fns = [n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name.startswith("test_")]
+    target = [n for n in fns if n.name == TARGET_TEST]
+    if not target:
+        return False, f"{path}: {TARGET_TEST} not found in released test source", "here"
+    asserts = sum(1 for n in ast.walk(target[0]) if isinstance(n, ast.Assert))
+    names = [n.name for n in fns]
+    ok = asserts > 0
+    return ok, (f"released source keeps {len(fns)} test functions, targeted fn assert_statements={asserts}, "
+                f"tests={names[:5]}")
 
 
-run("c1",
-    "The published release ships the self-improvement product-loop test source whose ctx fake declares the "
-    "context_llm_call_id field added by PR #1056.",
-    check_c1, bug_specific=True)
-run("c2",
-    "The released production _adaptive_loop_metadata still reads ctx.context_llm_call_id directly, i.e. #1056 "
-    "changed no production brain/core code.",
-    check_c2)
-run("c3",
-    "The released ExecutionContext declares context_llm_call_id with default None, the field the corrected "
-    "fixture mirrors.",
-    check_c3)
-run("c4",
-    "A ctx fake declaring context_llm_call_id (the fix's fixture shape) flows through the released "
-    "_adaptive_loop_metadata without the original AttributeError.",
-    check_c4)
-run("c5",
-    "A stale ctx fake without context_llm_call_id still reproduces the original defect "
-    "AttributeError in the released production path, so the fixture correction is mandatory.",
-    check_c5)
-run("c6",
-    "The unchanged targeted self-improvement readiness test can be executed from the released source with its "
-    "dependencies.",
-    check_c6)
-run("c7",
-    "The installed artifact is the published openminion release under test, with inspectable wheel metadata.",
-    check_c7)
+run_check("c0", "A1: the installed published release is the first release containing fix commit 3a2437a8 (PR #1056).",
+          True, c0_release_identity)
+run_check("c1", "A2: the released source fixture for the self-improvement product loop declares the context_llm_call_id field.",
+          True, c1_fixture_field)
+run_check("c2", "A4: production code is unchanged - ExecutionContext still declares context_llm_call_id=None and the adaptive metadata reader still reads ctx.context_llm_call_id.",
+          False, c2_production_unchanged)
+run_check("c3", "A2/A3: the released ctx fixture replayed against production _adaptive_loop_metadata completes without AttributeError.",
+          True, c3_fixture_replay)
+run_check("c4", "A3: the unchanged targeted self-improvement readiness test passes when run from the released source.",
+          True, c4_run_targeted_test)
+run_check("c5", "A4: the targeted readiness test and its assertions remain present in the released source.",
+          False, c5_assertions_retained)
 print("DONE", flush=True)

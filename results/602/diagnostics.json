@@ -4,58 +4,17 @@
       {
         "attempt": 1,
         "session_id": "tallyman-issue-602-a1",
-        "error": "TurnTimeoutError:  Turn execution timed out after 900.00 seconds."
-      },
-      {
-        "attempt": 2,
-        "session_id": "tallyman-issue-602-a2",
-        "run_id": "3c4c1c6b43ac474496b24158d15a470b",
-        "thread_id": "tallyman-issue-602-a2:34ee0df4063f4c538c31deea7c076828",
+        "run_id": "c812874bc1be4b43a27d2d24601dbda2",
+        "thread_id": "tallyman-issue-602-a1:bf113a74e1744349b2315108c336bcaa",
         "run_state": "completed",
         "stats": {
-          "input_tokens": 200798,
-          "output_tokens": 96204,
-          "cache_read_tokens": 146304,
-          "llm_calls": 11,
-          "tool_calls": 17,
-          "tool_errors": 0,
-          "duration_ms": 542624
-        },
-        "reply": "openminion: The task, messages and tool schemas exceed the remaining token budget. Split the task or increase its budget before continuing.",
-        "stream_events": 103,
-        "stream_kinds": [
-          "PhaseStatus",
-          "budget_event",
-          "tool_completed",
-          "tool_started"
-        ],
-        "provider": "openai",
-        "model": "brain-orchestrator",
-        "llm_calls_count": "11",
-        "tool_calls_count": "17",
-        "llm_call_counts_by_purpose": "{\"act\": 9, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
-        "total_input_tokens_used": "200798",
-        "total_output_tokens_used": "96204",
-        "total_tokens_used": "297002",
-        "elapsed_ms": "542624",
-        "tool_loop_termination_reason": "model_final",
-        "finish_reason": "stop",
-        "respond_kind": "assistant"
-      },
-      {
-        "attempt": 3,
-        "session_id": "tallyman-issue-602-a3",
-        "run_id": "57f5bbafdbee4de3871ff575387095ac",
-        "thread_id": "tallyman-issue-602-a3:acd8f251eb244182a6b2f5ad51c4a8b0",
-        "run_state": "completed",
-        "stats": {
-          "input_tokens": 20832,
-          "output_tokens": 2794,
-          "cache_read_tokens": 5632,
+          "input_tokens": 21633,
+          "output_tokens": 871,
+          "cache_read_tokens": 3712,
           "llm_calls": 2,
           "tool_calls": 0,
           "tool_errors": 0,
-          "duration_ms": 13312
+          "duration_ms": 7858
         },
         "reply": "openminion: I could not safely update the task conditions. Please restate the current task and its required conditions.",
         "stream_events": 9,
@@ -67,77 +26,120 @@
         "llm_calls_count": "2",
         "tool_calls_count": "0",
         "llm_call_counts_by_purpose": "{\"act\": 0, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
-        "total_input_tokens_used": "20832",
-        "total_output_tokens_used": "2794",
-        "total_tokens_used": "23626",
-        "elapsed_ms": "13312",
+        "total_input_tokens_used": "21633",
+        "total_output_tokens_used": "871",
+        "total_tokens_used": "22504",
+        "elapsed_ms": "7858",
+        "tool_loop_termination_reason": "model_final",
+        "finish_reason": "stop",
+        "respond_kind": "assistant"
+      },
+      {
+        "attempt": 2,
+        "session_id": "tallyman-issue-602-a2",
+        "error": "TurnTimeoutError:  Turn execution timed out after 900.00 seconds."
+      },
+      {
+        "attempt": 3,
+        "session_id": "tallyman-issue-602-a3",
+        "run_id": "abd316e94f7644cdb8c78eb51d29f13f",
+        "thread_id": "tallyman-issue-602-a3:8937881e6b3348d59f6803954ab47edc",
+        "run_state": "completed",
+        "stats": {
+          "input_tokens": 283045,
+          "output_tokens": 51947,
+          "cache_read_tokens": 224512,
+          "llm_calls": 14,
+          "tool_calls": 24,
+          "tool_errors": 0,
+          "duration_ms": 310837
+        },
+        "reply": "openminion: The task, messages and tool schemas exceed the remaining token budget. Split the task or increase its budget before continuing.",
+        "stream_events": 142,
+        "stream_kinds": [
+          "PhaseStatus",
+          "budget_event",
+          "tool_completed",
+          "tool_started"
+        ],
+        "provider": "openai",
+        "model": "brain-orchestrator",
+        "llm_calls_count": "14",
+        "tool_calls_count": "24",
+        "llm_call_counts_by_purpose": "{\"act\": 12, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
+        "total_input_tokens_used": "283045",
+        "total_output_tokens_used": "51947",
+        "total_tokens_used": "334992",
+        "elapsed_ms": "310837",
         "tool_loop_termination_reason": "model_final",
         "finish_reason": "stop",
         "respond_kind": "assistant"
       }
     ],
-    "wall_seconds": 1463.4,
+    "wall_seconds": 1220.8,
     "requested_model": "minimax-m3-1-flash"
   },
   "error": "TurnTimeoutError:  Turn execution timed out after 900.00 seconds.",
   "summary": "(not submitted by the agent; last trial-run script)",
-  "reply": "openminion: I could not safely update the task conditions. Please restate the current task and its required conditions.",
+  "reply": "openminion: The task, messages and tool schemas exceed the remaining token budget. Split the task or increase its budget before continuing.",
   "approvals": [
     {
       "tool": "tally_explore",
-      "approval_id": "call_1a8e1e0909de4fa1ad2a39c9",
+      "approval_id": "call_4fd2aa290ed64e5d9ed011a2",
       "allowed": true
     },
     {
       "tool": "tally_explore",
-      "approval_id": "call_d59a863b0ee7495b867d13bd",
+      "approval_id": "call_c6ecc9f9e34c4d82ac12a3ac",
       "allowed": true
     },
     {
       "tool": "tally_explore",
-      "approval_id": "call_ef8a75534e634254bdfdca4d",
+      "approval_id": "call_05c9058cddee4c5a8fc99d8d",
       "allowed": true
     },
     {
       "tool": "tally_explore",
-      "approval_id": "call_aeef9605fc7a4454b0f53d28",
+      "approval_id": "call_24a2317099cb40a6a54d5ecb",
       "allowed": true
     },
     {
       "tool": "tally_explore",
-      "approval_id": "call_99b85f0df0f44e76a87c9884",
+      "approval_id": "call_70e42087e3af47b8b73c7f9a",
       "allowed": true
     },
     {
       "tool": "tally_explore",
-      "approval_id": "call_00ed9cddc4aa47759b7ac66e",
+      "approval_id": "call_5f58ccd76ab04a30b3eabbfa",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_50666944852c4f6b92ba5019",
       "allowed": true
     },
     {
       "tool": "tally_trial_run",
-      "approval_id": "call_1c5f42cf6b314336b6d33de1",
+      "approval_id": "call_82db0e91a1024d95ad4a2e08",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_2aaa6d30b6924f0499ea4068",
       "allowed": true
     },
     {
       "tool": "tally_trial_run",
-      "approval_id": "call_95f1e0637cf147fe98fba551",
-      "allowed": true
-    },
-    {
-      "tool": "tally_trial_run",
-      "approval_id": "call_555546b92ba44fb083c6e07d",
+      "approval_id": "call_1d152bb5a2e54d6b96696f8a",
       "allowed": true
     }
   ],
   "trials": [
     {
-      "table": "| id | bug_specific | scope | 0.1.22 | 0.1.23 |\n|---|---|---|---|---|\n| c0 | False | here | PASS: installed openminion==0.1.22 at C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.22\\Lib\\site-packages\\openminion | PASS: installed openminion==0.1.23 at C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.23\\Lib\\site-packages\\openminion |\n| c1 | True | provider-scripted | FAIL: ALL reason fields are normal-stop values: raw.metadata.tool_loop_termination_reason=model_final; raw.metadata.finish_reason=stop; metadata.t | FAIL: ALL reason fields are normal-stop values: raw.metadata.tool_loop_termination_reason=model_final; raw.metadata.finish_reason=stop; metadata.t |\n| c2 | True | provider-scripted | FAIL: provider reason 'length' absent from turn outcome; keys=output; text; raw.id; raw.channel; raw.target; raw.body; raw.metadata.agent; raw.met | FAIL: provider reason 'length' absent from turn outcome; keys=output; text; raw.id; raw.channel; raw.target; raw.body; raw.metadata.agent; raw.met |\n| c3 | True | provider-scripted | FAIL: ALL reason fields are normal-stop values: raw.metadata.tool_loop_termination_reason=model_final; raw.metadata.finish_reason=stop; metadata.t | FAIL: ALL reason fields are normal-stop values: raw.metadata.tool_loop_termination_reason=model_final; raw.metadata.finish_reason=stop; metadata.t |\n| c4 | True | provider-scripted | FAIL: provider reason 'content_filter' absent; keys=output; text; raw.id; raw.channel; raw.target; raw.body; raw.metadata.agent; raw.metadata.prov | FAIL: provider reason 'content_filter' absent; keys=output; text; raw.id; raw.channel; raw.target; raw.body; raw.metadata.agent; raw.metadata.prov |\n| c5 | True | here | PASS: TRUNC/FILTER_VALUES=['budget_exhausted_with_partial_result'] ALL=['awaiting_user_decision', 'blocked_cap', 'blocked_novel_failure', 'budget_ | PASS: TRUNC/FILTER_VALUES=['budget_exhausted_with_partial_result'] ALL=['awaiting_user_decision', 'blocked_cap', 'blocked_novel_failure', 'budget_ |\n| c6 | False | here | FAIL: missing pre-existing values: ['error', 'stop', 'tool_calls']; vocabulary size=26 | FAIL: missing pre-existing values: ['error', 'stop', 'tool_calls']; vocabulary size=26 |\n| c7 | False | provider-scripted | PASS: normal turn reason fields: raw.metadata.tool_loop_termination_reason=model_final; raw.metadata.finish_reason=stop; metadata.tool_loop_termin | PASS: normal turn reason fields: raw.metadata.tool_loop_termination_reason=model_final; raw.metadata.finish_reason=stop; metadata.tool_loop_termin |\n| c8 | False | here | PASS: StepOutput fields(9): session_id:req, status:req, message:opt, working_state:req, action_result:opt, terminal_capture_intent_receipt:opt, me | PASS: StepOutput fields(9): session_id:req, status:req, message:opt, working_state:req, action_result:opt, terminal_capture_intent_receipt:opt, me |\n| c9 | False | provider-scripted | PASS: provider partial answer preserved at output; text; raw.body | PASS: provider partial answer preserved at output; text; raw.body |\n| c10 | True | provider-scripted | FAIL: no truncation reason in outcome: code=EMPTY_PROVIDER_RESPONSE | message=Provider returned no usable entry response after configured retries | FAIL: no truncation reason in outcome: code=EMPTY_PROVIDER_RESPONSE | message=Provider returned no usable entry response after configured retries |"
+      "table": "| id | bug_specific | scope | 0.1.22 | 0.1.23 |\n|---|---|---|---|---|\n| d_version | False | here | PASS: 0.1.22 | PASS: 0.1.23 |\n| d_src_0 | False | here | PASS: def _respond_execute(ctx: ExecutionContext) -> ExecutionResult: respond_kind = str(getattr(ctx.decision, \"respond_kind\", \"\") or \"\").strip()  | PASS: def _respond_execute(ctx: ExecutionContext) -> ExecutionResult: respond_kind = str(getattr(ctx.decision, \"respond_kind\", \"\") or \"\").strip()  |\n| d_src_11 | False | here | PASS: state=ctx.state, logger=ctx.logger, status=BRAIN_STATE_DONE, ) ) text = ctx.direct_response() status = BRAIN_STATE_DONE if respond_kind == B | PASS: state=ctx.state, logger=ctx.logger, status=BRAIN_STATE_DONE, ) ) text = ctx.direct_response() replaced = False status = BRAIN_STATE_DONE if  |\n| d_src_22 | False | here | PASS: result_summary = getattr(ctx.decision, \"delegation_result_summary\", None) if result_summary is not None: action_result = ActionResult( comma | PASS: action_result = None result_summary = getattr(ctx.decision, \"delegation_result_summary\", None) if result_summary is not None: action_result  |\n| d_src_33 | False | here | PASS: ) if reason_code == \"entry_text_response\": # The entry's text answer ends the turn: check it against the turn's # freshness obligations as a | PASS: }, ) if reason_code == \"entry_text_response\": # The entry's text answer ends the turn: check it against the turn's # freshness obligations a |\n| d_src_44 | False | here | PASS: None if evidence is None else evidence.model_copy(update={\"summary\": text}) ), fallback_message=text, ) if checked != text: text = checked i | PASS: action_result=( None if evidence is None else evidence.model_copy(update={\"summary\": text}) ), fallback_message=text, ) if checked != text:  |\n| d_src_55 | False | here | PASS: ctx.respond( message=text, status=status, action_result=action_result, ) ) | PASS: action_result = action_result.model_copy(update={\"summary\": text}) accepted = getattr(ctx.decision, \"_entry_response\", None) accepted_reason |\n| d_exec_ctx | False | here | PASS: (state: openminion.modules.brain.schemas.state.working.WorkingState, decision: openminion.modules.brain.schemas.decisions._DecisionBase, use | PASS: (state: openminion.modules.brain.schemas.state.working.WorkingState, decision: openminion.modules.brain.schemas.decisions._DecisionBase, use |\n| d_exec_res | False | here | PASS: (status: str, working_state: openminion.modules.brain.schemas.state.working.WorkingState, message: str | None = None, action_result: openmin | PASS: (status: str, working_state: openminion.modules.brain.schemas.state.working.WorkingState, message: str | None = None, action_result: openmin |\n| d_stepout | False | here | PASS: ['session_id', 'status', 'message', 'working_state', 'action_result', 'terminal_capture_intent_receipt', 'memory_capture_bundle_result', 'pa | PASS: ['session_id', 'status', 'message', 'working_state', 'action_result', 'terminal_capture_intent_receipt', 'memory_capture_bundle_result', 'pa |\n| d_consts | False | here | PASS: AUTONOMOUS_CONTINUATION_STOPPED_CAUSE_MAX_CHARS=500; BRAIN_ACTION_STATUS_BLOCKED=<ActionStatus.BLOCKED: 'blocked'>; BRAIN_ACTION_STATUS_FAIL | PASS: AUTONOMOUS_CONTINUATION_STOPPED_CAUSE_MAX_CHARS=500; BRAIN_ACTION_STATUS_BLOCKED=<ActionStatus.BLOCKED: 'blocked'>; BRAIN_ACTION_STATUS_FAIL |\n| d_meta | False | here | PASS: BudgetAdjust:ModelMetaclass; CheckpointAdapter:type; MetaConfig:ModelMetaclass; MetaDirective:ModelMetaclass; MetaEvaluatorProtocol:_Protoco | PASS: BudgetAdjust:ModelMetaclass; CheckpointAdapter:type; MetaConfig:ModelMetaclass; MetaDirective:ModelMetaclass; MetaEvaluatorProtocol:_Protoco |\n| d_sdk_dir | False | here | PASS: Any, OPENMINION_VERSION, PROVIDER_ERROR_PUBLIC_VERSION, TURN_TIMEOUT_ERROR_PUBLIC_VERSION, TYPE_CHECKING, base, import_module, modules, tool | PASS: Any, OPENMINION_VERSION, PROVIDER_ERROR_PUBLIC_VERSION, TURN_TIMEOUT_ERROR_PUBLIC_VERSION, TYPE_CHECKING, base, import_module, modules, tool |\n| d_agent_init | False | here | PASS: (self, *, instructions: 'str | None' = None, output_type: 'type[OutputT] | None' = None, runtime: 'APIRuntime | None' = None, config_path: ' | PASS: (self, *, instructions: 'str | None' = None, output_type: 'type[OutputT] | None' = None, runtime: 'APIRuntime | None' = None, config_path: ' |\n| d_agent_run | False | here | PASS: (self, message: 'InputT', *, session_id: 'str | None' = None, thread_id: 'str | None' = None, timeout_seconds: 'float | None' = None, approv | PASS: (self, message: 'InputT', *, session_id: 'str | None' = None, thread_id: 'str | None' = None, timeout_seconds: 'float | None' = None, approv |\n| d_agent_pub | False | here | PASS: close, run, run_stream | PASS: close, run, run_stream |\n| d_api_rt | False | here | PASS: (config_path: 'str | None', *, home_root: 'str | PathLike[str] | None' = None, data_root: 'str | PathLike[str] | None' = None, run_profile_o | PASS: (config_path: 'str | None', *, home_root: 'str | PathLike[str] | None' = None, data_root: 'str | PathLike[str] | None' = None, run_profile_o |\n| d_api_methods | False | here | PASS: activate_tool_profile, add_agent_model, agent_discovery_snapshot, apply_provider_setup, capability_report, capability_runtime_diagnostics, c | PASS: activate_tool_profile, add_agent_model, agent_discovery_snapshot, apply_provider_setup, capability_report, capability_runtime_diagnostics, c |\n\n0.1.22 exit=1 stderr tail:\nTraceback (most recent call last):\n  File \"C:\\Users\\egori\\AppData\\Local\\Temp\\tallyman-probe-xslhnfgv\\probe.py\", line 89, in <module>\n    sp = ScriptedProvider(reply=reply_fn)\n         ^^^^^^^^^^^^^^^^\nNameError: name 'ScriptedProvider' is not defined\n\n\n0.1.23 exit=1 stderr tail:\nTraceback (most recent call last):\n  File \"C:\\Users\\egori\\AppData\\Local\\Temp\\tallyman-probe-r3nsn30a\\probe.py\", line 89, in <module>\n    sp = ScriptedProvider(reply=reply_fn)\n         ^^^^^^^^^^^^^^^^\nNameError: name 'ScriptedProvider' is not defined\n"
     },
     {
-      "table": "| id | bug_specific | scope | 0.1.22 | 0.1.23 |\n|---|---|---|---|---|\n| c0 | False | here | PASS: openminion==0.1.22 at C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.22\\Lib\\site-packages\\openminion | PASS: openminion==0.1.23 at C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.23\\Lib\\site-packages\\openminion |\n| c1 | True | provider-scripted | PASS: non-ordinary termination present: raw.metadata.thread_decision_reason=settled_without_resume; raw.metadata.memory_envelope_truncation_reason | PASS: non-ordinary termination present: raw.metadata.finish_reason=length; raw.metadata.thread_decision_reason=settled_without_resume; raw.metadat |\n| c2 | True | provider-scripted | FAIL: provider reason 'length' not retained; reason fields: raw.metadata.tool_loop_termination_reason=model_final; raw.metadata.finish_reason=stop | PASS: provider reason 'length' retained at raw.metadata.finish_reason=length; metadata.finish_reason=length |\n| c3 | True | provider-scripted | PASS: non-ordinary termination present: raw.metadata.thread_decision_reason=settled_without_resume; raw.metadata.memory_envelope_truncation_reason | PASS: non-ordinary termination present: raw.metadata.finish_reason=content_filter; raw.metadata.thread_decision_reason=settled_without_resume; raw |\n| c4 | True | provider-scripted | FAIL: provider reason 'content_filter' not retained; reason fields: raw.metadata.tool_loop_termination_reason=model_final; raw.metadata.finish_rea | PASS: provider reason 'content_filter' retained at raw.metadata.finish_reason=content_filter; metadata.finish_reason=content_filter |\n| c5 | True | here | FAIL: no truncated/filtered canonical value; vocabulary=[] owners=[] | FAIL: no truncated/filtered canonical value; vocabulary=[] owners=[] |\n| c6 | False | here | FAIL: missing pre-existing values ['error', 'stop', 'tool_calls']; vocabulary=[] owners=[] | FAIL: missing pre-existing values ['error', 'stop', 'tool_calls']; vocabulary=[] owners=[] |\n| c7 | False | provider-scripted | PASS: normal turn reason fields: raw.metadata.tool_loop_termination_reason=model_final; raw.metadata.finish_reason=stop; raw.metadata.thread_decis | PASS: normal turn reason fields: raw.metadata.tool_loop_termination_reason=model_final; raw.metadata.finish_reason=stop; raw.metadata.thread_decis |\n| c8 | False | here | PASS: StepOutput@openminion.modules.brain.schemas fields(9)=['action_result', 'kind', 'memory_capture_bundle_result', 'message', 'pae_idle_tick_no | PASS: StepOutput@openminion.modules.brain.schemas fields(9)=['action_result', 'kind', 'memory_capture_bundle_result', 'message', 'pae_idle_tick_no |\n| c9 | False | provider-scripted | PASS: cut-off answer delivered at output; text; raw.body | PASS: cut-off answer delivered at output; text; raw.body |\n| c10 | False | provider-scripted | PASS: empty truncated payload surfaced as an error (error precedence kept): EMPTY_PROVIDER_RESPONSE: Provider returned no usable entry response af | PASS: empty truncated payload surfaced as an error (error precedence kept): EMPTY_PROVIDER_RESPONSE: Provider returned no usable entry response af |\n| c11 | False | here | FAIL: meta surface @openminion.modules.brain.meta: [] | FAIL: meta surface @openminion.modules.brain.meta: [] |\n| c12 | False | provider-scripted | PASS: completed answer delivered byte-identically at output; text; raw.body | PASS: completed answer delivered byte-identically at output; text; raw.body |"
-    },
-    {
-      "table": "| id | bug_specific | scope | 0.1.22 | 0.1.23 |\n|---|---|---|---|---|\n| c0 | False | here | PASS: openminion==0.1.22 @ openminion | PASS: openminion==0.1.23 @ openminion |\n| c1 | True | provider-scripted | FAIL: fr=stop tool_loop=model_final | PASS: fr=length tool_loop=model_final |\n| c2 | True | provider-scripted | FAIL: fr=stop | PASS: fr=length |\n| c3 | True | provider-scripted | FAIL: fr=stop tool_loop=model_final | PASS: fr=content_filter tool_loop=model_final |\n| c4 | True | provider-scripted | FAIL: fr=stop | PASS: fr=content_filter |\n| c5 | True | here | FAIL: vocab=[] @ [] | FAIL: vocab=[] @ [] |\n| c6 | False | here | FAIL: missing=['error', 'stop', 'tool_calls'] size=0 | FAIL: missing=['error', 'stop', 'tool_calls'] size=0 |\n| c7 | False | provider-scripted | PASS: fr=stop | PASS: fr=stop |\n| c8 | False | provider-scripted | PASS: provider error raised: ProviderError | PASS: provider error raised: ProviderError |\n| c9 | False | here | PASS: brain fields=['action_result', 'kind', 'memory_capture_bundle_result', 'message'] | PASS: brain fields=['action_result', 'kind', 'memory_capture_bundle_result', 'message'] |\n| c10 | False | provider-scripted | FAIL: answer@output fr=stop | PASS: answer@output fr=length |\n| c11 | False | here | PASS: meta types=['MetaDirective', 'MetaMetrics', 'MetaResult'] | PASS: meta types=['MetaDirective', 'MetaMetrics', 'MetaResult'] |"
+      "table": "| id | bug_specific | scope | 0.1.22 | 0.1.23 |\n|---|---|---|---|---|\n| c1 | False | here | FAIL: full:{\"id\": \"chatcmpl-1\", \"object\": \"chat.completio | msg:{\"id\": \"chatcmpl-1\", \"object\": \"chat.completio | nested:{\"id\": \"chatcmpl-1\", \"obje | FAIL: full:{\"id\": \"chatcmpl-1\", \"object\": \"chat.completio | msg:{\"id\": \"chatcmpl-1\", \"object\": \"chat.completio | nested:{\"id\": \"chatcmpl-1\", \"obje |\n| c2 | False | provider-scripted | FAIL: no json payload; rc=2 err=TY_PROVIDER_RESPONSE: Provider returned no usable entry response after configured retries | FAIL: no json payload; rc=2 err=TY_PROVIDER_RESPONSE: Provider returned no usable entry response after configured retries |\n| c3 | False | provider-scripted | FAIL: no json payload; rc=2 err=TY_PROVIDER_RESPONSE: Provider returned no usable entry response after configured retries | FAIL: no json payload; rc=2 err=TY_PROVIDER_RESPONSE: Provider returned no usable entry response after configured retries |\n| c4 | False | here | PASS: ER:status,working_state,message,action_result,judgment,kind SO:session_id,status,message,working_state,action_result,terminal_capture_intent | PASS: ER:status,working_state,message,action_result,judgment,kind,accepted_finish_reason SO:session_id,status,message,working_state,action_result, |"
     }
   ]
 }

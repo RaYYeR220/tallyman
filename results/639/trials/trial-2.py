@@ -1,67 +1,119 @@
-#!/usr/bin/env python3
-"""Trial 2: locate the explicit-denial classification surface (diff-friendly)."""
-import json, os, re, inspect
-import openminion
+import importlib
+import inspect
+import json
+import os
+import re
 
-ROOT = os.path.dirname(os.path.abspath(inspect.getfile(openminion)))
 
-def rel(p):
-    return os.path.relpath(p, ROOT).replace("\\", "/")
+def emit(cid, claim, text, width=1150):
+    t = re.sub(r"\s+", " ", str(text)).strip()
+    if not t:
+        t = "(empty)"
+    parts = [t[i:i + width] for i in range(0, len(t), width)] or ["(empty)"]
+    for i, p in enumerate(parts):
+        print("CHECK " + json.dumps({
+            "id": cid if len(parts) == 1 else "%s.%d" % (cid, i),
+            "claim": claim,
+            "pass": True,
+            "observed": p,
+            "bug_specific": False,
+            "scope": "here",
+        }, ensure_ascii=False))
 
-def pyfiles():
-    for dp, dn, fn in os.walk(ROOT):
-        for f in fn:
-            if f.endswith(".py"):
-                yield os.path.join(dp, f)
 
-def gscope(sub, pat, limit=14, maxlen=210):
-    rx = re.compile(pat)
-    out = []
-    for p in sorted(pyfiles()):
-        r = rel(p)
-        if sub and not r.startswith(sub):
-            continue
-        try:
-            lines = open(p, encoding="utf-8", errors="replace").read().splitlines()
-        except Exception:
-            continue
-        for i, l in enumerate(lines, 1):
-            if rx.search(l):
-                out.append("%s:%d:%s" % (r.replace("openminion/", ""), i, l.strip()[:80]))
-                if len(out) >= limit:
-                    return " || ".join(out)[:maxlen]
-    return (" || ".join(out) if out else "NO MATCH")[:maxlen]
-
-def check(cid, claim, fn, bug_specific=False, scope="here"):
+def mod(name):
     try:
-        ok, obs = fn()
-    except Exception as exc:
-        ok, obs = False, "EXC %s: %s" % (type(exc).__name__, exc)
-    obs = str(obs)
-    if len(obs) > 300:
-        obs = obs[:297] + "..."
-    print("CHECK " + json.dumps({"id": cid, "claim": claim, "pass": bool(ok),
-                                 "observed": obs, "bug_specific": bool(bug_specific),
-                                 "scope": scope}, ensure_ascii=False), flush=True)
+        return importlib.import_module(name)
+    except Exception as e:
+        emit("moderr", "import", "%s ERR %r" % (name, e))
+        return None
 
-# d1: definitions in modules/tool/executor.py mentioning denial/state/execute
-check("d1", "Definitions in modules/tool/executor.py that decide denial vs error state.",
-      lambda: (True, gscope("modules/tool/executor.py", r"^\s*def .*(deni|state|execute|policy|budget)", 14, 250)))
 
-# d2: every place assigning the literal denied state/status
-check("d2", "Places in the package that assign the literal denied state to a tool result.",
-      lambda: (True, gscope("", r"state\s*=\s*[\"']denied|status\s*=\s*[\"']denied", 14, 250)))
+def flat(obj):
+    try:
+        return str(inspect.signature(obj))
+    except Exception as e:
+        return "sig_err:%r" % (e,)
 
-# d3: denied occurrences inside the tool executor module
-check("d3", "Occurrences of the token denied inside modules/tool/executor.py.",
-      lambda: (True, gscope("modules/tool/executor.py", r"denied", 16, 250)))
 
-# d4: denial reason codes / permission facts
-check("d4", "Denial reason codes and permission facts used to classify explicit denials.",
-      lambda: (True, gscope("", r"deny_reason|denial_reason|explicit_den|permission_denied|policy_denied", 14, 250)))
+def fields(obj):
+    try:
+        import dataclasses
+        return ",".join("%s:%s" % (f.name, f.type) for f in dataclasses.fields(obj))
+    except Exception:
+        try:
+            return ",".join("%s:%s" % (p.name, p.annotation) for p in inspect.signature(obj).parameters.values())
+        except Exception as e:
+            return "fld_err:%r" % (e,)
 
-# d5: telemetry emission of tool completion status
-check("d5", "Telemetry emission sites that carry a tool completion status into terminal telemetry.",
-      lambda: (True, gscope("", r"\"tool\.completed\"|\"tool\.call\.completed\"", 14, 250)))
+
+def msrc(m):
+    try:
+        return inspect.getsource(m)
+    except Exception:
+        return ""
+
+
+def hits(m, pattern, cap=60):
+    rx = re.compile(pattern, re.I)
+    out = []
+    for i, line in enumerate(msrc(m).splitlines(), 1):
+        s = line.strip()
+        if s and rx.search(s):
+            out.append("L%d %s" % (i, s))
+        if len(out) >= cap:
+            break
+    return out
+
+
+POL = mod("openminion.services.agent.execution.policy")
+EXEC = mod("openminion.modules.tool.executor")
+BASE = mod("openminion.modules.tool.base")
+CONTR = mod("openminion.modules.tool.contracts")
+SEC = mod("openminion.modules.policy.runtime.security")
+TELSCH = mod("openminion.modules.telemetry.schemas")
+TELMETA = mod("openminion.modules.telemetry.trace.metadata")
+ERRS = mod("openminion.modules.tool.errors")
+RT = mod("openminion.services.agent.execution.runtime")
+
+blob1 = []
+for nm, o in (("fatc", getattr(POL, "filter_allowed_tool_calls", None)),
+              ("bpa", getattr(POL, "build_policy_adapter", None)),
+              ("retr", getattr(EXEC, "record_external_tool_results", None)),
+              ("acp", getattr(TELMETA, "apply_content_policy", None))):
+    if o is not None:
+        blob1.append("%s=%s" % (nm, flat(o)))
+for nm, o in (("TER", getattr(BASE, "ToolExecutionResult", None)),
+              ("TEC", getattr(BASE, "ToolExecutionContext", None)),
+              ("PTC", getattr(CONTR, "ProviderToolCall", None)),
+              ("TBS", getattr(SEC, "ToolBudgetState", None)),
+              ("TBP", getattr(SEC, "ToolBudgetPolicy", None)),
+              ("TEv", getattr(TELSCH, "TelemetryEvent", None))):
+    if o is not None:
+        blob1.append("%s{%s}" % (nm, fields(o)))
+if SEC is not None and hasattr(SEC, "SecurityPolicyEngine"):
+    blob1.append("SPEinit=%s" % flat(SEC.SecurityPolicyEngine.__init__))
+emit("api", "key API signatures and dataclass fields", " | ".join(blob1))
+
+if EXEC is not None:
+    emit("exec", "executor denial/state source lines", "\n".join(hits(EXEC, r"deni|state|status")) or "(none)")
+if POL is not None:
+    emit("pol", "policy denial/state source lines", "\n".join(hits(POL, r"deni|state|status|error_code")) or "(none)")
+if RT is not None:
+    emit("rt", "runtime denial/state source lines", "\n".join(hits(RT, r"deni|state|status|record_external")) or "(none)")
+
+extra = []
+for label, m in (("base", BASE), ("contr", CONTR), ("sec", SEC), ("errs", ERRS)):
+    if m is not None:
+        hh = hits(m, r"deni|state|status|error_code|facts")
+        if hh:
+            extra.append("### " + label + "\n" + "\n".join(hh))
+emit("aux", "base/contracts/security/errors denial-state lines", "\n".join(extra) or "(none)")
+
+names = []
+for label, m in (("exec", EXEC), ("pol", POL), ("sec", SEC), ("base", BASE)):
+    if m is not None:
+        names.append(label + "=" + ",".join(sorted(n for n in dir(m) if not n.startswith("__"))))
+emit("names", "module public names", "\n".join(names))
 
 print("DONE")

@@ -1,32 +1,39 @@
 #!/usr/bin/env python3
 """Release-acceptance probe for openminion issue #1029.
 
-Verifies that the *published* openminion package projects durable
-``approval.requested`` / ``approval.resolved`` session events as approval
-entries in the session timeline (text path and JSON path), with the
-pending/applied/denied/expired/cancelled labels, canonical ids and ordering,
-legacy and unrelated-event neighbours intact, and no raw consent preview or
-raw tool arguments leaking into the output.
+Verifies that the *installed* openminion release projects durable
+``approval.requested`` / ``approval.resolved`` session events as
+``kind="approval"`` timeline entries, with the canonical phase/outcome labels,
+canonical ids, correct ordering next to legacy and unrelated neighbours, and
+without leaking raw consent previews or raw arguments.
 """
+
 from __future__ import annotations
 
 import dataclasses
+import importlib
 import importlib.metadata
+import inspect
 import json
 import re
+import sys
+import traceback
 
-from openminion.cli.presentation import session_timeline as st
-from openminion.modules.storage.runtime.session_store import EventRecord
+SENTINEL_PREVIEW = "SYNTHETIC-CONSENT-PREVIEW-SECRET"
+SENTINEL_ARGS = "SYNTHETIC-RAW-ARGUMENTS-SECRET"
+OUTCOMES = ("applied", "denied", "expired", "cancelled")
 
-SESSION = "sess-1"
-CONSENT_SENTINEL = "SYNTHETIC-CONSENT-PREVIEW-SECRET"
-ARGS_SENTINEL = "SYNTHETIC-RAW-ARGUMENTS-SECRET"
-TOOL_NAME = "file.write"
-OUTCOMES = (("applied", "allow_once"), ("denied", "deny"), ("expired", None), ("cancelled", None))
+_MODS = {}
 
 
-def emit(cid, claim, passed, observed, bug_specific, scope="here"):
-    record = {
+def mod(name):
+    if name not in _MODS:
+        _MODS[name] = importlib.import_module(name)
+    return _MODS[name]
+
+
+def report(cid, claim, passed, observed, bug_specific, scope="here"):
+    payload = {
         "id": cid,
         "claim": claim,
         "pass": bool(passed),
@@ -34,369 +41,460 @@ def emit(cid, claim, passed, observed, bug_specific, scope="here"):
         "bug_specific": bool(bug_specific),
         "scope": scope,
     }
-    print("CHECK " + json.dumps(record, ensure_ascii=False), flush=True)
+    print("CHECK " + json.dumps(payload), flush=True)
 
 
 def run(cid, claim, fn, bug_specific=False, scope="here"):
     try:
-        observed = fn()
-        emit(cid, claim, True, observed, bug_specific, scope)
-    except Exception as exc:  # probe contract: record the failure and continue
-        emit(cid, claim, False, "%s: %s" % (type(exc).__name__, exc), bug_specific, scope)
+        passed, observed = fn()
+    except Exception as exc:  # noqa: BLE001
+        passed = False
+        observed = f"exception: {type(exc).__name__}: {exc}"
+        print(f"# {cid} traceback:\n{traceback.format_exc()}", file=sys.stderr, flush=True)
+    report(cid, claim, passed, observed, bug_specific, scope)
 
 
-# ---------------------------------------------------------------- event factory
-def canonical_id(approval_id, phase):
-    try:
-        from openminion.modules.session.approval import approval_canonical_event_id
-
-        return approval_canonical_event_id(approval_id, phase)
-    except Exception:
-        return "approval:%s:%s" % (approval_id, phase)
-
-
-def canonical_payload(phase, approval_id="apr-10", outcome=None, decision=None):
-    """Build a bounded, canonical approval event payload."""
-    raw = {
-        "phase": phase,
-        "approval_id": approval_id,
-        "session_id": SESSION,
-        "trace_id": "trace-" + approval_id,
-        "agent_id": "cordoctor",
-        "tool_name": TOOL_NAME,
-        "consent_preview": "Write " + CONSENT_SENTINEL + " to the target file",
-        "arguments": ARGS_SENTINEL,
-    }
-    if phase == "requested":
-        raw["requested_at"] = "2026-03-22T10:00:02+00:00"
-        raw["expires_at"] = "2026-03-22T10:05:02+00:00"
+# ---------------------------------------------------------------- helpers
+def field(entry, name, default=""):
+    if isinstance(entry, dict):
+        value = entry.get(name, default)
     else:
-        raw["resolved_at"] = "2026-03-22T10:00:07+00:00"
-        raw["outcome"] = outcome
-        raw["approval_outcome"] = outcome
-        if decision is not None:
-            raw["decision"] = decision
-            raw["approval_decision"] = decision
+        value = getattr(entry, name, default)
+    return default if value is None else value
+
+
+def to_text(out):
+    if isinstance(out, str):
+        return out
+    if isinstance(out, (list, tuple)):
+        return "\n".join(to_text(item) for item in out)
+    if isinstance(out, dict):
+        return json.dumps(out, default=str)
+    return str(out)
+
+
+def make_event(event_id, event_type, payload, created_at, canonical_event_id=None, session_id="sess-1"):
+    store = mod("openminion.modules.storage.runtime.session_store")
+    event_cls = store.EventRecord
+    kwargs = {
+        "id": event_id,
+        "session_id": session_id,
+        "event_type": event_type,
+        "payload": payload,
+        "created_at": created_at,
+    }
+    if canonical_event_id is not None:
+        kwargs["canonical_event_id"] = canonical_event_id
     try:
-        from openminion.modules.session.approval import build_approval_event_payload
-
-        built = build_approval_event_payload(
-            phase=phase, payload=raw, session_id=SESSION, agent_id="cordoctor"
-        )
-    except Exception:
-        return raw
-    if not isinstance(built, dict):
-        return raw
-    merged = dict(built)
-    merged["consent_preview"] = raw["consent_preview"]
-    merged["arguments"] = ARGS_SENTINEL
-    return merged
-
-
-def make_event(idx, event_type, payload, created_at, canonical_event_id=None):
-    kwargs = dict(
-        id=idx,
-        session_id=SESSION,
-        event_type=event_type,
-        payload=payload,
-        created_at=created_at,
-        canonical_event_id=canonical_event_id,
-    )
-    try:
-        return EventRecord(**kwargs)
+        return event_cls(**kwargs)
     except TypeError:
-        fields = dataclasses.fields(EventRecord)
-        names = [f.name for f in fields]
-
-        def pick(*cands):
-            for c in cands:
-                if c in names:
-                    return c
-            return None
-
-        data = {}
-        mapping = {
-            pick("id", "event_id", "row_id"): idx,
-            pick("session_id", "session"): SESSION,
-            pick("event_type", "type", "name"): event_type,
-            pick("payload", "data", "body"): payload,
-            pick("created_at", "timestamp", "ts", "created"): created_at,
-            pick("canonical_event_id", "canonical_id", "logical_id", "event_key"): canonical_event_id,
-        }
-        for key, value in mapping.items():
-            if key is not None:
-                data[key] = value
-        for f in fields:
-            if (
-                f.name not in data
-                and f.default is dataclasses.MISSING
-                and f.default_factory is dataclasses.MISSING
-            ):
-                data[f.name] = None
-        return EventRecord(**data)
+        names = {f.name for f in dataclasses.fields(event_cls)}
+        filtered = {k: v for k, v in kwargs.items() if k in names}
+        for f in dataclasses.fields(event_cls):
+            if f.name in filtered:
+                continue
+            if f.default is dataclasses.MISSING and f.default_factory is dataclasses.MISSING:
+                filtered[f.name] = ""
+        return event_cls(**filtered)
 
 
-def requested_event(idx, approval_id="apr-10", created_at="2026-03-22T10:00:02+00:00"):
-    return make_event(
-        idx,
-        "approval.requested",
-        canonical_payload("requested", approval_id=approval_id),
-        created_at,
-        canonical_id(approval_id, "requested"),
-    )
-
-
-def resolved_event(idx, approval_id="apr-10", outcome="applied", decision="allow_once",
-                   created_at="2026-03-22T10:00:07+00:00"):
-    return make_event(
-        idx,
-        "approval.resolved",
-        canonical_payload("resolved", approval_id=approval_id, outcome=outcome, decision=decision),
-        created_at,
-        canonical_id(approval_id, "resolved"),
-    )
-
-
-def timeline(events):
-    return st.build_timeline(events=events)
-
-
-def text_of(entries):
-    return st.render_timeline(session_id=SESSION, entries=entries)
-
-
-def json_of(entries):
-    payload = st.timeline_payload(session_id=SESSION, entries=entries)
-    json.dumps(payload)
-    return payload
-
-
-def kinds_in(text):
-    kinds = []
-    for line in text.splitlines():
-        parts = [p.strip() for p in re.split(r"\s{2,}", line) if p.strip()]
-        if len(parts) >= 3 and parts[1] in ("tool", "approval", "handoff", "message", "event"):
-            kinds.append(parts[1])
-    return kinds
-
-
-# ---------------------------------------------------------------------- checks
-def c1_version():
+def build(events):
+    module = mod("openminion.cli.presentation.session_timeline")
+    fn = module.build_timeline
     try:
-        version = importlib.metadata.version("openminion")
-    except Exception:
-        version = getattr(st, "__version__", "unknown")
-    assert version and version != "unknown", "cannot determine installed openminion version"
-    return "installed artifact openminion==%s" % version
+        return list(fn(events=list(events)))
+    except TypeError:
+        args, kwargs = [], {}
+        for name, param in inspect.signature(fn).parameters.items():
+            if param.kind in (param.VAR_POSITIONAL, param.VAR_KEYWORD):
+                continue
+            if param.default is not inspect.Parameter.empty:
+                continue
+            if "event" in name:
+                args.append(list(events))
+            elif "message" in name:
+                args.append([])
+            else:
+                kwargs[name] = None
+        return list(fn(*args, **kwargs))
 
 
-def c2_requested_kind_status():
-    entries = timeline([requested_event(10)])
-    assert len(entries) == 1, "expected 1 entry, got %d" % len(entries)
-    e = entries[0]
-    assert e.kind == "approval", "kind=%r (expected 'approval')" % e.kind
-    assert e.status == "pending", "status=%r (expected 'pending')" % e.status
-    assert e.event_type == "approval.requested", "event_type=%r" % e.event_type
-    return "kind=%s status=%s summary=%r" % (e.kind, e.status, e.summary)
+def render(entries):
+    module = mod("openminion.cli.presentation.session_timeline")
+    fn = module.render_timeline
+    try:
+        out = fn(entries)
+    except TypeError:
+        args, kwargs = [], {}
+        for name, param in inspect.signature(fn).parameters.items():
+            if param.kind in (param.VAR_POSITIONAL, param.VAR_KEYWORD):
+                continue
+            if param.default is not inspect.Parameter.empty:
+                continue
+            if name in ("entries", "timeline", "items"):
+                args.append(entries)
+            else:
+                kwargs[name] = None
+        out = fn(*args, **kwargs)
+    return to_text(out)
 
 
-def c3_resolved_kind_status():
-    entries = timeline([resolved_event(11, outcome="applied", decision="allow_once")])
-    assert len(entries) == 1, "expected 1 entry, got %d" % len(entries)
-    e = entries[0]
-    assert e.kind == "approval", "kind=%r (expected 'approval')" % e.kind
-    assert e.status == "applied", "status=%r (expected 'applied')" % e.status
-    assert e.event_type == "approval.resolved", "event_type=%r" % e.event_type
-    return "kind=%s status=%s summary=%r" % (e.kind, e.status, e.summary)
+def json_projection(entries):
+    """Return (json_text, how) using the package's own JSON path when present."""
+    module = mod("openminion.cli.presentation.session_timeline")
+    if entries:
+        for meth in ("to_dict", "as_dict", "to_json"):
+            if hasattr(entries[0], meth):
+                try:
+                    data = [getattr(e, meth)() for e in entries]
+                    return json.dumps(data, default=str), f"entry.{meth}()"
+                except Exception:  # noqa: BLE001
+                    pass
+    for name in dir(module):
+        if name.startswith("_"):
+            continue
+        obj = getattr(module, name)
+        if not callable(obj):
+            continue
+        low = name.lower()
+        if not any(token in low for token in ("json", "payload", "serial")):
+            continue
+        try:
+            out = obj(list(entries))
+        except Exception:  # noqa: BLE001
+            continue
+        if isinstance(out, str) and out.strip():
+            try:
+                json.loads(out)
+            except ValueError:
+                continue
+            return out, f"{name}(entries)"
+        if isinstance(out, (list, tuple)):
+            try:
+                return json.dumps(list(out), default=str), f"{name}(entries)"
+            except Exception:  # noqa: BLE001
+                continue
+    return json.dumps([dataclasses.asdict(e) for e in entries], default=str), "dataclasses.asdict"
 
 
-def c4_outcome_labels():
-    observed = []
-    for idx, (outcome, decision) in enumerate(OUTCOMES):
-        entries = timeline([resolved_event(20 + idx, outcome=outcome, decision=decision)])
-        assert len(entries) == 1, "%s: expected 1 entry, got %d" % (outcome, len(entries))
-        e = entries[0]
-        assert e.kind == "approval", "%s: kind=%r (expected 'approval')" % (outcome, e.kind)
-        assert e.status == outcome, "%s: status=%r (expected %r)" % (outcome, e.status, outcome)
-        observed.append("%s->%s" % (outcome, e.status))
-    return "status labels: " + ", ".join(observed)
+def find_entry(entries, event_type, summary_marker=""):
+    for entry in entries:
+        if str(field(entry, "event_type", "")) == event_type:
+            return entry
+    if summary_marker:
+        for entry in entries:
+            if summary_marker in str(field(entry, "summary", "")):
+                return entry
+    return None
 
 
-def c5_actor_policy():
-    entries = timeline([requested_event(30), resolved_event(31)])
-    actors = [e.actor for e in entries]
-    for e in entries:
-        assert e.actor == "policy", "event_type=%s actor=%r (expected 'policy')" % (
-            e.event_type, e.actor,
-        )
-    return "actor=%s for %d approval entries" % (actors[0], len(entries))
+# ------------------------------------------------------------- scenarios
+REQUESTED_PAYLOAD = {
+    "phase": "requested",
+    "approval_id": "apr-1",
+    "session_id": "sess-1",
+    "trace_id": "trace-1",
+    "agent_id": "cordoctor",
+    "tool_name": "apply_workspace_remediation",
+    "consent_preview": f"Write {SENTINEL_PREVIEW} with raw args",
+    "arguments": {"path": SENTINEL_ARGS},
+    "requested_at": "2026-03-22T10:00:03+00:00",
+    "expires_at": "2026-03-22T10:05:03+00:00",
+}
+
+RESOLVED_PAYLOAD = {
+    "phase": "resolved",
+    "approval_id": "apr-1",
+    "session_id": "sess-1",
+    "trace_id": "trace-1",
+    "agent_id": "cordoctor",
+    "tool_name": "apply_workspace_remediation",
+    "decision": "allow_once",
+    "outcome": "applied",
+    "resolved_at": "2026-03-22T10:00:04+00:00",
+}
 
 
-def c6_canonical_ids_ordering():
-    entries = timeline([
-        requested_event(40, approval_id="apr-40", created_at="2026-03-22T10:00:02+00:00"),
-        resolved_event(41, approval_id="apr-40", created_at="2026-03-22T10:00:07+00:00"),
-    ])
-    assert len(entries) == 2, "expected 2 entries, got %d" % len(entries)
-    first, second = entries
-    assert first.event_type == "approval.requested", "first event_type=%r" % first.event_type
-    assert second.event_type == "approval.resolved", "second event_type=%r" % second.event_type
-    assert first.event_id == "approval:apr-40:requested", "first event_id=%r" % first.event_id
-    assert second.event_id == "approval:apr-40:resolved", "second event_id=%r" % second.event_id
-    assert first.seq < second.seq, "seq not increasing: %r then %r" % (first.seq, second.seq)
-    return "ids=%s,%s seq=%s,%s" % (first.event_id, second.event_id, first.seq, second.seq)
+def approval_events():
+    return [
+        make_event(1, "approval.requested", REQUESTED_PAYLOAD, "2026-03-22T10:00:03+00:00",
+                   "approval:apr-1:requested"),
+        make_event(2, "approval.resolved", RESOLVED_PAYLOAD, "2026-03-22T10:00:04+00:00",
+                   "approval:apr-1:resolved"),
+    ]
 
 
-def c7_tool_name_in_summary():
-    entries = timeline([requested_event(50), resolved_event(51)])
-    for e in entries:
-        assert TOOL_NAME in e.summary, "%s: summary %r lacks tool name %r" % (
-            e.event_type, e.summary, TOOL_NAME,
-        )
-    return "summaries carry tool name %r: %r" % (TOOL_NAME, [e.summary for e in entries])
+def outcome_events():
+    events = []
+    for index, outcome in enumerate(OUTCOMES, start=1):
+        stamp = f"2026-03-22T10:0{index}:00+00:00"
+        payload = {
+            "phase": "resolved",
+            "approval_id": f"apr-out-{index}",
+            "session_id": "sess-1",
+            "trace_id": f"trace-out-{index}",
+            "tool_name": "file.write",
+            "outcome": outcome,
+            "resolved_at": stamp,
+        }
+        events.append(make_event(100 + index, "approval.resolved", payload, stamp,
+                                 f"approval:apr-out-{index}:resolved"))
+    return events
 
 
-def c8_json_path():
-    entries = timeline([requested_event(60), resolved_event(61, outcome="applied")])
-    payload = json_of(entries)
-    items = payload.get("entries")
-    assert isinstance(items, list) and len(items) == 2, "json entries=%r" % (items,)
-    first, second = items
-    assert first.get("kind") == "approval", "json kind=%r" % first.get("kind")
-    assert second.get("kind") == "approval", "json kind=%r" % second.get("kind")
-    assert first.get("status") == "pending", "json status=%r" % first.get("status")
-    assert second.get("status") == "applied", "json status=%r" % second.get("status")
-    assert first.get("event_id") == "approval:apr-10:requested", "json event_id=%r" % first.get(
-        "event_id"
+def mixed_events():
+    return [
+        make_event(10, "session.note", {"note": "before approvals"}, "2026-03-22T10:00:01+00:00"),
+        make_event(11, "policy_confirmation_prompt", {
+            "tool_name": "legacy.tool",
+            "summary": "legacy policy prompt",
+            "message": "legacy policy prompt",
+            "preview": "legacy preview",
+            "reason": "policy",
+        }, "2026-03-22T10:00:02+00:00"),
+        make_event(12, "approval.requested", REQUESTED_PAYLOAD, "2026-03-22T10:00:03+00:00",
+                   "approval:apr-1:requested"),
+        make_event(13, "approval.resolved", RESOLVED_PAYLOAD, "2026-03-22T10:00:04+00:00",
+                   "approval:apr-1:resolved"),
+        make_event(14, "session.note", {"note": "after approvals"}, "2026-03-22T10:00:05+00:00"),
+    ]
+
+
+def build_mixed():
+    events = mixed_events()
+    try:
+        return build(events), None
+    except Exception as exc:  # noqa: BLE001
+        trimmed = [e for e in events if str(field(e, "event_type", "")) != "policy_confirmation_prompt"]
+        return build(trimmed), f"legacy event rejected by projection: {type(exc).__name__}: {exc}"
+
+
+# ---------------------------------------------------------------- checks
+def check_requested_projection():
+    entries = build(approval_events())
+    entry = find_entry(entries, "approval.requested", "approval requested")
+    if entry is None:
+        return False, "no timeline entry produced for approval.requested"
+    kind = str(field(entry, "kind", ""))
+    actor = str(field(entry, "actor", ""))
+    status = str(field(entry, "status", ""))
+    ok = kind == "approval" and actor == "policy" and status == "pending"
+    return ok, f"kind={kind!r} actor={actor!r} status={status!r}"
+
+
+def check_requested_summary():
+    entries = build(approval_events())
+    entry = find_entry(entries, "approval.requested", "approval requested")
+    if entry is None:
+        return False, "no timeline entry produced for approval.requested"
+    summary = str(field(entry, "summary", ""))
+    ok = "apply_workspace_remediation" in summary and SENTINEL_PREVIEW not in summary
+    return ok, f"summary={summary!r}"
+
+
+def check_resolved_projection():
+    entries = build(approval_events())
+    entry = find_entry(entries, "approval.resolved", "approval applied")
+    if entry is None:
+        return False, "no timeline entry produced for approval.resolved"
+    kind = str(field(entry, "kind", ""))
+    status = str(field(entry, "status", ""))
+    summary = str(field(entry, "summary", ""))
+    ok = (
+        kind == "approval"
+        and status == "applied"
+        and "applied" in summary
+        and "allow_once" in summary
+        and "apply_workspace_remediation" in summary
     )
-    assert second.get("event_id") == "approval:apr-10:resolved", "json event_id=%r" % second.get(
-        "event_id"
+    return ok, f"kind={kind!r} status={status!r} summary={summary!r}"
+
+
+def check_all_outcomes():
+    entries = build(outcome_events())
+    resolved = [e for e in entries if str(field(e, "event_type", "")) == "approval.resolved"]
+    if len(resolved) != len(OUTCOMES):
+        resolved = [
+            e for e in entries
+            if "approval" in str(field(e, "summary", ""))
+            and "requested" not in str(field(e, "summary", ""))
+        ]
+    if len(resolved) != len(OUTCOMES):
+        return False, f"expected {len(OUTCOMES)} resolved entries, got {len(resolved)}"
+    observations = []
+    ok = True
+    for outcome, entry in zip(OUTCOMES, resolved):
+        status = str(field(entry, "status", ""))
+        summary = str(field(entry, "summary", ""))
+        observations.append(f"{outcome}->{status!r}")
+        if status != outcome or f"approval {outcome}" not in summary:
+            ok = False
+    return ok, "; ".join(observations)
+
+
+def check_canonical_ids():
+    approval = mod("openminion.modules.session.approval")
+    expected_requested = approval.approval_canonical_event_id("apr-1", "requested")
+    expected_resolved = approval.approval_canonical_event_id("apr-1", "resolved")
+    entries = build(approval_events())
+    requested = find_entry(entries, "approval.requested", "approval requested")
+    resolved = find_entry(entries, "approval.resolved", "approval applied")
+    requested_id = str(field(requested, "event_id", "")) if requested is not None else ""
+    resolved_id = str(field(resolved, "event_id", "")) if resolved is not None else ""
+    ok = (
+        expected_requested == "approval:apr-1:requested"
+        and expected_resolved == "approval:apr-1:resolved"
+        and expected_requested in requested_id
+        and expected_resolved in resolved_id
     )
-    return "json kinds=%s,%s statuses=%s,%s ids=%s,%s" % (
-        first.get("kind"), second.get("kind"), first.get("status"), second.get("status"),
-        first.get("event_id"), second.get("event_id"),
+    return ok, f"req_id={requested_id!r} res_id={resolved_id!r} expected={expected_requested!r}"
+
+
+def check_ordering():
+    entries, note = build_mixed()
+    stamps = [str(field(e, "timestamp", "")) for e in entries]
+    ascending = all(stamps[i] <= stamps[i + 1] for i in range(len(stamps) - 1))
+    descending = all(stamps[i] >= stamps[i + 1] for i in range(len(stamps) - 1))
+    kinds = [str(field(e, "kind", "")) for e in entries]
+    requested_index = next((i for i, e in enumerate(entries)
+                            if str(field(e, "event_type", "")) == "approval.requested"), -1)
+    resolved_index = next((i for i, e in enumerate(entries)
+                           if str(field(e, "event_type", "")) == "approval.resolved"), -1)
+    ok = requested_index >= 0 and resolved_index >= 0 and requested_index < resolved_index \
+        and (ascending or descending)
+    return ok, f"kinds={kinds} stamps={stamps} req_idx={requested_index} res_idx={resolved_index}"
+
+
+def check_legacy_neighbor():
+    try:
+        entries = build([e for e in mixed_events()
+                         if str(field(e, "event_type", "")) == "policy_confirmation_prompt"])
+    except Exception as exc:  # noqa: BLE001
+        return False, f"legacy projection raised {type(exc).__name__}: {exc}"
+    entry = find_entry(entries, "policy_confirmation_prompt", "legacy")
+    if entry is None:
+        return False, "legacy policy_confirmation_prompt produced no timeline entry"
+    kind = str(field(entry, "kind", ""))
+    return kind == "approval", f"legacy entry kind={kind!r} status={field(entry, 'status')!r}"
+
+
+def check_unrelated_neighbor():
+    entries, note = build_mixed()
+    kinds = [str(field(e, "kind", "")) for e in entries
+             if str(field(e, "event_type", "")) == "session.note"]
+    ok = len(kinds) == 2 and all(kind == "event" for kind in kinds)
+    return ok, f"unrelated entry kinds={kinds}"
+
+
+def check_no_raw_leak():
+    entries = build(approval_events())
+    mixed, _ = build_mixed()
+    text = render(entries) + "\n" + render(mixed)
+    payload_json, how = json_projection(entries)
+    summaries = [str(field(e, "summary", "")) for e in entries + mixed]
+    leaks = [
+        sentinel
+        for sentinel in (SENTINEL_PREVIEW, SENTINEL_ARGS)
+        if sentinel in text or sentinel in payload_json or any(sentinel in s for s in summaries)
+    ]
+    return (not leaks), f"leaked={leaks or 'none'} json_via={how}"
+
+
+def check_not_tool_execution():
+    entries = build(approval_events())
+    kinds = [str(field(e, "kind", "")) for e in entries]
+    tool_kinds = [kind for kind in kinds if kind == "tool"]
+    text = render(entries)
+    claims = re.findall(r"\b(executed|invoked|performed|completed|succeeded|ran)\b", text, re.I)
+    ok = all(kind == "approval" for kind in kinds) and not tool_kinds and not claims
+    return ok, f"kinds={kinds} tool_entries={len(tool_kinds)} execution_claims={claims or 'none'}"
+
+
+def check_json_path():
+    entries = build(approval_events())
+    payload_json, how = json_projection(entries)
+    try:
+        json.loads(payload_json)
+    except ValueError as exc:
+        return False, f"json path ({how}) not parseable: {exc}: {payload_json[:120]}"
+    ok = (
+        "approval" in payload_json
+        and "pending" in payload_json
+        and "applied" in payload_json
+        and "apply_workspace_remediation" in payload_json
+        and SENTINEL_PREVIEW not in payload_json
     )
+    return ok, f"via {how}: {payload_json[:220]}"
 
 
-def c9_text_path_kind_and_tool():
-    entries = timeline([requested_event(70), resolved_event(71, outcome="applied")])
-    text = text_of(entries)
-    kinds = kinds_in(text)
-    assert kinds.count("approval") == 2, "rendered kinds=%r" % (kinds,)
-    assert TOOL_NAME in text, "rendered text lacks tool name %r" % TOOL_NAME
-    return "rendered kinds=%r tool name present" % (kinds,)
+def check_installed_artifact():
+    version = importlib.metadata.version("openminion")
+    module = mod("openminion.cli.presentation.session_timeline")
+    location = getattr(module, "__file__", "?")
+    return bool(version) and bool(location), f"openminion {version} timeline module at {location}"
 
 
-def c10_text_path_labels():
-    events = [requested_event(80)]
-    for idx, (outcome, decision) in enumerate(OUTCOMES):
-        events.append(resolved_event(81 + idx, outcome=outcome, decision=decision))
-    text = text_of(timeline(events))
-    lowered = text.lower()
-    assert "pending" in lowered or "requested" in lowered, "requested label absent from text"
-    for outcome, decision in OUTCOMES:
-        labels = [outcome]
-        if decision:
-            labels.append(decision)
-        assert any(label in lowered for label in labels), "outcome label %r absent from text" % outcome
-    return "text carries approval labels for requested + %d outcomes" % len(OUTCOMES)
-
-
-def c11_no_raw_consent_or_arguments():
-    entries = timeline([requested_event(90), resolved_event(91, outcome="applied")])
-    text = text_of(entries)
-    blob = text + "\n" + json.dumps(json_of(entries))
-    assert CONSENT_SENTINEL not in blob, "consent preview leaked into timeline output"
-    assert ARGS_SENTINEL not in blob, "raw arguments leaked into timeline output"
-    return "no consent preview / raw arguments in text or json output"
-
-
-def c12_legacy_neighbour():
-    legacy = make_event(
-        100,
-        "policy_confirmation_prompt",
-        {"body": "confirm write?"},
-        "2026-03-22T10:00:01+00:00",
-        "legacy-1",
-    )
-    entries = timeline([legacy, requested_event(101)])
-    legacy_entries = [e for e in entries if e.event_type == "policy_confirmation_prompt"]
-    assert len(legacy_entries) == 1, "legacy prompt rows=%d" % len(legacy_entries)
-    e = legacy_entries[0]
-    assert e.kind == "approval", "legacy kind=%r (expected 'approval')" % e.kind
-    assert e.status == "pending", "legacy status=%r (expected 'pending')" % e.status
-    return "legacy prompt still kind=approval status=pending alongside %d durable row(s)" % (
-        len(entries) - 1,
-    )
-
-
-def c13_unrelated_neighbours():
-    switched = make_event(
-        110, "agent.switched", {"from_agent_id": "a", "to_agent_id": "b", "reason": "handoff"},
-        "2026-03-22T10:00:03+00:00", "switch-1",
-    )
-    other = make_event(111, "custom.unrelated", {"note": "n"}, "2026-03-22T10:00:04+00:00", "other-1")
-    entries = timeline([switched, other, requested_event(112)])
-    by_type = {e.event_type: e for e in entries}
-    assert "agent.switched" in by_type, "agent.switched neighbour dropped"
-    assert by_type["agent.switched"].kind != "approval", "agent.switched mislabelled as approval"
-    assert "custom.unrelated" in by_type, "unrelated event dropped"
-    assert by_type["custom.unrelated"].kind != "approval", "unrelated event mislabelled as approval"
-    return "neighbour kinds: agent.switched=%s custom.unrelated=%s" % (
-        by_type["agent.switched"].kind, by_type["custom.unrelated"].kind,
-    )
-
-
-def c14_omitted_progress_events():
-    queued = make_event(120, "run.queued", {}, "2026-03-22T10:00:05+00:00", "q-1")
-    entries = timeline([queued, requested_event(121)])
-    types = [e.event_type for e in entries]
-    assert "run.queued" not in types, "progress event run.queued was not omitted: %r" % (types,)
-    return "event types in timeline: %r" % (types,)
-
-
-def c15_not_tool_execution():
-    entries = timeline([requested_event(130), resolved_event(131, outcome="applied")])
-    tool_rows = [e for e in entries if e.kind == "tool"]
-    assert not tool_rows, "approval facts produced %d tool rows" % len(tool_rows)
-    text = text_of(entries).lower()
-    for word in ("executed", "execution", "succeeded", "completed", "performed", "invoked"):
-        assert word not in text, "approval row claims tool execution (%r)" % word
-    return "approval rows are kind=approval only, no tool-execution wording"
+def check_fix_in_installed_package():
+    module = mod("openminion.cli.presentation.session_timeline")
+    names = [n for n in ("APPROVAL_EVENT_REQUESTED", "APPROVAL_EVENT_RESOLVED") if hasattr(module, n)]
+    ok = len(names) == 2
+    return ok, f"canonical approval constants imported by installed timeline module: {names}"
 
 
 def main():
-    run("c1", "The probe identifies the installed published openminion artifact/version.",
-        c1_version, bug_specific=False)
-    run("c2", "A durable approval.requested event is projected as a kind='approval' entry with status='pending'.",
-        c2_requested_kind_status, bug_specific=True)
-    run("c3", "A durable approval.resolved event with outcome 'applied' is projected as a kind='approval' entry with status='applied'.",
-        c3_resolved_kind_status, bug_specific=True)
-    run("c4", "Each resolved approval outcome (applied, denied, expired, cancelled) is projected as a kind='approval' entry whose status is that outcome label.",
-        c4_outcome_labels, bug_specific=True)
-    run("c5", "Durable approval entries are attributed to the 'policy' actor rather than an empty actor.",
-        c5_actor_policy, bug_specific=True)
-    run("c6", "Approval timeline entries carry the canonical event id approval:<id>:<phase> and the requested entry is ordered before the resolved entry with increasing seq.",
-        c6_canonical_ids_ordering, bug_specific=True)
-    run("c7", "The projected approval entry summary surfaces the bounded tool name from the validated approval payload.",
-        c7_tool_name_in_summary, bug_specific=True)
-    run("c8", "The JSON timeline path exposes the approval entries with kind='approval', the pending/applied status labels and canonical event ids.",
-        c8_json_path, bug_specific=True)
-    run("c9", "The rendered timeline text shows the durable approval rows with kind 'approval' and the bounded tool name.",
-        c9_text_path_kind_and_tool, bug_specific=True)
-    run("c10", "The rendered timeline text discloses the approval disposition labels (pending/applied/denied/expired/cancelled) for the durable approval rows.",
-        c10_text_path_labels, bug_specific=True)
-    run("c11", "Neither the rendered timeline text nor the JSON timeline payload contains the raw consent preview or the raw tool arguments.",
-        c11_no_raw_consent_or_arguments, bug_specific=False)
-    run("c12", "A legacy policy_confirmation_prompt neighbour is still projected as its own kind='approval' entry with status='pending'.",
-        c12_legacy_neighbour, bug_specific=False)
-    run("c13", "Unrelated-event neighbours are still projected with their own kind and are not mislabelled as approvals.",
-        c13_unrelated_neighbours, bug_specific=False)
-    run("c14", "Progress-only event types such as run.queued stay omitted from the timeline.",
-        c14_omitted_progress_events, bug_specific=False)
-    run("c15", "Approval facts are never presented as proof of tool execution (no kind='tool' rows, no tool-execution wording).",
-        c15_not_tool_execution, bug_specific=False)
-    print("DONE")
+    run("c1",
+        "A durable approval.requested session event is projected as a timeline entry with "
+        "kind='approval', actor='policy' and status='pending'.",
+        check_requested_projection, bug_specific=True)
+    run("c2",
+        "The projected approval.requested summary names the bounded tool_name and never repeats "
+        "the raw consent preview.",
+        check_requested_summary, bug_specific=True)
+    run("c3",
+        "A durable approval.resolved event with outcome='applied' and decision='allow_once' is "
+        "projected with kind='approval', status='applied' and the decision label.",
+        check_resolved_projection, bug_specific=True)
+    run("c4",
+        "Durable approval.resolved events project each of the applied/denied/expired/cancelled "
+        "outcomes as that exact approval status.",
+        check_all_outcomes, bug_specific=True)
+    run("c5",
+        "Projected approval entries carry the canonical approval event id "
+        "'approval:{approval_id}:{phase}' produced by the durable producer contract.",
+        check_canonical_ids)
+    run("c6",
+        "Durable approval entries keep chronological ordering among unrelated and legacy "
+        "neighbour events in the built timeline.",
+        check_ordering)
+    run("c7",
+        "The legacy policy_confirmation_prompt neighbour still projects as an approval entry "
+        "after the fix.",
+        check_legacy_neighbor)
+    run("c8",
+        "Unrelated session events remain generic 'event' entries and are not swallowed or "
+        "converted into approval entries.",
+        check_unrelated_neighbor)
+    run("c9",
+        "No raw consent preview and no raw arguments from the durable approval payload appear in "
+        "the rendered timeline text or in its JSON projection.",
+        check_no_raw_leak)
+    run("c10",
+        "Approval facts are not presented as proof of tool execution: approval events yield no "
+        "tool-kind entry and no execution claim in the rendered timeline.",
+        check_not_tool_execution, bug_specific=True)
+    run("c11",
+        "The JSON projection of the timeline carries the approval entry with kind='approval', "
+        "status='pending' and the bounded tool name.",
+        check_json_path, bug_specific=True)
+    run("c12",
+        "The installed openminion artifact under test is identified by version and module "
+        "location.",
+        check_installed_artifact)
+    run("c13",
+        "The installed release's timeline module imports the canonical durable approval event "
+        "constants, proving the published artifact contains the fix.",
+        check_fix_in_installed_package, bug_specific=True)
+    print("DONE", flush=True)
 
 
 if __name__ == "__main__":

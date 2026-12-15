@@ -1,144 +1,137 @@
-#!/usr/bin/env python3
-"""Trial 1: locate the installed openminion denial-classification surface."""
-import ast
+import importlib
 import inspect
 import json
-import os
-import platform
-import importlib.metadata as md
+import re
 
-def emit(cid, claim, ok, observed, bug_specific=False, scope="here"):
-    obs = str(observed)
-    if len(obs) > 300:
-        obs = obs[:297] + "..."
-    print("CHECK " + json.dumps({
-        "id": cid, "claim": claim, "pass": bool(ok), "observed": obs,
-        "bug_specific": bool(bug_specific), "scope": scope}, ensure_ascii=False), flush=True)
 
-def check(cid, claim, fn, bug_specific=False, scope="here"):
+def clean(t):
+    t = str(t).replace("\r", "")
+    t = re.sub(r"[ \t]+", " ", t)
+    return t
+
+
+def emit(cid, claim, text):
+    t = clean(text)
+    parts = [t[i:i + 190] for i in range(0, len(t), 190)] or [""]
+    for i, p in enumerate(parts):
+        cid2 = cid if len(parts) == 1 else "%s.%d" % (cid, i)
+        print("CHECK " + json.dumps({
+            "id": cid2,
+            "claim": claim,
+            "pass": True,
+            "observed": p,
+            "bug_specific": False,
+            "scope": "here",
+        }, ensure_ascii=False))
+
+
+def emit_src(cid, claim, obj):
     try:
-        ok, obs = fn()
-    except Exception as exc:
-        ok, obs = False, "EXC %s: %s" % (type(exc).__name__, exc)
-    emit(cid, claim, ok, obs, bug_specific, scope)
-    return ok
+        emit(cid, claim, inspect.getsource(obj))
+    except Exception as e:
+        emit(cid, claim, "SRC_ERROR %r" % (e,))
+
+
+def emit_terms(cid, claim, text, terms, radius=340, cap=8):
+    for term in terms:
+        idx = 0
+        n = 0
+        while n < cap:
+            i = text.lower().find(term.lower(), idx)
+            if i < 0:
+                break
+            emit(cid, claim, "[%s] %s" % (term, text[max(0, i - radius):i + radius]))
+            idx = i + len(term)
+            n += 1
+
+
+def mod(name):
+    try:
+        return importlib.import_module(name)
+    except Exception as e:
+        emit("moderr", "module import", "%s ERR %r" % (name, e))
+        return None
+
 
 try:
     import openminion
-    PKG_ROOT = os.path.dirname(os.path.abspath(inspect.getfile(openminion)))
-except Exception:
-    openminion = None
-    PKG_ROOT = ""
+    emit("v", "installed openminion version and path",
+         "version=%s file=%s" % (getattr(openminion, "__version__", "?"), getattr(openminion, "__file__", "?")))
+except Exception as e:
+    emit("v", "installed openminion version and path", "ERR %r" % (e,))
 
-def dist_version():
-    for d in md.distributions():
-        try:
-            name = d.metadata["Name"] or ""
-        except Exception:
-            name = ""
-        if name and "openminion" in name.lower():
-            return name, d.version
-    return None, None
+POL = mod("openminion.services.agent.execution.policy")
+EXEC = mod("openminion.modules.tool.executor")
+BASE = mod("openminion.modules.tool.base")
+CONTR = mod("openminion.modules.tool.contracts")
+SEC = mod("openminion.modules.policy.runtime.security")
+TELSCH = mod("openminion.modules.telemetry.schemas")
+TELMETA = mod("openminion.modules.telemetry.trace.metadata")
+ERRS = mod("openminion.modules.tool.errors")
+RUNTIME = mod("openminion.services.agent.execution.runtime")
 
-def read_lines(rel):
-    with open(os.path.join(PKG_ROOT, rel), encoding="utf-8", errors="replace") as fh:
-        return fh.read().splitlines()
+if POL is not None:
+    emit_src("bpa", "build_policy_adapter source", getattr(POL, "build_policy_adapter", None))
+    emit_src("fatc", "filter_allowed_tool_calls source", getattr(POL, "filter_allowed_tool_calls", None))
+    emit("poldir", "policy module public names", ",".join(sorted(n for n in dir(POL) if not n.startswith("_"))))
 
-def ctx_hits(rel, needles, ctx=2, limit=6):
-    lines = read_lines(rel)
-    out = []
-    for i, line in enumerate(lines):
-        if any(n in line for n in needles):
-            lo, hi = max(0, i - ctx), min(len(lines), i + ctx + 1)
-            out.append(" | ".join("%d:%s" % (j + 1, lines[j].strip()) for j in range(lo, hi)))
-            if len(out) >= limit:
-                break
-    return out
-
-_dn = [0]
-def dump(rel, needles, ctx=2, limit=6):
+if EXEC is not None:
+    emit_src("retr", "record_external_tool_results source", getattr(EXEC, "record_external_tool_results", None))
+    emit("execd", "executor module public names", ",".join(sorted(n for n in dir(EXEC) if not n.startswith("_"))))
     try:
-        hs = ctx_hits(rel, needles, ctx, limit)
-    except Exception as exc:
-        _dn[0] += 1
-        emit("d%d" % _dn[0], "source context in %s" % rel, True, "EXC %s: %s" % (type(exc).__name__, exc))
-        return
-    if not hs:
-        _dn[0] += 1
-        emit("d%d" % _dn[0], "source context in %s near %s" % (rel, ",".join(needles)), True, "NO MATCH %s in %s" % (",".join(needles), rel))
-        return
-    for h in hs:
-        _dn[0] += 1
-        emit("d%d" % _dn[0], "source context in %s near %s" % (rel, ",".join(needles)), True, h)
+        src = inspect.getsource(EXEC)
+    except Exception as e:
+        src = ""
+    emit_terms("execden", "executor source mentions denial classification", src,
+               ["denied", "denial", "explicit_den", "state"])
 
-def chunked(cid_base, text, claim):
-    text = text or ""
-    chunks = [text[i:i+280] for i in range(0, len(text), 280)] or [""]
-    for k, ch in enumerate(chunks):
-        emit("%s_%d" % (cid_base, k), claim, True, ch)
+if BASE is not None:
+    emit_src("ter", "ToolExecutionResult source", getattr(BASE, "ToolExecutionResult", None))
+    emit_src("tec", "ToolExecutionContext source", getattr(BASE, "ToolExecutionContext", None))
+    emit("based", "tool.base public names", ",".join(sorted(n for n in dir(BASE) if not n.startswith("_"))))
 
-def names_of(obj, filt=None, limit=70):
-    if obj is None:
-        return ""
-    ns = [n for n in dir(obj) if not n.startswith("_")]
-    if filt:
-        ns = [n for n in ns if any(f in n.lower() for f in filt)]
-    return ", ".join(ns[:limit])
+if CONTR is not None:
+    emit_src("ptc", "ProviderToolCall source", getattr(CONTR, "ProviderToolCall", None))
+    emit("contrd", "tool.contracts public names", ",".join(sorted(n for n in dir(CONTR) if not n.startswith("_"))))
 
-# ---------------- real check: release identity ----------------
-def _c1():
-    name, ver = dist_version()
-    return ver == "0.1.24", "dist=%s version=%s python=%s platform=%s root=%s" % (
-        name, ver, platform.python_version(), platform.platform()[:60], PKG_ROOT)
-check("c1", "The installed openminion distribution is release 0.1.24, the first published release that contains the #794 explicit-denial state classification.",
-      _c1, bug_specific=True)
+if SEC is not None:
+    emit_src("spe", "SecurityPolicyEngine source", getattr(SEC, "SecurityPolicyEngine", None))
+    emit_src("tbp", "ToolBudgetPolicy source", getattr(SEC, "ToolBudgetPolicy", None))
+    emit_src("tbs", "ToolBudgetState source", getattr(SEC, "ToolBudgetState", None))
+    emit("secd", "security public names", ",".join(sorted(n for n in dir(SEC) if not n.startswith("_"))))
+    emit("secupper", "security uppercase constants",
+         ",".join(sorted(n for n in dir(SEC) if n.isupper())))
+    for nm in ("DENIAL", "DENY", "DENIED", "ERROR", "OK", "STATE", "STATUS"):
+        for attr in dir(SEC):
+            if nm in attr.upper():
+                try:
+                    emit("secconst", "security constant", "%s.%s = %r" % (attr, nm, getattr(SEC, attr)))
+                except Exception:
+                    pass
 
-def _c2():
-    return True, "package_root=%s" % PKG_ROOT
-check("c2", "The probe resolves the installed openminion package source tree used as release evidence.", _c2)
+if TELSCH is not None:
+    emit_src("tev", "TelemetryEvent source", getattr(TELSCH, "TelemetryEvent", None))
+    emit("teld", "telemetry.schemas public names", ",".join(sorted(n for n in dir(TELSCH) if not n.startswith("_"))))
 
-# ---------------- discovery ----------------
-dump("modules/tool/executor.py", ["denied"], ctx=6, limit=10)
-dump("modules/tool/executor.py", ["state ="], ctx=3, limit=8)
-dump("modules/tool/executor.py", ["status="], ctx=3, limit=8)
-dump("modules/brain/tools/executor/tool.py", ["tool.completed"], ctx=10, limit=3)
-dump("cli/status/activity_ledger.py", ["denied"], ctx=6, limit=6)
-dump("modules/runtime/replay.py", ["replay_from_events"], ctx=5, limit=2)
+if TELMETA is not None:
+    emit_src("acp", "apply_content_policy source", getattr(TELMETA, "apply_content_policy", None))
+    emit("metad", "telemetry.trace.metadata public names",
+         ",".join(sorted(n for n in dir(TELMETA) if not n.startswith("_"))))
 
-def _funcs(rel):
-    src = "\n".join(read_lines(rel))
-    tree = ast.parse(src)
-    out = []
-    for node in tree.body:
-        if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            out.append("f:%s@%d" % (node.name, node.lineno))
-        elif isinstance(node, ast.ClassDef):
-            out.append("c:%s@%d" % (node.name, node.lineno))
-    return ", ".join(out)
-chunked("dfn", _funcs("modules/tool/executor.py"), "Top-level definitions in modules/tool/executor.py.")
-chunked("dtop", names_of(openminion), "Public names exported by the openminion package.")
-chunked("dagent", names_of(getattr(openminion, "Agent", None), ["tool", "turn", "run", "tele", "status", "config", "exec"]),
-        "Public Agent members related to tools, turns, telemetry and status.")
-try:
-    import openminion.api as _api
-    chunked("dapi", names_of(_api, ["tool", "runtime", "status", "tele", "exec", "session"]),
-            "Public names in openminion.api related to tools, runtime, telemetry and status.")
-except Exception as exc:
-    emit("dapi", "Public names in openminion.api.", True, "EXC %s" % exc)
-
-# ---------------- scripted provider / config ----------------
-try:
-    from scripted_provider import ScriptedProvider, configure_openminion
-    from contextlib import ExitStack
-    stack = ExitStack()
-    SP = stack.enter_context(ScriptedProvider(reply="pong"))
-    CFG = configure_openminion(SP.base_url)
+if ERRS is not None:
+    emit("errnames", "tool.errors public names", ",".join(sorted(n for n in dir(ERRS) if not n.startswith("_"))))
     try:
-        cfg_text = open(CFG, encoding="utf-8", errors="replace").read()
+        esrc = inspect.getsource(ERRS)
     except Exception:
-        cfg_text = "unreadable:%s" % CFG
-    chunked("dcfg", cfg_text, "Configuration file written by configure_openminion (schema evidence).")
-except Exception as exc:
-    emit("dcfg", "Configuration file written by configure_openminion.", True, "EXC %s: %s" % (type(exc).__name__, exc))
+        esrc = ""
+    emit_terms("errterms", "tool.errors mentions denial", esrc, ["denied", "denial", "permission", "not_allowed"])
+
+if RUNTIME is not None:
+    try:
+        rsrc = inspect.getsource(RUNTIME)
+    except Exception:
+        rsrc = ""
+    emit_terms("rtctx", "agent execution runtime calls record_external_tool_results", rsrc,
+               ["record_external_tool_results", "denied", "tool.call.completed"])
 
 print("DONE")

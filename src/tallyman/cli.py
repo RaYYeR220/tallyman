@@ -124,9 +124,9 @@ def cmd_review(a: argparse.Namespace) -> int:
     if not v:
         print(f"no recorded verdict for #{a.issue}")
         return 1
-    outcome = "confirmed" if a.confirm else "probe-error"
+    outcome = "confirmed" if a.confirm else "inconclusive" if a.inconclusive else "probe-error"
     store.write_json(store.results_dir(a.issue) / "review.json", {
-        "issue": a.issue, "verdict": v.verdict, "outcome": outcome, "note": a.confirm or a.probe_error,
+        "issue": a.issue, "verdict": v.verdict, "outcome": outcome, "note": a.confirm or a.inconclusive or a.probe_error,
         "probe_sha256": v.probe_sha256, "reviewed_at": datetime.now(timezone.utc).isoformat(timespec="seconds")})
     print(f"#{a.issue}: {v.verdict} reviewed as {outcome}")
     return 0
@@ -246,6 +246,7 @@ def main(argv: list[str] | None = None) -> int:
     g = rv.add_mutually_exclusive_group(required=True)
     g.add_argument("--confirm", metavar="NOTE", help="the verdict holds (what was checked by hand)")
     g.add_argument("--probe-error", metavar="NOTE", help="the probe, not the release, caused the verdict")
+    g.add_argument("--inconclusive", metavar="NOTE", help="neither the release nor the probe can be blamed from this run")
     rv.set_defaults(fn=cmd_review)
 
     rd = sub.add_parser("redecide", help="apply the current verdict rules to stored runs (no re-run)")

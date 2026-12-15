@@ -16,217 +16,89 @@
     "record_files": 2804,
     "checks": [
       {
-        "id": "s00",
-        "claim": "dump",
+        "id": "s0",
+        "claim": "stub optional blockchain deps",
         "pass": true,
-        "observed": "stubbed",
+        "observed": "web3,eth_abi,eth_utils,eth_typing,eth_account",
         "bug_specific": false,
         "scope": "here"
       },
       {
-        "id": "s01",
-        "claim": "dump",
+        "id": "d1",
+        "claim": "nonce helper accepts supported values and rejects malformed ones",
         "pass": true,
-        "observed": "module defs: _RpcFailure@31 _ChainMismatch@37 _PreparationReverted@43 _error@49 _rpc@64 _client@73 _chain_id@79 _inspect_data@86 inspect_blockchain@161 _build_prepared_transaction@242 _simulate_prepared_transaction@324 prepare_transaction@395 _signer_unavailable@497 _rpc_transaction@505 _l",
+        "observed": "ABSENT(no _pending_nonce helper)",
         "bug_specific": false,
         "scope": "here"
       },
       {
-        "id": "s01",
-        "claim": "dump",
+        "id": "d2",
+        "claim": "prepared transaction builder client usage",
         "pass": true,
-        "observed": "oad_signing_account@525 _digest_mismatch_terminal@539 _signer_mismatch_terminal@560 _validate_send_state@586 _receipt_terminal@619 _submit_transaction@664 _send_validated_transaction@730 send_transaction@829 _send_terminal@894 _receipt_data@955 _receipt_from_mapping@977",
+        "observed": "uses=['account.address', 'client.eth', 'client.to_checksum_address', 'request.contract_address', 'request.data', 'request.function_abi', 'request.function_args', 'request.kind', 'request.to_address', 'request.value_wei'] calls=['CallContext', '_PreparationReverted', '_chain_id', '_rpc', 'a",
         "bug_specific": false,
         "scope": "here"
       },
       {
-        "id": "s02",
-        "claim": "dump",
+        "id": "d3",
+        "claim": "blockchain config resolution source",
         "pass": true,
-        "observed": "env names: OPENMINION_VERSION",
+        "observed": "def resolve_blockchain_config(context: Any | None) -> BlockchainToolRuntimeConfig: return ( resolve_runtime_tool_config(context).blockchain or BlockchainToolRuntimeConfig() )",
         "bug_specific": false,
         "scope": "here"
       },
       {
-        "id": "s10",
-        "claim": "dump",
+        "id": "d4",
+        "claim": "structured result codes in runtime module",
         "pass": true,
-        "observed": "20| SEND_REQUEST_ADAPTER,\n21| CallContext,\n22| PreparedTransactionResult,\n23| ResolvedPreparedTransaction,\n24| SendTransactionArgs,\n25| )\n26| from .preparations import save_prepared_transaction\n27| from .schema_types import decimal_string, web3_hex_data\n28| from .transaction_schemas import",
+        "observed": "BROADCAST_UNKNOWN,CHAIN_MISMATCH,FEATURE_DISABLED,FEATURE_UNAVAILABLE,FEE_CAP_EXCEEDED,INVALID_ARGUMENT,POLICY_MODE_UNSUPPORTED,RECEIPT_PENDING,RPC_UNAVAILABLE,SIGNER_MISMATCH,SIGNER_UNAVAILABLE,SIMULATION_REVERTED,STALE_PREPARATION,TRANSACTION_REVERTED",
         "bug_specific": false,
         "scope": "here"
       },
       {
-        "id": "s10",
-        "claim": "dump",
+        "id": "d5",
+        "claim": "structured error helper source",
         "pass": true,
-        "observed": " preparation_digest\n31| class _RpcFailure(RuntimeError):\n32| def __init__(self, operation: str) -> None:\n33| self.operation = operation\n34| super().__init__(operation)\n37| class _ChainMismatch(RuntimeError):\n38| def __init__(self, observed_chain_id: int) -> None:\n39| self.observed_chain_id",
+        "observed": "def _error( code: str, message: str, details: Mapping[str, Any] | None = None ) -> dict[str, Any]: return { \"ok\": False, \"state\": \"failed\", \"error\": { \"code\": code, \"message\": message, \"retryable\": False, \"details\": dict(details or {}), }, }",
         "bug_specific": false,
         "scope": "here"
       },
       {
-        "id": "s10",
-        "claim": "dump",
+        "id": "d6",
+        "claim": "runtime module public names",
         "pass": true,
-        "observed": " = observed_chain_id\n40| super().__init__(str(observed_chain_id))\n43| class _PreparationReverted(RuntimeError):\n44| def __init__(self, revert: dict[str, Any]) -> None:\n45| self.revert = revert\n46| super().__init__(\"prepare\")\n49| def _error(\n50| code: str, message: str, details: Mapping[str",
+        "observed": "Any, CallContext, Callable, INSPECT_REQUEST_ADAPTER, Mapping, PREPARE_REQUEST_ADAPTER, PreparedTransactionResult, ResolvedPreparedTransaction, SEND_REQUEST_ADAPTER, SendTransactionArgs, ValidationError, _ChainMismatch, _PreparationReverted, _RpcFailure, _build_prepared_transaction, _chain_",
         "bug_specific": false,
         "scope": "here"
       },
       {
-        "id": "s10",
-        "claim": "dump",
+        "id": "d7",
+        "claim": "prepare request adapter fields",
         "pass": true,
-        "observed": ", Any] | None = None\n51| ) -> dict[str, Any]:\n52| return {\n53| \"ok\": False,\n54| \"state\": \"failed\",\n55| \"error\": {\n56| \"code\": code,\n57| \"message\": message,\n58| \"retryable\": False,\n59| \"details\": dict(details or {}),\n60| },\n61| }\n64| def _rpc(operation: str, call: Callable[[], Any]) -> Any:",
+        "observed": "",
         "bug_specific": false,
         "scope": "here"
       },
       {
-        "id": "s10",
-        "claim": "dump",
+        "id": "d8",
+        "claim": "blockchain related environment variable names",
         "pass": true,
-        "observed": "\n65| from web3.exceptions import Web3Exception\n67| try:\n68| return call()\n69| except (OSError, ValueError, Web3Exception) as exc:\n70| raise _RpcFailure(operation) from exc\n73| def _client(rpc_url: str) -> Any:\n74| from web3 import HTTPProvider, Web3\n76| return Web3(HTTPProvider(rpc_url))\n7",
+        "observed": "",
         "bug_specific": false,
         "scope": "here"
       },
       {
-        "id": "s10",
-        "claim": "dump",
+        "id": "d9",
+        "claim": "prepare_transaction source head",
         "pass": true,
-        "observed": "9| def _chain_id(web3: Any, expected_chain_id: int) -> int:\n80| observed = int(_rpc(\"chain_read\", lambda: web3.eth.chain_id))\n81| if observed != expected_chain_id:\n82| raise _ChainMismatch(observed)\n83| return observed\n86| def _inspect_data(request: Any, client: Any, chain_id: int) -> dict",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s10",
-        "claim": "dump",
-        "pass": true,
-        "observed": "[str, Any]:\n87| if request.action == \"chain_summary\":\n88| return {\n89| \"chain_id\": chain_id,\n90| \"latest_block_number\": decimal_string(\n91| _rpc(\"chain_read\", lambda: client.eth.block_number)\n92| ),\n93| }\n94| if request.action == \"native_balance\":\n95| address = client.to_checksum_address(r",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s10",
-        "claim": "dump",
-        "pass": true,
-        "observed": "equest.address)\n96| return {\n97| \"chain_id\": chain_id,\n98| \"address\": address,\n99| \"balance_wei\": decimal_string(\n100| _rpc(\"chain_read\", lambda: client.eth.get_balance(address))\n101| ),\n102| }\n103| if request.action == \"bytecode\":\n104| address = client.to_checksum_address(request.address)",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s10",
-        "claim": "dump",
-        "pass": true,
-        "observed": "\n105| bytecode = web3_hex_data(",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s20",
-        "claim": "dump",
-        "pass": true,
-        "observed": "242| def _build_prepared_transaction(\n243| request: Any,\n244| client: Any,\n245| account: Any,\n246| expected_chain_id: int,\n247| ) -> tuple[dict[str, Any], dict[str, Any] | None, dict[str, Any], int, int]:\n248| chain_id = _chain_id(client, expected_chain_id)\n249| sender = client.to_checksum",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s20",
-        "claim": "dump",
-        "pass": true,
-        "observed": "_address(account.address)\n250| if request.kind == \"contract_call\":\n251| recipient = client.to_checksum_address(request.contract_address)\n252| data = encode_function_call(client, request.function_abi, request.function_args)\n253| call_context = CallContext(\n254| function_abi=request.function",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s20",
-        "claim": "dump",
-        "pass": true,
-        "observed": "_abi,\n255| function_args=request.function_args,\n256| function_signature=abi_signature(request.function_abi),\n257| ).model_dump(mode=\"json\")\n258| else:\n259| recipient = client.to_checksum_address(request.to_address)\n260| data = \"0x\" if request.kind == \"native_transfer\" else request.data\n261",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s20",
-        "claim": "dump",
-        "pass": true,
-        "observed": "| call_context = None\n262| value = int(request.value_wei)\n263| nonce = int(\n264| _rpc(\"chain_read\", lambda: client.eth.get_transaction_count(sender, \"pending\"))\n265| )\n266| rpc_transaction = {\n267| \"chainId\": chain_id,\n268| \"from\": sender,\n269| \"to\": recipient,\n270| \"value\": value,\n271| \"n",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s20",
-        "claim": "dump",
-        "pass": true,
-        "observed": "once\": nonce,\n272| \"data\": data,\n273| }\n274| from web3.exceptions import ContractLogicError\n276| try:\n277| gas_limit = int(\n278| _rpc(\"estimate_gas\", lambda: client.eth.estimate_gas(rpc_transaction))\n279| )\n280| except _RpcFailure as exc:\n281| if isinstance(exc.__cause__, ContractLogicErro",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s20",
-        "claim": "dump",
-        "pass": true,
-        "observed": "r):\n282| raise _PreparationReverted(\n283| decode_revert_fact(\n284| client,\n285| revert_data_from_exception(exc.__cause__),\n286| )\n287| ) from exc\n288| raise\n289| pending_block = _rpc(\"chain_read\", lambda: client.eth.get_block(\"pending\"))\n290| base_fee = pending_block.get(\"baseFeePerGas\")\n2",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s20",
-        "claim": "dump",
-        "pass": true,
-        "observed": "91| common = {\n292| \"schema_version\": \"evm-transaction-v1\",\n293| \"chain_id\": chain_id,\n294| \"from_address\": sender,\n295| \"to_address\": recipient,\n296| \"value_wei\": str(value),\n297| \"nonce\": str(nonce),\n298| \"gas_limit\": str(gas_limit),\n299| \"data\": data,\n300| }\n301| if base_fee is None:\n30",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s20",
-        "claim": "dump",
-        "pass": true,
-        "observed": "2| gas_price = int(_rpc(\"chain_read\", lambda: client.eth.gas_price))\n303| max_total_fee = gas_limit * gas_price\n304| normalized = {\n305| **common,",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s30",
-        "claim": "dump",
-        "pass": true,
-        "observed": "570| return _send_terminal(\n571| context,\n572| transaction,\n573| digest,\n574| \"failed\",\n575| _error(\n576| \"SIGNER_MISMATCH\",\n577| \"Prepared sender does not match the configured signer.\",\n578| {\n579| \"expected_from_address\": expected_sender,\n580| \"observed_from_address\": sender,\n581| },\n582",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s30",
-        "claim": "dump",
-        "pass": true,
-        "observed": "| ),\n583| )\n586| def _validate_send_state(\n587| client: Any,\n588| config: Any,\n589| transaction: Mapping[str, Any],\n590| call_context: Any | None,\n591| sender: str,\n592| ) -> tuple[dict[str, Any], list[str]]:\n593| stale_fields: list[str] = []\n594| if _chain_id(client, int(config.chain_id))",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s30",
-        "claim": "dump",
-        "pass": true,
-        "observed": " != int(transaction[\"chain_id\"]):\n595| stale_fields.append(\"chain_id\")\n596| if int(client.eth.get_transaction_count(sender, \"pending\")) != int(\n597| transaction[\"nonce\"]\n598| ):\n599| stale_fields.append(\"nonce\")\n600| rpc_transaction = _rpc_transaction(transaction)\n601| if call_context is n",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s30",
-        "claim": "dump",
-        "pass": true,
-        "observed": "ot None:\n602| try:\n603| encoded = encode_function_call(\n604| client,\n605| call_context.function_abi,\n606| call_context.function_args,\n607| )\n608| except (TypeError, ValueError):\n609| stale_fields.append(\"data\")\n610| else:\n611| if encoded != transaction[\"data\"]:\n612| stale_fields.append(\"da",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s30",
-        "claim": "dump",
-        "pass": true,
-        "observed": "ta\")\n613| if int(transaction[\"max_total_fee_wei\"]) > int(config.max_total_fee_wei):\n614| stale_fields.append(\"fees\")\n615| client.eth.call(rpc_transaction, \"pending\")\n616| return rpc_transaction, stale_fields\n619| def _receipt_terminal(\n620| context: Any,",
+        "observed": "def prepare_transaction( args: Mapping[str, Any], context: Any | None, *, web3: Any | None = None, ) -> dict[str, Any]: config = resolve_blockchain_config(context) if not config.enabled: return _error( \"FEATURE_DISABLED\", \"Blockchain capability is disabled.\", {\"feature\": \"blockchain\"}, ) i",
         "bug_specific": false,
         "scope": "here"
       }
     ],
     "exit_code": 0,
-    "seconds": 6.9,
-    "stdout_tail": "\"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"s20\", \"claim\": \"dump\", \"pass\": true, \"observed\": \"| call_context = None\\n262| value = int(request.value_wei)\\n263| nonce = int(\\n264| _rpc(\\\"chain_read\\\", lambda: client.eth.get_transaction_count(sender, \\\"pending\\\"))\\n265| )\\n266| rpc_transaction = {\\n267| \\\"chainId\\\": chain_id,\\n268| \\\"from\\\": sender,\\n269| \\\"to\\\": recipient,\\n270| \\\"value\\\": value,\\n271| \\\"n\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"s20\", \"claim\": \"dump\", \"pass\": true, \"observed\": \"once\\\": nonce,\\n272| \\\"data\\\": data,\\n273| }\\n274| from web3.exceptions import ContractLogicError\\n276| try:\\n277| gas_limit = int(\\n278| _rpc(\\\"estimate_gas\\\", lambda: client.eth.estimate_gas(rpc_transaction))\\n279| )\\n280| except _RpcFailure as exc:\\n281| if isinstance(exc.__cause__, ContractLogicErro\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"s20\", \"claim\": \"dump\", \"pass\": true, \"observed\": \"r):\\n282| raise _PreparationReverted(\\n283| decode_revert_fact(\\n284| client,\\n285| revert_data_from_exception(exc.__cause__),\\n286| )\\n287| ) from exc\\n288| raise\\n289| pending_block = _rpc(\\\"chain_read\\\", lambda: client.eth.get_block(\\\"pending\\\"))\\n290| base_fee = pending_block.get(\\\"baseFeePerGas\\\")\\n2\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"s20\", \"claim\": \"dump\", \"pass\": true, \"observed\": \"91| common = {\\n292| \\\"schema_version\\\": \\\"evm-transaction-v1\\\",\\n293| \\\"chain_id\\\": chain_id,\\n294| \\\"from_address\\\": sender,\\n295| \\\"to_address\\\": recipient,\\n296| \\\"value_wei\\\": str(value),\\n297| \\\"nonce\\\": str(nonce),\\n298| \\\"gas_limit\\\": str(gas_limit),\\n299| \\\"data\\\": data,\\n300| }\\n301| if base_fee is None:\\n30\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"s20\", \"claim\": \"dump\", \"pass\": true, \"observed\": \"2| gas_price = int(_rpc(\\\"chain_read\\\", lambda: client.eth.gas_price))\\n303| max_total_fee = gas_limit * gas_price\\n304| normalized = {\\n305| **common,\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"s30\", \"claim\": \"dump\", \"pass\": true, \"observed\": \"570| return _send_terminal(\\n571| context,\\n572| transaction,\\n573| digest,\\n574| \\\"failed\\\",\\n575| _error(\\n576| \\\"SIGNER_MISMATCH\\\",\\n577| \\\"Prepared sender does not match the configured signer.\\\",\\n578| {\\n579| \\\"expected_from_address\\\": expected_sender,\\n580| \\\"observed_from_address\\\": sender,\\n581| },\\n582\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"s30\", \"claim\": \"dump\", \"pass\": true, \"observed\": \"| ),\\n583| )\\n586| def _validate_send_state(\\n587| client: Any,\\n588| config: Any,\\n589| transaction: Mapping[str, Any],\\n590| call_context: Any | None,\\n591| sender: str,\\n592| ) -> tuple[dict[str, Any], list[str]]:\\n593| stale_fields: list[str] = []\\n594| if _chain_id(client, int(config.chain_id))\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"s30\", \"claim\": \"dump\", \"pass\": true, \"observed\": \" != int(transaction[\\\"chain_id\\\"]):\\n595| stale_fields.append(\\\"chain_id\\\")\\n596| if int(client.eth.get_transaction_count(sender, \\\"pending\\\")) != int(\\n597| transaction[\\\"nonce\\\"]\\n598| ):\\n599| stale_fields.append(\\\"nonce\\\")\\n600| rpc_transaction = _rpc_transaction(transaction)\\n601| if call_context is n\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"s30\", \"claim\": \"dump\", \"pass\": true, \"observed\": \"ot None:\\n602| try:\\n603| encoded = encode_function_call(\\n604| client,\\n605| call_context.function_abi,\\n606| call_context.function_args,\\n607| )\\n608| except (TypeError, ValueError):\\n609| stale_fields.append(\\\"data\\\")\\n610| else:\\n611| if encoded != transaction[\\\"data\\\"]:\\n612| stale_fields.append(\\\"da\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"s30\", \"claim\": \"dump\", \"pass\": true, \"observed\": \"ta\\\")\\n613| if int(transaction[\\\"max_total_fee_wei\\\"]) > int(config.max_total_fee_wei):\\n614| stale_fields.append(\\\"fees\\\")\\n615| client.eth.call(rpc_transaction, \\\"pending\\\")\\n616| return rpc_transaction, stale_fields\\n619| def _receipt_terminal(\\n620| context: Any,\", \"bug_specific\": false, \"scope\": \"here\"}\nDONE\n",
+    "seconds": 2.6,
+    "stdout_tail": "CHECK {\"id\": \"s0\", \"claim\": \"stub optional blockchain deps\", \"pass\": true, \"observed\": \"web3,eth_abi,eth_utils,eth_typing,eth_account\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d1\", \"claim\": \"nonce helper accepts supported values and rejects malformed ones\", \"pass\": true, \"observed\": \"ABSENT(no _pending_nonce helper)\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d2\", \"claim\": \"prepared transaction builder client usage\", \"pass\": true, \"observed\": \"uses=['account.address', 'client.eth', 'client.to_checksum_address', 'request.contract_address', 'request.data', 'request.function_abi', 'request.function_args', 'request.kind', 'request.to_address', 'request.value_wei'] calls=['CallContext', '_PreparationReverted', '_chain_id', '_rpc', 'a\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d3\", \"claim\": \"blockchain config resolution source\", \"pass\": true, \"observed\": \"def resolve_blockchain_config(context: Any | None) -> BlockchainToolRuntimeConfig: return ( resolve_runtime_tool_config(context).blockchain or BlockchainToolRuntimeConfig() )\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d4\", \"claim\": \"structured result codes in runtime module\", \"pass\": true, \"observed\": \"BROADCAST_UNKNOWN,CHAIN_MISMATCH,FEATURE_DISABLED,FEATURE_UNAVAILABLE,FEE_CAP_EXCEEDED,INVALID_ARGUMENT,POLICY_MODE_UNSUPPORTED,RECEIPT_PENDING,RPC_UNAVAILABLE,SIGNER_MISMATCH,SIGNER_UNAVAILABLE,SIMULATION_REVERTED,STALE_PREPARATION,TRANSACTION_REVERTED\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d5\", \"claim\": \"structured error helper source\", \"pass\": true, \"observed\": \"def _error( code: str, message: str, details: Mapping[str, Any] | None = None ) -> dict[str, Any]: return { \\\"ok\\\": False, \\\"state\\\": \\\"failed\\\", \\\"error\\\": { \\\"code\\\": code, \\\"message\\\": message, \\\"retryable\\\": False, \\\"details\\\": dict(details or {}), }, }\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d6\", \"claim\": \"runtime module public names\", \"pass\": true, \"observed\": \"Any, CallContext, Callable, INSPECT_REQUEST_ADAPTER, Mapping, PREPARE_REQUEST_ADAPTER, PreparedTransactionResult, ResolvedPreparedTransaction, SEND_REQUEST_ADAPTER, SendTransactionArgs, ValidationError, _ChainMismatch, _PreparationReverted, _RpcFailure, _build_prepared_transaction, _chain_\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d7\", \"claim\": \"prepare request adapter fields\", \"pass\": true, \"observed\": \"\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d8\", \"claim\": \"blockchain related environment variable names\", \"pass\": true, \"observed\": \"\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d9\", \"claim\": \"prepare_transaction source head\", \"pass\": true, \"observed\": \"def prepare_transaction( args: Mapping[str, Any], context: Any | None, *, web3: Any | None = None, ) -> dict[str, Any]: config = resolve_blockchain_config(context) if not config.enabled: return _error( \\\"FEATURE_DISABLED\\\", \\\"Blockchain capability is disabled.\\\", {\\\"feature\\\": \\\"blockchain\\\"}, ) i\", \"bug_specific\": false, \"scope\": \"here\"}\nDONE\n",
     "stderr_tail": ""
   },
   "fix": {
@@ -239,220 +111,92 @@
     "record_files": 2812,
     "checks": [
       {
-        "id": "s00",
-        "claim": "dump",
+        "id": "s0",
+        "claim": "stub optional blockchain deps",
         "pass": true,
-        "observed": "stubbed",
+        "observed": "web3,eth_abi,eth_utils,eth_typing,eth_account",
         "bug_specific": false,
         "scope": "here"
       },
       {
-        "id": "s01",
-        "claim": "dump",
+        "id": "d1",
+        "claim": "nonce helper accepts supported values and rejects malformed ones",
         "pass": true,
-        "observed": "module defs: _RpcFailure@31 _ChainMismatch@37 _PreparationReverted@43 _error@49 _rpc@64 _client@73 _chain_id@79 _pending_nonce@86 _inspect_data@99 inspect_blockchain@174 _build_prepared_transaction@247 _simulate_prepared_transaction@327 prepare_transaction@398 _signer_unavailable@500 _rpc_",
+        "observed": "9->9 0->0 0x9->_RpcFailure 0x0->_RpcFailure 0x1->_RpcFailure T->_RpcFailure F->_RpcFailure 1.75->_RpcFailure None->_RpcFailure -1->_RpcFailure abc->_RpcFailure '9'->_RpcFailure",
         "bug_specific": false,
         "scope": "here"
       },
       {
-        "id": "s01",
-        "claim": "dump",
+        "id": "d2",
+        "claim": "prepared transaction builder client usage",
         "pass": true,
-        "observed": "transaction@504 _load_signing_account@524 _digest_mismatch_terminal@538 _signer_mismatch_terminal@559 _validate_send_state@585 _receipt_terminal@616 _submit_transaction@661 _send_validated_transaction@727 send_transaction@827 _send_terminal@892 _receipt_data@953 _receipt_from_mapping@975",
+        "observed": "uses=['account.address', 'client.eth', 'client.to_checksum_address', 'request.contract_address', 'request.data', 'request.function_abi', 'request.function_args', 'request.kind', 'request.to_address', 'request.value_wei'] calls=['CallContext', '_PreparationReverted', '_chain_id', '_pending_",
         "bug_specific": false,
         "scope": "here"
       },
       {
-        "id": "s02",
-        "claim": "dump",
+        "id": "d3",
+        "claim": "blockchain config resolution source",
         "pass": true,
-        "observed": "env names: OPENMINION_VERSION",
+        "observed": "def resolve_blockchain_config(context: Any | None) -> BlockchainToolRuntimeConfig: return ( resolve_runtime_tool_config(context).blockchain or BlockchainToolRuntimeConfig() )",
         "bug_specific": false,
         "scope": "here"
       },
       {
-        "id": "s10",
-        "claim": "dump",
+        "id": "d4",
+        "claim": "structured result codes in runtime module",
         "pass": true,
-        "observed": "20| SEND_REQUEST_ADAPTER,\n21| CallContext,\n22| PreparedTransactionResult,\n23| ResolvedPreparedTransaction,\n24| SendTransactionArgs,\n25| )\n26| from .preparations import save_prepared_transaction\n27| from .schema_types import decimal_string, web3_hex_data\n28| from .transaction_schemas import",
+        "observed": "BROADCAST_UNKNOWN,CHAIN_MISMATCH,FEATURE_DISABLED,FEATURE_UNAVAILABLE,FEE_CAP_EXCEEDED,INVALID_ARGUMENT,POLICY_MODE_UNSUPPORTED,RECEIPT_PENDING,RPC_UNAVAILABLE,SIGNER_MISMATCH,SIGNER_UNAVAILABLE,SIMULATION_REVERTED,STALE_PREPARATION,TRANSACTION_REVERTED",
         "bug_specific": false,
         "scope": "here"
       },
       {
-        "id": "s10",
-        "claim": "dump",
+        "id": "d5",
+        "claim": "structured error helper source",
         "pass": true,
-        "observed": " preparation_digest\n31| class _RpcFailure(RuntimeError):\n32| def __init__(self, operation: str) -> None:\n33| self.operation = operation\n34| super().__init__(operation)\n37| class _ChainMismatch(RuntimeError):\n38| def __init__(self, observed_chain_id: int) -> None:\n39| self.observed_chain_id",
+        "observed": "def _error( code: str, message: str, details: Mapping[str, Any] | None = None ) -> dict[str, Any]: return { \"ok\": False, \"state\": \"failed\", \"error\": { \"code\": code, \"message\": message, \"retryable\": False, \"details\": dict(details or {}), }, }",
         "bug_specific": false,
         "scope": "here"
       },
       {
-        "id": "s10",
-        "claim": "dump",
+        "id": "d6",
+        "claim": "runtime module public names",
         "pass": true,
-        "observed": " = observed_chain_id\n40| super().__init__(str(observed_chain_id))\n43| class _PreparationReverted(RuntimeError):\n44| def __init__(self, revert: dict[str, Any]) -> None:\n45| self.revert = revert\n46| super().__init__(\"prepare\")\n49| def _error(\n50| code: str, message: str, details: Mapping[str",
+        "observed": "Any, CallContext, Callable, INSPECT_REQUEST_ADAPTER, Mapping, PREPARE_REQUEST_ADAPTER, PreparedTransactionResult, ResolvedPreparedTransaction, SEND_REQUEST_ADAPTER, SendTransactionArgs, ValidationError, _ChainMismatch, _PreparationReverted, _RpcFailure, _build_prepared_transaction, _chain_",
         "bug_specific": false,
         "scope": "here"
       },
       {
-        "id": "s10",
-        "claim": "dump",
+        "id": "d7",
+        "claim": "prepare request adapter fields",
         "pass": true,
-        "observed": ", Any] | None = None\n51| ) -> dict[str, Any]:\n52| return {\n53| \"ok\": False,\n54| \"state\": \"failed\",\n55| \"error\": {\n56| \"code\": code,\n57| \"message\": message,\n58| \"retryable\": False,\n59| \"details\": dict(details or {}),\n60| },\n61| }\n64| def _rpc(operation: str, call: Callable[[], Any]) -> Any:",
+        "observed": "",
         "bug_specific": false,
         "scope": "here"
       },
       {
-        "id": "s10",
-        "claim": "dump",
+        "id": "d8",
+        "claim": "blockchain related environment variable names",
         "pass": true,
-        "observed": "\n65| from web3.exceptions import Web3Exception\n67| try:\n68| return call()\n69| except (OSError, ValueError, Web3Exception) as exc:\n70| raise _RpcFailure(operation) from exc\n73| def _client(rpc_url: str) -> Any:\n74| from web3 import HTTPProvider, Web3\n76| return Web3(HTTPProvider(rpc_url))\n7",
+        "observed": "",
         "bug_specific": false,
         "scope": "here"
       },
       {
-        "id": "s10",
-        "claim": "dump",
+        "id": "d9",
+        "claim": "prepare_transaction source head",
         "pass": true,
-        "observed": "9| def _chain_id(web3: Any, expected_chain_id: int) -> int:\n80| observed = int(_rpc(\"chain_read\", lambda: web3.eth.chain_id))\n81| if observed != expected_chain_id:\n82| raise _ChainMismatch(observed)\n83| return observed\n86| def _pending_nonce(web3: Any, sender: str) -> int:\n87| try:\n88| obs",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s10",
-        "claim": "dump",
-        "pass": true,
-        "observed": "erved = _rpc(\n89| \"chain_read\",\n90| lambda: web3.eth.get_transaction_count(sender, \"pending\"),\n91| )\n92| except TypeError as exc:\n93| raise _RpcFailure(\"chain_read\") from exc\n94| if isinstance(observed, bool) or not isinstance(observed, int) or observed < 0:\n95| raise _RpcFailure(\"chain_re",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s10",
-        "claim": "dump",
-        "pass": true,
-        "observed": "ad\")\n96| return int(observed)\n99| def _inspect_data(request: Any, client: Any, chain_id: int) -> dict[str, Any]:\n100| if request.action == \"chain_summary\":\n101| return {\n102| \"chain_id\": chain_id,\n103| \"latest_block_number\": decimal_string(\n104| _rpc(\"chain_read\", lambda: client.eth.block_",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s10",
-        "claim": "dump",
-        "pass": true,
-        "observed": "number)\n105| ),",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s20",
-        "claim": "dump",
-        "pass": true,
-        "observed": "240| \"ok\": True,\n241| \"state\": \"succeeded\",\n242| \"action\": request.action,\n243| \"data\": data,\n244| }\n247| def _build_prepared_transaction(\n248| request: Any,\n249| client: Any,\n250| account: Any,\n251| expected_chain_id: int,\n252| ) -> tuple[dict[str, Any], dict[str, Any] | None, dict[str, A",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s20",
-        "claim": "dump",
-        "pass": true,
-        "observed": "ny], int, int]:\n253| chain_id = _chain_id(client, expected_chain_id)\n254| sender = client.to_checksum_address(account.address)\n255| if request.kind == \"contract_call\":\n256| recipient = client.to_checksum_address(request.contract_address)\n257| data = encode_function_call(client, request.fun",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s20",
-        "claim": "dump",
-        "pass": true,
-        "observed": "ction_abi, request.function_args)\n258| call_context = CallContext(\n259| function_abi=request.function_abi,\n260| function_args=request.function_args,\n261| function_signature=abi_signature(request.function_abi),\n262| ).model_dump(mode=\"json\")\n263| else:\n264| recipient = client.to_checksum_ad",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s20",
-        "claim": "dump",
-        "pass": true,
-        "observed": "dress(request.to_address)\n265| data = \"0x\" if request.kind == \"native_transfer\" else request.data\n266| call_context = None\n267| value = int(request.value_wei)\n268| nonce = _pending_nonce(client, sender)\n269| rpc_transaction = {\n270| \"chainId\": chain_id,\n271| \"from\": sender,\n272| \"to\": reci",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s20",
-        "claim": "dump",
-        "pass": true,
-        "observed": "pient,\n273| \"value\": value,\n274| \"nonce\": nonce,\n275| \"data\": data,\n276| }\n277| from web3.exceptions import ContractLogicError\n279| try:\n280| gas_limit = int(\n281| _rpc(\"estimate_gas\", lambda: client.eth.estimate_gas(rpc_transaction))\n282| )\n283| except _RpcFailure as exc:\n284| if isinstan",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s20",
-        "claim": "dump",
-        "pass": true,
-        "observed": "ce(exc.__cause__, ContractLogicError):\n285| raise _PreparationReverted(\n286| decode_revert_fact(\n287| client,\n288| revert_data_from_exception(exc.__cause__),\n289| )\n290| ) from exc\n291| raise\n292| pending_block = _rpc(\"chain_read\", lambda: client.eth.get_block(\"pending\"))\n293| base_fee = p",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s20",
-        "claim": "dump",
-        "pass": true,
-        "observed": "ending_block.get(\"baseFeePerGas\")\n294| common = {\n295| \"schema_version\": \"evm-transaction-v1\",\n296| \"chain_id\": chain_id,\n297| \"from_address\": sender,\n298| \"to_address\": recipient,\n299| \"value_wei\": str(value),\n300| \"nonce\": str(nonce),\n301| \"gas_limit\": str(gas_limit),\n302| \"data\": data,\n",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s20",
-        "claim": "dump",
-        "pass": true,
-        "observed": "303| }\n304| if base_fee is None:\n305| gas_price = int(_rpc(\"chain_read\", lambda: client.eth.gas_price))",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s30",
-        "claim": "dump",
-        "pass": true,
-        "observed": "570| context,\n571| transaction,\n572| digest,\n573| \"failed\",\n574| _error(\n575| \"SIGNER_MISMATCH\",\n576| \"Prepared sender does not match the configured signer.\",\n577| {\n578| \"expected_from_address\": expected_sender,\n579| \"observed_from_address\": sender,\n580| },\n581| ),\n582| )\n585| def _valida",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s30",
-        "claim": "dump",
-        "pass": true,
-        "observed": "te_send_state(\n586| client: Any,\n587| config: Any,\n588| transaction: Mapping[str, Any],\n589| call_context: Any | None,\n590| sender: str,\n591| ) -> tuple[dict[str, Any], list[str]]:\n592| stale_fields: list[str] = []\n593| if _chain_id(client, int(config.chain_id)) != int(transaction[\"chain_i",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s30",
-        "claim": "dump",
-        "pass": true,
-        "observed": "d\"]):\n594| stale_fields.append(\"chain_id\")\n595| if _pending_nonce(client, sender) != int(transaction[\"nonce\"]):\n596| stale_fields.append(\"nonce\")\n597| rpc_transaction = _rpc_transaction(transaction)\n598| if call_context is not None:\n599| try:\n600| encoded = encode_function_call(\n601| clien",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s30",
-        "claim": "dump",
-        "pass": true,
-        "observed": "t,\n602| call_context.function_abi,\n603| call_context.function_args,\n604| )\n605| except (TypeError, ValueError):\n606| stale_fields.append(\"data\")\n607| else:\n608| if encoded != transaction[\"data\"]:\n609| stale_fields.append(\"data\")\n610| if int(transaction[\"max_total_fee_wei\"]) > int(config.ma",
-        "bug_specific": false,
-        "scope": "here"
-      },
-      {
-        "id": "s30",
-        "claim": "dump",
-        "pass": true,
-        "observed": "x_total_fee_wei):\n611| stale_fields.append(\"fees\")\n612| client.eth.call(rpc_transaction, \"pending\")\n613| return rpc_transaction, stale_fields\n616| def _receipt_terminal(\n617| context: Any,\n618| config: Any,\n619| request: Any,\n620| transaction: Mapping[str, Any],",
+        "observed": "def prepare_transaction( args: Mapping[str, Any], context: Any | None, *, web3: Any | None = None, ) -> dict[str, Any]: config = resolve_blockchain_config(context) if not config.enabled: return _error( \"FEATURE_DISABLED\", \"Blockchain capability is disabled.\", {\"feature\": \"blockchain\"}, ) i",
         "bug_specific": false,
         "scope": "here"
       }
     ],
     "exit_code": 0,
-    "seconds": 6.7,
-    "stdout_tail": "64| recipient = client.to_checksum_ad\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"s20\", \"claim\": \"dump\", \"pass\": true, \"observed\": \"dress(request.to_address)\\n265| data = \\\"0x\\\" if request.kind == \\\"native_transfer\\\" else request.data\\n266| call_context = None\\n267| value = int(request.value_wei)\\n268| nonce = _pending_nonce(client, sender)\\n269| rpc_transaction = {\\n270| \\\"chainId\\\": chain_id,\\n271| \\\"from\\\": sender,\\n272| \\\"to\\\": reci\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"s20\", \"claim\": \"dump\", \"pass\": true, \"observed\": \"pient,\\n273| \\\"value\\\": value,\\n274| \\\"nonce\\\": nonce,\\n275| \\\"data\\\": data,\\n276| }\\n277| from web3.exceptions import ContractLogicError\\n279| try:\\n280| gas_limit = int(\\n281| _rpc(\\\"estimate_gas\\\", lambda: client.eth.estimate_gas(rpc_transaction))\\n282| )\\n283| except _RpcFailure as exc:\\n284| if isinstan\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"s20\", \"claim\": \"dump\", \"pass\": true, \"observed\": \"ce(exc.__cause__, ContractLogicError):\\n285| raise _PreparationReverted(\\n286| decode_revert_fact(\\n287| client,\\n288| revert_data_from_exception(exc.__cause__),\\n289| )\\n290| ) from exc\\n291| raise\\n292| pending_block = _rpc(\\\"chain_read\\\", lambda: client.eth.get_block(\\\"pending\\\"))\\n293| base_fee = p\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"s20\", \"claim\": \"dump\", \"pass\": true, \"observed\": \"ending_block.get(\\\"baseFeePerGas\\\")\\n294| common = {\\n295| \\\"schema_version\\\": \\\"evm-transaction-v1\\\",\\n296| \\\"chain_id\\\": chain_id,\\n297| \\\"from_address\\\": sender,\\n298| \\\"to_address\\\": recipient,\\n299| \\\"value_wei\\\": str(value),\\n300| \\\"nonce\\\": str(nonce),\\n301| \\\"gas_limit\\\": str(gas_limit),\\n302| \\\"data\\\": data,\\n\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"s20\", \"claim\": \"dump\", \"pass\": true, \"observed\": \"303| }\\n304| if base_fee is None:\\n305| gas_price = int(_rpc(\\\"chain_read\\\", lambda: client.eth.gas_price))\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"s30\", \"claim\": \"dump\", \"pass\": true, \"observed\": \"570| context,\\n571| transaction,\\n572| digest,\\n573| \\\"failed\\\",\\n574| _error(\\n575| \\\"SIGNER_MISMATCH\\\",\\n576| \\\"Prepared sender does not match the configured signer.\\\",\\n577| {\\n578| \\\"expected_from_address\\\": expected_sender,\\n579| \\\"observed_from_address\\\": sender,\\n580| },\\n581| ),\\n582| )\\n585| def _valida\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"s30\", \"claim\": \"dump\", \"pass\": true, \"observed\": \"te_send_state(\\n586| client: Any,\\n587| config: Any,\\n588| transaction: Mapping[str, Any],\\n589| call_context: Any | None,\\n590| sender: str,\\n591| ) -> tuple[dict[str, Any], list[str]]:\\n592| stale_fields: list[str] = []\\n593| if _chain_id(client, int(config.chain_id)) != int(transaction[\\\"chain_i\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"s30\", \"claim\": \"dump\", \"pass\": true, \"observed\": \"d\\\"]):\\n594| stale_fields.append(\\\"chain_id\\\")\\n595| if _pending_nonce(client, sender) != int(transaction[\\\"nonce\\\"]):\\n596| stale_fields.append(\\\"nonce\\\")\\n597| rpc_transaction = _rpc_transaction(transaction)\\n598| if call_context is not None:\\n599| try:\\n600| encoded = encode_function_call(\\n601| clien\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"s30\", \"claim\": \"dump\", \"pass\": true, \"observed\": \"t,\\n602| call_context.function_abi,\\n603| call_context.function_args,\\n604| )\\n605| except (TypeError, ValueError):\\n606| stale_fields.append(\\\"data\\\")\\n607| else:\\n608| if encoded != transaction[\\\"data\\\"]:\\n609| stale_fields.append(\\\"data\\\")\\n610| if int(transaction[\\\"max_total_fee_wei\\\"]) > int(config.ma\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"s30\", \"claim\": \"dump\", \"pass\": true, \"observed\": \"x_total_fee_wei):\\n611| stale_fields.append(\\\"fees\\\")\\n612| client.eth.call(rpc_transaction, \\\"pending\\\")\\n613| return rpc_transaction, stale_fields\\n616| def _receipt_terminal(\\n617| context: Any,\\n618| config: Any,\\n619| request: Any,\\n620| transaction: Mapping[str, Any],\", \"bug_specific\": false, \"scope\": \"here\"}\nDONE\n",
+    "seconds": 2.6,
+    "stdout_tail": "CHECK {\"id\": \"s0\", \"claim\": \"stub optional blockchain deps\", \"pass\": true, \"observed\": \"web3,eth_abi,eth_utils,eth_typing,eth_account\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d1\", \"claim\": \"nonce helper accepts supported values and rejects malformed ones\", \"pass\": true, \"observed\": \"9->9 0->0 0x9->_RpcFailure 0x0->_RpcFailure 0x1->_RpcFailure T->_RpcFailure F->_RpcFailure 1.75->_RpcFailure None->_RpcFailure -1->_RpcFailure abc->_RpcFailure '9'->_RpcFailure\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d2\", \"claim\": \"prepared transaction builder client usage\", \"pass\": true, \"observed\": \"uses=['account.address', 'client.eth', 'client.to_checksum_address', 'request.contract_address', 'request.data', 'request.function_abi', 'request.function_args', 'request.kind', 'request.to_address', 'request.value_wei'] calls=['CallContext', '_PreparationReverted', '_chain_id', '_pending_\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d3\", \"claim\": \"blockchain config resolution source\", \"pass\": true, \"observed\": \"def resolve_blockchain_config(context: Any | None) -> BlockchainToolRuntimeConfig: return ( resolve_runtime_tool_config(context).blockchain or BlockchainToolRuntimeConfig() )\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d4\", \"claim\": \"structured result codes in runtime module\", \"pass\": true, \"observed\": \"BROADCAST_UNKNOWN,CHAIN_MISMATCH,FEATURE_DISABLED,FEATURE_UNAVAILABLE,FEE_CAP_EXCEEDED,INVALID_ARGUMENT,POLICY_MODE_UNSUPPORTED,RECEIPT_PENDING,RPC_UNAVAILABLE,SIGNER_MISMATCH,SIGNER_UNAVAILABLE,SIMULATION_REVERTED,STALE_PREPARATION,TRANSACTION_REVERTED\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d5\", \"claim\": \"structured error helper source\", \"pass\": true, \"observed\": \"def _error( code: str, message: str, details: Mapping[str, Any] | None = None ) -> dict[str, Any]: return { \\\"ok\\\": False, \\\"state\\\": \\\"failed\\\", \\\"error\\\": { \\\"code\\\": code, \\\"message\\\": message, \\\"retryable\\\": False, \\\"details\\\": dict(details or {}), }, }\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d6\", \"claim\": \"runtime module public names\", \"pass\": true, \"observed\": \"Any, CallContext, Callable, INSPECT_REQUEST_ADAPTER, Mapping, PREPARE_REQUEST_ADAPTER, PreparedTransactionResult, ResolvedPreparedTransaction, SEND_REQUEST_ADAPTER, SendTransactionArgs, ValidationError, _ChainMismatch, _PreparationReverted, _RpcFailure, _build_prepared_transaction, _chain_\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d7\", \"claim\": \"prepare request adapter fields\", \"pass\": true, \"observed\": \"\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d8\", \"claim\": \"blockchain related environment variable names\", \"pass\": true, \"observed\": \"\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"d9\", \"claim\": \"prepare_transaction source head\", \"pass\": true, \"observed\": \"def prepare_transaction( args: Mapping[str, Any], context: Any | None, *, web3: Any | None = None, ) -> dict[str, Any]: config = resolve_blockchain_config(context) if not config.enabled: return _error( \\\"FEATURE_DISABLED\\\", \\\"Blockchain capability is disabled.\\\", {\\\"feature\\\": \\\"blockchain\\\"}, ) i\", \"bug_specific\": false, \"scope\": \"here\"}\nDONE\n",
     "stderr_tail": ""
   },
   "linux_fix": null,
-  "probe_sha256": "8fb404369b82cdb20c0ccfa65366ca9c507bd0720fde4c7204f84d4067af6f6e",
-  "decided_at": "2026-12-14T20:35:35+00:00"
+  "probe_sha256": "97496c24471708eb70fc5d42514320a12664188f398674f7034666a4c01a876d",
+  "decided_at": "2026-12-15T02:46:18+00:00"
 }

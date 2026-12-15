@@ -1,8 +1,8 @@
 {
   "issue": 526,
-  "verdict": "PROBE_ERROR",
+  "verdict": "REJECTED",
   "reasons": [
-    "the probe produced no checks on the fixing release: tructure.py', 'api\\\\core\\\\lifecycle.py', 'api\\\\core\\\\profiles.py', 'api\\\\handoff.py', 'api\\\\operations\\\\cron.py', 'api\\\\operations\\\\tasks.py', 'api\\\\operations\\\\tools.py', 'api\\\\queries\\\\tasks.py', 'a"
+    "c2 fails on published 0.1.21: The published release ships the delegation example named in the issue so the fixed handoff-approval printing path can be exercised. — observed: examples/sdk/delegation.py shipped=False; delegation files in dist=['openminion/cli/commands/agent/delegation.py', 'openminion/cli/interactive/runtime/delegation.py', 'openminion/cli/interactive/termi"
   ],
   "r_prev": "0.1.20",
   "r_fix": "0.1.21",
@@ -16,17 +16,81 @@
     "record_files": 2800,
     "checks": [
       {
-        "id": "crash",
-        "claim": "probe reported its checks",
-        "pass": false,
-        "observed": "tructure.py', 'api\\\\core\\\\lifecycle.py', 'api\\\\core\\\\profiles.py', 'api\\\\handoff.py', 'api\\\\operations\\\\cron.py', 'api\\\\operations\\\\tasks.py', 'api\\\\operations\\\\tools.py', 'api\\\\queries\\\\tasks.py', 'api\\\\routes\\\\task_controls.py', 'api\\\\routes\\\\tasks.py', 'api\\\\server\\\\app.py']\nAGENTINIT ['self', 'instructions', 'output_type', 'runtime', 'config_path', 'agent_id', 'model', 'tools', 'forced_tools', 'handoffs', 'name', 'session_id', 'subagent_context', 'delegated_memory_request']\nAGENTRUN ['self', 'message', 'session_id', 'thread_id', 'timeout_seconds', 'approval_callback', 'cancel_event']\nDONE\n",
+        "id": "c1",
+        "claim": "The installed openminion release under test is identified with its package digest.",
+        "pass": true,
+        "observed": "version=0.1.20 RECORD_sha256=41adba40b367767f files=2801",
         "bug_specific": false,
         "scope": "here"
+      },
+      {
+        "id": "c2",
+        "claim": "The published release ships the delegation example named in the issue so the fixed handoff-approval printing path can be exercised.",
+        "pass": false,
+        "observed": "examples/sdk/delegation.py shipped=False; delegation files in dist=['openminion/cli/commands/agent/delegation.py', 'openminion/cli/interactive/runtime/delegation.py', 'openminion/cli/interactive/terminal/shell/delegation.py', 'openminion/modules/brain/execution/delegation.py']",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c3",
+        "claim": "The public Agent/Handoff API surface of the release is inspectable.",
+        "pass": true,
+        "observed": "Agent params=['self', 'instructions', 'output_type', 'runtime', 'config_path', 'agent_id', 'model', 'tools', 'forced_tools', 'handoffs', 'name', 'session_id', 'subagent_context', 'delegated_memory_request']; spec=ToolFamilySpec attrs=['common_capabilities', 'common_tags', 'exposure_profiles', 'is_pr",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c4",
+        "claim": "Approval scope for the handoff is unchanged in this release: under the default policy the handoff tool still requires confirmation with unknown reversibility.",
+        "pass": false,
+        "observed": "EXC NameError: name 'Handoff' is not defined",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c5",
+        "claim": "Handoff exposes the caller-declared risk surface of this release (no risk field means the handoff risk still cannot be declared).",
+        "pass": true,
+        "observed": "Handoff fields=['target', 'name', 'description']; caller-declared risk field present=False",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c6",
+        "claim": "Repeated handoff and unrelated-tool requests are not auto-approved by the default policy.",
+        "pass": false,
+        "observed": "EXC NameError: name 'Handoff' is not defined",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c7",
+        "claim": "The installed package exposes a working CLI surface.",
+        "pass": true,
+        "observed": "python -m openminion --help rc=0; mentions delegat=False",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c8",
+        "claim": "When the handoff confirmation is denied, the result output is a denial without pause/waiting-thread guidance and the delegated target is never executed.",
+        "pass": false,
+        "observed": "EXC NameError: name 'Handoff' is not defined",
+        "bug_specific": true,
+        "scope": "provider-scripted"
+      },
+      {
+        "id": "c9",
+        "claim": "An ordinary answer with no confirmation is returned unchanged with zero approval callbacks and zero target runs.",
+        "pass": false,
+        "observed": "EXC NameError: name 'Handoff' is not defined",
+        "bug_specific": false,
+        "scope": "provider-scripted"
       }
     ],
     "exit_code": 0,
-    "seconds": 19.7,
-    "stdout_tail": "CUR om-0.1.20 files 2768\nSIB om-0.1.11 files 2736\nADDED ['cli\\\\interactive\\\\runtime\\\\session_names.py', 'modules\\\\a2a\\\\storage\\\\migrations\\\\versions\\\\0006_call_request_fingerprint.py', 'modules\\\\a2a\\\\transport\\\\http.py', 'modules\\\\a2a\\\\transport\\\\http_server.py', 'modules\\\\artifact\\\\content.py', 'modules\\\\brain\\\\diagnostics\\\\usage.py', 'modules\\\\brain\\\\execution\\\\task_context.py', 'modules\\\\brain\\\\loop\\\\context\\\\task_budget.py', 'modules\\\\brain\\\\loop\\\\context\\\\task_context.py', 'modules\\\\brain\\\\loop\\\\context\\\\task_delta.py']\nREMOVED []\nMODIFIED ['__main__.py', 'api\\\\agent.py', 'api\\\\core\\\\bootstrap.py', 'api\\\\core\\\\infrastructure.py', 'api\\\\core\\\\lifecycle.py', 'api\\\\core\\\\profiles.py', 'api\\\\handoff.py', 'api\\\\operations\\\\cron.py', 'api\\\\operations\\\\tasks.py', 'api\\\\operations\\\\tools.py', 'api\\\\queries\\\\tasks.py', 'api\\\\routes\\\\task_controls.py', 'api\\\\routes\\\\tasks.py', 'api\\\\server\\\\app.py']\nAGENTINIT ['self', 'instructions', 'output_type', 'runtime', 'config_path', 'agent_id', 'model', 'tools', 'forced_tools', 'handoffs', 'name', 'session_id', 'subagent_context', 'delegated_memory_request']\nAGENTRUN ['self', 'message', 'session_id', 'thread_id', 'timeout_seconds', 'approval_callback', 'cancel_event']\nDONE\n",
+    "seconds": 5.8,
+    "stdout_tail": "CHECK {\"id\": \"c1\", \"claim\": \"The installed openminion release under test is identified with its package digest.\", \"pass\": true, \"observed\": \"version=0.1.20 RECORD_sha256=41adba40b367767f files=2801\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c2\", \"claim\": \"The published release ships the delegation example named in the issue so the fixed handoff-approval printing path can be exercised.\", \"pass\": false, \"observed\": \"examples/sdk/delegation.py shipped=False; delegation files in dist=['openminion/cli/commands/agent/delegation.py', 'openminion/cli/interactive/runtime/delegation.py', 'openminion/cli/interactive/terminal/shell/delegation.py', 'openminion/modules/brain/execution/delegation.py']\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c3\", \"claim\": \"The public Agent/Handoff API surface of the release is inspectable.\", \"pass\": true, \"observed\": \"Agent params=['self', 'instructions', 'output_type', 'runtime', 'config_path', 'agent_id', 'model', 'tools', 'forced_tools', 'handoffs', 'name', 'session_id', 'subagent_context', 'delegated_memory_request']; spec=ToolFamilySpec attrs=['common_capabilities', 'common_tags', 'exposure_profiles', 'is_pr\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c4\", \"claim\": \"Approval scope for the handoff is unchanged in this release: under the default policy the handoff tool still requires confirmation with unknown reversibility.\", \"pass\": false, \"observed\": \"EXC NameError: name 'Handoff' is not defined\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c5\", \"claim\": \"Handoff exposes the caller-declared risk surface of this release (no risk field means the handoff risk still cannot be declared).\", \"pass\": true, \"observed\": \"Handoff fields=['target', 'name', 'description']; caller-declared risk field present=False\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c6\", \"claim\": \"Repeated handoff and unrelated-tool requests are not auto-approved by the default policy.\", \"pass\": false, \"observed\": \"EXC NameError: name 'Handoff' is not defined\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c7\", \"claim\": \"The installed package exposes a working CLI surface.\", \"pass\": true, \"observed\": \"python -m openminion --help rc=0; mentions delegat=False\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c8\", \"claim\": \"When the handoff confirmation is denied, the result output is a denial without pause/waiting-thread guidance and the delegated target is never executed.\", \"pass\": false, \"observed\": \"EXC NameError: name 'Handoff' is not defined\", \"bug_specific\": true, \"scope\": \"provider-scripted\"}\nCHECK {\"id\": \"c9\", \"claim\": \"An ordinary answer with no confirmation is returned unchanged with zero approval callbacks and zero target runs.\", \"pass\": false, \"observed\": \"EXC NameError: name 'Handoff' is not defined\", \"bug_specific\": false, \"scope\": \"provider-scripted\"}\nDONE\n",
     "stderr_tail": ""
   },
   "fix": {
@@ -39,20 +103,84 @@
     "record_files": 2804,
     "checks": [
       {
-        "id": "crash",
-        "claim": "probe reported its checks",
-        "pass": false,
-        "observed": "tructure.py', 'api\\\\core\\\\lifecycle.py', 'api\\\\core\\\\profiles.py', 'api\\\\handoff.py', 'api\\\\operations\\\\cron.py', 'api\\\\operations\\\\tasks.py', 'api\\\\operations\\\\tools.py', 'api\\\\queries\\\\tasks.py', 'api\\\\routes\\\\task_controls.py', 'api\\\\routes\\\\tasks.py', 'api\\\\server\\\\app.py']\nAGENTINIT ['self', 'instructions', 'output_type', 'runtime', 'config_path', 'agent_id', 'model', 'tools', 'forced_tools', 'handoffs', 'name', 'session_id', 'subagent_context', 'delegated_memory_request']\nAGENTRUN ['self', 'message', 'session_id', 'thread_id', 'timeout_seconds', 'approval_callback', 'cancel_event']\nDONE\n",
+        "id": "c1",
+        "claim": "The installed openminion release under test is identified with its package digest.",
+        "pass": true,
+        "observed": "version=0.1.21 RECORD_sha256=df10b5c26fdee3ab files=2805",
         "bug_specific": false,
         "scope": "here"
+      },
+      {
+        "id": "c2",
+        "claim": "The published release ships the delegation example named in the issue so the fixed handoff-approval printing path can be exercised.",
+        "pass": false,
+        "observed": "examples/sdk/delegation.py shipped=False; delegation files in dist=['openminion/cli/commands/agent/delegation.py', 'openminion/cli/interactive/runtime/delegation.py', 'openminion/cli/interactive/terminal/shell/delegation.py', 'openminion/modules/brain/execution/delegation.py']",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c3",
+        "claim": "The public Agent/Handoff API surface of the release is inspectable.",
+        "pass": true,
+        "observed": "Agent params=['self', 'instructions', 'output_type', 'runtime', 'config_path', 'agent_id', 'model', 'tools', 'forced_tools', 'handoffs', 'name', 'session_id', 'subagent_context', 'delegated_memory_request']; spec=ToolFamilySpec attrs=['common_capabilities', 'common_tags', 'exposure_profiles', 'is_pr",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c4",
+        "claim": "Approval scope for the handoff is unchanged in this release: under the default policy the handoff tool still requires confirmation with unknown reversibility.",
+        "pass": false,
+        "observed": "EXC NameError: name 'Handoff' is not defined",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c5",
+        "claim": "Handoff exposes the caller-declared risk surface of this release (no risk field means the handoff risk still cannot be declared).",
+        "pass": true,
+        "observed": "Handoff fields=['target', 'name', 'description']; caller-declared risk field present=False",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c6",
+        "claim": "Repeated handoff and unrelated-tool requests are not auto-approved by the default policy.",
+        "pass": false,
+        "observed": "EXC NameError: name 'Handoff' is not defined",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c7",
+        "claim": "The installed package exposes a working CLI surface.",
+        "pass": true,
+        "observed": "python -m openminion --help rc=0; mentions delegat=False",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c8",
+        "claim": "When the handoff confirmation is denied, the result output is a denial without pause/waiting-thread guidance and the delegated target is never executed.",
+        "pass": false,
+        "observed": "EXC NameError: name 'Handoff' is not defined",
+        "bug_specific": true,
+        "scope": "provider-scripted"
+      },
+      {
+        "id": "c9",
+        "claim": "An ordinary answer with no confirmation is returned unchanged with zero approval callbacks and zero target runs.",
+        "pass": false,
+        "observed": "EXC NameError: name 'Handoff' is not defined",
+        "bug_specific": false,
+        "scope": "provider-scripted"
       }
     ],
     "exit_code": 0,
-    "seconds": 19.3,
-    "stdout_tail": "CUR om-0.1.21 files 2772\nSIB om-0.1.11 files 2736\nADDED ['cli\\\\interactive\\\\runtime\\\\session_names.py', 'modules\\\\a2a\\\\storage\\\\migrations\\\\versions\\\\0006_call_request_fingerprint.py', 'modules\\\\a2a\\\\transport\\\\http.py', 'modules\\\\a2a\\\\transport\\\\http_server.py', 'modules\\\\artifact\\\\content.py', 'modules\\\\brain\\\\diagnostics\\\\usage.py', 'modules\\\\brain\\\\execution\\\\task_context.py', 'modules\\\\brain\\\\loop\\\\context\\\\task_budget.py', 'modules\\\\brain\\\\loop\\\\context\\\\task_context.py', 'modules\\\\brain\\\\loop\\\\context\\\\task_delta.py']\nREMOVED []\nMODIFIED ['__main__.py', 'api\\\\agent.py', 'api\\\\core\\\\bootstrap.py', 'api\\\\core\\\\infrastructure.py', 'api\\\\core\\\\lifecycle.py', 'api\\\\core\\\\profiles.py', 'api\\\\handoff.py', 'api\\\\operations\\\\cron.py', 'api\\\\operations\\\\tasks.py', 'api\\\\operations\\\\tools.py', 'api\\\\queries\\\\tasks.py', 'api\\\\routes\\\\task_controls.py', 'api\\\\routes\\\\tasks.py', 'api\\\\server\\\\app.py']\nAGENTINIT ['self', 'instructions', 'output_type', 'runtime', 'config_path', 'agent_id', 'model', 'tools', 'forced_tools', 'handoffs', 'name', 'session_id', 'subagent_context', 'delegated_memory_request']\nAGENTRUN ['self', 'message', 'session_id', 'thread_id', 'timeout_seconds', 'approval_callback', 'cancel_event']\nDONE\n",
+    "seconds": 5.8,
+    "stdout_tail": "CHECK {\"id\": \"c1\", \"claim\": \"The installed openminion release under test is identified with its package digest.\", \"pass\": true, \"observed\": \"version=0.1.21 RECORD_sha256=df10b5c26fdee3ab files=2805\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c2\", \"claim\": \"The published release ships the delegation example named in the issue so the fixed handoff-approval printing path can be exercised.\", \"pass\": false, \"observed\": \"examples/sdk/delegation.py shipped=False; delegation files in dist=['openminion/cli/commands/agent/delegation.py', 'openminion/cli/interactive/runtime/delegation.py', 'openminion/cli/interactive/terminal/shell/delegation.py', 'openminion/modules/brain/execution/delegation.py']\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c3\", \"claim\": \"The public Agent/Handoff API surface of the release is inspectable.\", \"pass\": true, \"observed\": \"Agent params=['self', 'instructions', 'output_type', 'runtime', 'config_path', 'agent_id', 'model', 'tools', 'forced_tools', 'handoffs', 'name', 'session_id', 'subagent_context', 'delegated_memory_request']; spec=ToolFamilySpec attrs=['common_capabilities', 'common_tags', 'exposure_profiles', 'is_pr\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c4\", \"claim\": \"Approval scope for the handoff is unchanged in this release: under the default policy the handoff tool still requires confirmation with unknown reversibility.\", \"pass\": false, \"observed\": \"EXC NameError: name 'Handoff' is not defined\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c5\", \"claim\": \"Handoff exposes the caller-declared risk surface of this release (no risk field means the handoff risk still cannot be declared).\", \"pass\": true, \"observed\": \"Handoff fields=['target', 'name', 'description']; caller-declared risk field present=False\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c6\", \"claim\": \"Repeated handoff and unrelated-tool requests are not auto-approved by the default policy.\", \"pass\": false, \"observed\": \"EXC NameError: name 'Handoff' is not defined\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c7\", \"claim\": \"The installed package exposes a working CLI surface.\", \"pass\": true, \"observed\": \"python -m openminion --help rc=0; mentions delegat=False\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c8\", \"claim\": \"When the handoff confirmation is denied, the result output is a denial without pause/waiting-thread guidance and the delegated target is never executed.\", \"pass\": false, \"observed\": \"EXC NameError: name 'Handoff' is not defined\", \"bug_specific\": true, \"scope\": \"provider-scripted\"}\nCHECK {\"id\": \"c9\", \"claim\": \"An ordinary answer with no confirmation is returned unchanged with zero approval callbacks and zero target runs.\", \"pass\": false, \"observed\": \"EXC NameError: name 'Handoff' is not defined\", \"bug_specific\": false, \"scope\": \"provider-scripted\"}\nDONE\n",
     "stderr_tail": ""
   },
   "linux_fix": null,
-  "probe_sha256": "9d726fd7d4e710c3f58795eee7d5ce277fd6f0b2b4e96f6aca60176830a532a6",
-  "decided_at": "2026-12-15T00:21:21+00:00"
+  "probe_sha256": "004d353de5832bf977e3475d7a624f208b8706c5f4d6373bde0a6b3895048177",
+  "decided_at": "2026-12-15T02:38:02+00:00"
 }

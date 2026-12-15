@@ -1,401 +1,484 @@
 #!/usr/bin/env python3
-"""Release-acceptance probe for openminion issue #612.
+"""Release-acceptance probe for openminion issue #612 (async @tool handlers never awaited).
 
-An `async def` handler decorated with `@tool` was executed without ever being
-awaited, so the caller received a coroutine object instead of the handler's
-resolved output.
-
-The maintainer's acceptance note asks for verification *through the actual
-ordinary brain caller* (brain adapter tool-results path); the shared
-tool-execution path was delivered separately (PR #614, in 0.1.19).
-
-R_PREV = 0.1.24 (negative control)   R_FIX = 0.1.25 (first release with #833)
+Contract under test (maintainer acceptance note for #833, first published in 0.1.25):
+  * a decorated async handler executes once and returns its resolved output, with nonempty arguments preserved;
+  * synchronous and async calls work in no-loop and existing-loop contexts;
+  * cancellation and an inherited deadline interrupt the await and run the handler's finally cleanup;
+  * normal failures and ToolRuntimeError keep their existing event/outcome behaviour, with the permission neighbour unchanged.
 """
 from __future__ import annotations
 
 import asyncio
 import dataclasses
 import importlib
+import importlib.metadata
 import inspect
 import json
-import re
-import signal
-import time
-import warnings
+import pathlib
+import sys
+import threading
+
+# ----------------------------------------------------------------- reporting
 
 
-def emit(cid, claim, ok, observed, bug_specific, scope):
-    print("CHECK " + json.dumps({
+def emit(cid, claim, ok, observed, bug_specific=False, scope="here"):
+    payload = {
         "id": cid,
         "claim": claim,
         "pass": bool(ok),
-        "observed": str(observed)[:300],
+        "observed": " ".join(str(observed).split())[:300],
         "bug_specific": bool(bug_specific),
         "scope": scope,
-    }, ensure_ascii=False), flush=True)
+    }
+    print("CHECK " + json.dumps(payload, ensure_ascii=False), flush=True)
 
 
-def check(cid, claim, fn, bug_specific=False, scope="here"):
+def run_check(cid, claim, fn, bug_specific=False, scope="here"):
     try:
-        out = fn()
+        ok, observed = fn()
     except BaseException as exc:  # noqa: BLE001
-        emit(cid, claim, False, f"{type(exc).__name__}: {exc}", bug_specific, scope)
-        return False
-    if isinstance(out, tuple) and len(out) == 3:
-        ok, observed, sc = out
-    else:
-        ok, observed = out
-        sc = scope
-    emit(cid, claim, ok, observed, bug_specific, sc)
-    return bool(ok)
+        ok, observed = False, "EXC %s: %s" % (type(exc).__name__, exc)
+    emit(cid, claim, ok, observed, bug_specific, scope)
 
 
+def text_of(obj):
+    try:
+        return json.dumps(obj, default=str, ensure_ascii=False)
+    except Exception:
+        return repr(obj)
+
+
+# ----------------------------------------------------------------- imports
+
+IMPORTS_OK = False
+IMPORT_ERR = ""
 try:
+    from openminion.tools import tool
     from openminion.modules.tool.base import ToolExecutionContext
     from openminion.modules.tool.errors import ToolRuntimeError
     from openminion.modules.tool.framework import ToolFamilySpec, derive_tool_specs
     from openminion.modules.tool.registry import ToolRegistry
     from openminion.modules.tool.runtime.registry_toolspec import execute_tool_spec_call
-    from openminion.tools import tool
-    IMPORT_ERROR = None
-except BaseException as exc:  # noqa: BLE001
-    IMPORT_ERROR = f"{type(exc).__name__}: {exc}"
 
+    IMPORTS_OK = True
+except BaseException as exc:  # noqa: BLE001
+    IMPORT_ERR = "%s: %s" % (type(exc).__name__, exc)
+
+brain_results = None
+BRAIN_ERR = ""
+if IMPORTS_OK:
+    try:
+        from openminion.modules.brain.adapters.tool import results as brain_results
+    except BaseException as exc:  # noqa: BLE001
+        BRAIN_ERR = "%s: %s" % (type(exc).__name__, exc)
+        try:
+            import openminion as _om
+
+            _p = pathlib.Path(_om.__file__).parent / "modules" / "brain" / "adapters" / "tool" / "results.py"
+            _spec = importlib.util.spec_from_file_location("brain_results", _p)
+            brain_results = importlib.util.module_from_spec(_spec)
+            _spec.loader.exec_module(brain_results)
+            BRAIN_ERR = ""
+        except BaseException as exc2:  # noqa: BLE001
+            BRAIN_ERR = "%s: %s" % (type(exc2).__name__, exc2)
+
+# ----------------------------------------------------------------- fixtures
 
 CALLS = []
-CLEANUP = {"started": False, "done": False}
+CLEANUP = []
 
 
-def _fixtures():
-    @tool(name="verify.add_async", idempotent=True)
-    async def add_async(a: int, b: int, /) -> int:
-        CALLS.append(("add_async", a, b))
-        await asyncio.sleep(0)
-        return a + b
+def _ctx(metadata=None):
+    return ToolExecutionContext(channel="console", target="cli-user", metadata=metadata or {})
 
-    @tool(name="verify.add_sync", idempotent=True)
-    def add_sync(a: int, b: int, /) -> int:
-        CALLS.append(("add_sync", a, b))
-        return a + b
 
-    @tool(name="verify.async_runtime_error", idempotent=True)
-    async def async_runtime_error(a: int, /) -> int:
-        CALLS.append(("async_runtime_error", a))
-        raise ToolRuntimeError("async runtime error detail")
+@tool(name="probe.async_fast", idempotent=True)
+async def async_fast(token: str, /) -> dict:
+    CALLS.append(("async_fast", token))
+    return {"marker": "ASYNC_RESOLVED", "token": token}
 
-    @tool(name="verify.async_value_error", idempotent=True)
-    async def async_value_error(a: int, /) -> int:
-        CALLS.append(("async_value_error", a))
-        raise ValueError("async value error detail")
 
-    @tool(name="verify.async_slow", idempotent=True)
-    async def async_slow(a: int, /) -> int:
-        CLEANUP["started"] = True
+@tool(name="probe.async_slow", idempotent=True)
+async def async_slow(token: str, /) -> dict:
+    CALLS.append(("async_slow", token))
+    try:
+        await asyncio.sleep(2.0)
+        return {"marker": "ASYNC_SLOW_RESOLVED", "token": token}
+    finally:
+        CLEANUP.append(token)
+
+
+@tool(name="probe.sync_echo", idempotent=True)
+def sync_echo(token: str, /) -> dict:
+    CALLS.append(("sync_echo", token))
+    return {"marker": "SYNC_RESOLVED", "token": token}
+
+
+_RT_EXC = None
+
+
+def _rt_exc():
+    global _RT_EXC
+    if _RT_EXC is None:
         try:
-            await asyncio.sleep(30)
-        finally:
-            CLEANUP["done"] = True
-        return a
-
-    return {
-        "add_async": add_async,
-        "add_sync": add_sync,
-        "async_runtime_error": async_runtime_error,
-        "async_value_error": async_value_error,
-        "async_slow": async_slow,
-    }
+            _RT_EXC = ToolRuntimeError("boom-tool-runtime-error")
+        except BaseException:  # noqa: BLE001
+            _RT_EXC = ToolRuntimeError("boom-tool-runtime-error", "TOOL_RUNTIME")
+    return _RT_EXC
 
 
-FX = _fixtures() if IMPORT_ERROR is None else {}
+@tool(name="probe.async_fail", idempotent=True)
+async def async_fail(token: str, /) -> dict:
+    CALLS.append(("async_fail", token))
+    raise RuntimeError("boom-normal-failure")
 
 
-def _guess_value(name, ann):
-    n = str(name).lower()
-    a = str(ann).lower()
-    if "tool_call" in n:
-        return "probe-tool-call"
-    if "session" in n:
-        return "probe-session"
-    if "user" in n or "actor" in n or "author" in n:
-        return "probe-user"
-    if "channel" in n:
-        return "console"
-    if "target" in n:
-        return "cli-user"
-    if "bool" in a:
-        return False
-    if "float" in a:
-        return 0.0
-    if "int" in a:
-        return 0
-    if "str" in a:
-        return "probe"
-    if "dict" in a or "mapping" in a:
-        return {}
-    if "list" in a or "sequence" in a:
-        return []
+@tool(name="probe.async_fail_rt", idempotent=True)
+async def async_fail_rt(token: str, /) -> dict:
+    CALLS.append(("async_fail_rt", token))
+    raise _rt_exc()
+
+
+def build_registry(*decls):
+    registry = ToolRegistry()
+    for spec in derive_tool_specs(ToolFamilySpec(module_id="verify", tools=decls)):
+        registry.add(spec)
+    return registry
+
+
+REGISTRY = build_registry(
+    async_fast.tool_decl,
+    async_slow.tool_decl,
+    sync_echo.tool_decl,
+    async_fail.tool_decl,
+    async_fail_rt.tool_decl,
+)
+
+SPEC_NAMES = {"spec", "tool", "tool_spec", "tool_spec_obj", "spec_obj", "tool_object"}
+ARG_NAMES = {
+    "arguments", "validated_arguments", "args", "argument", "params", "parameters",
+    "payload", "tool_arguments", "arguments_dict", "input", "inputs",
+}
+CTX_NAMES = {
+    "context", "ctx", "runtime_ctx", "execution_context", "tool_context", "tool_ctx",
+    "runtime_context",
+}
+ALLOW_NAMES = {"allowed_tools", "allowlist", "tool_allowlist", "allowed_tool_names", "tool_allow"}
+DEADLINE_NAMES = {"deadline", "timeout", "timeout_seconds", "deadline_seconds"}
+
+
+def brain_entry():
+    fn = getattr(brain_results, "run_tool_spec", None)
+    if fn is not None:
+        return fn
+    raise AttributeError("brain_results.run_tool_spec missing")
+
+
+def brain_kwargs(spec_obj, arguments, ctx, **overrides):
+    fn = brain_entry()
+    sig = inspect.signature(fn)
+    kwargs = {}
+    for name, p in sig.parameters.items():
+        if p.kind in (p.VAR_POSITIONAL, p.VAR_KEYWORD):
+            continue
+        if name in SPEC_NAMES:
+            kwargs[name] = spec_obj
+        elif name in ARG_NAMES:
+            kwargs[name] = arguments
+        elif name in CTX_NAMES:
+            kwargs[name] = ctx
+        elif name in ALLOW_NAMES:
+            kwargs[name] = []
+        elif p.default is not inspect.Parameter.empty:
+            continue
+        else:
+            kwargs[name] = None
+    kwargs.update(overrides)
+    return kwargs
+
+
+def brain_invoke(spec_obj, arguments, ctx, **overrides):
+    return brain_entry()(**brain_kwargs(spec_obj, arguments, ctx, **overrides))
+
+
+def resolve(value):
+    """Resolve an awaitable outside a running loop."""
+    if not inspect.isawaitable(value):
+        return value
+    return asyncio.run(_await(value))
+
+
+async def _await(value):
+    return await value
+
+
+def async_brain_entry():
+    """Find an awaitable brain entry point that takes a tool spec (for cancel/deadline)."""
+    fn = brain_entry()
+    if inspect.iscoroutinefunction(fn):
+        return fn
+    for name, obj in vars(brain_results).items():
+        if name.startswith("_") or not inspect.iscoroutinefunction(obj):
+            continue
+        try:
+            params = set(inspect.signature(obj).parameters)
+        except (TypeError, ValueError):
+            continue
+        if params & SPEC_NAMES:
+            return obj
     return None
 
 
-def _make_context(ctx_cls):
-    kwargs = {}
+def discovery():
     try:
-        fields = dataclasses.fields(ctx_cls)
-    except TypeError:
-        return ctx_cls()
-    for f in fields:
-        if f.default is not dataclasses.MISSING or f.default_factory is not dataclasses.MISSING:
-            continue
-        kwargs[f.name] = _guess_value(f.name, f.type)
+        fn = brain_entry()
+        sig = str(inspect.signature(fn))
+        is_async = inspect.iscoroutinefunction(fn)
+    except BaseException as exc:  # noqa: BLE001
+        return "brain caller unavailable: %s: %s" % (type(exc).__name__, exc)
+    async_names = [n for n, o in vars(brain_results).items() if inspect.iscoroutinefunction(o)]
+    return "async=%s sig=%s async_fns=%s" % (is_async, sig[:150], async_names[:8])
+
+
+# ----------------------------------------------------------------- checks
+
+
+def c0_artifact():
     try:
-        return ctx_cls(**kwargs)
-    except Exception:
-        return ctx_cls()
+        version = importlib.metadata.version("openminion")
+        import openminion
+
+        return True, "version=%s import_path=%s" % (version, openminion.__file__)
+    except BaseException as exc:  # noqa: BLE001
+        return False, "EXC %s: %s" % (type(exc).__name__, exc)
 
 
-def _brain_results():
-    return importlib.import_module("openminion.modules.brain.adapters.tool.results")
-
-
-def _brain_call(decl, args):
-    br = _brain_results()
-    fn = getattr(br, "run_tool_spec", None)
-    if fn is None:
-        raise LookupError("run_tool_spec missing from brain adapters tool results")
-    sig = inspect.signature(fn, eval_str=True)
-    params = sig.parameters
-    specs = list(derive_tool_specs(ToolFamilySpec(module_id="verify", tools=(decl,))))
-    name = getattr(decl, "name", "") or ""
-    spec = None
-    for s in specs:
-        if getattr(s, "name", "") == name:
-            spec = s
-            break
-    if spec is None and specs:
-        spec = specs[0]
-    if spec is None:
-        raise LookupError("no ToolSpec derived for " + name)
-    reg = ToolRegistry()
-    try:
-        reg.add(spec)
-    except Exception:
-        pass
-    ctx_cls = params["context"].annotation if "context" in params else None
-    if ctx_cls is not None:
-        ctx = _make_context(ctx_cls)
-    else:
-        ctx = ToolExecutionContext(channel="console", target="cli-user", metadata={})
-    kwargs = {
-        "spec": spec,
-        "validated_args": dict(args),
-        "context": ctx,
-        "start_time": time.monotonic(),
-        "background_write_authorized": True,
-        "tool_name": name,
-    }
-    kwargs = {k: v for k, v in kwargs.items() if k in params}
-    for pname, p in params.items():
-        if pname not in kwargs and p.default is inspect.Parameter.empty:
-            kwargs[pname] = _guess_value(pname, p.annotation)
-    return fn(**kwargs)
-
-
-def _has_awaitable(obj, depth=0):
-    if depth > 6:
-        return False
-    if inspect.iscoroutine(obj) or inspect.isawaitable(obj):
-        return True
-    if isinstance(obj, dict):
-        return any(_has_awaitable(v, depth + 1) for v in obj.values())
-    if isinstance(obj, (list, tuple, set)):
-        return any(_has_awaitable(v, depth + 1) for v in obj)
-    return False
-
-
-def _has_five(obj, depth=0):
-    if depth > 6:
-        return False
-    if isinstance(obj, bool):
-        return False
-    if isinstance(obj, (int, float)) and obj == 5:
-        return True
-    if isinstance(obj, str):
-        return bool(re.search(r'"?result"?\s*[:=]\s*5\b', obj))
-    if isinstance(obj, dict):
-        return any(_has_five(v, depth + 1) for v in obj.values())
-    if isinstance(obj, (list, tuple, set)):
-        return any(_has_five(v, depth + 1) for v in obj)
-    return False
-
-
-def _text(obj):
-    try:
-        return json.dumps(obj, default=repr)
-    except Exception:
-        return repr(obj)
-
-
-def _keys(obj):
-    if isinstance(obj, dict):
-        return list(obj.keys())[:8]
-    return type(obj).__name__
-
-
-def c0_inventory():
-    br = _brain_results()
-    fn = getattr(br, "run_tool_spec", None)
-    if fn is None:
-        return False, "run_tool_spec missing from brain adapters tool results"
-    sig = inspect.signature(fn, eval_str=True)
-    ctx_cls = sig.parameters["context"].annotation if "context" in params_ok(sig) else None
-    try:
-        fields = [f.name for f in dataclasses.fields(ctx_cls)]
-    except Exception:
-        fields = []
-    return True, f"run_tool_spec({list(sig.parameters)}) ctx={getattr(ctx_cls,'__name__',ctx_cls)} ctxfields={fields[:8]}"
-
-
-def params_ok(sig):
-    return sig.parameters
-
-
-def c1_brain_async_resolved():
+def c1_brain_async():
+    token = "TOKEN-ARG-PRESERVED"
     CALLS.clear()
-    out = _brain_call(FX["add_async"].tool_decl, {"a": 2, "b": 3})
-    aw = _has_awaitable(out)
-    five = _has_five(out)
-    ok = (not aw) and five and CALLS == [("add_async", 2, 3)]
-    return ok, f"calls={CALLS} awaitable={aw} has5={five} keys={_keys(out)}"
+    spec_obj = REGISTRY.get("probe.async_fast")
+    result = resolve(brain_invoke(spec_obj, {"token": token}, _ctx()))
+    body = text_of(result)
+    ran = [c for c in CALLS if c[0] == "async_fast"]
+    ok = ("ASYNC_RESOLVED" in body) and ("<coroutine object" not in body) and (token in body) and len(ran) == 1
+    return ok, "calls=%d marker=%s coroutine_leak=%s body=%s" % (
+        len(ran), "ASYNC_RESOLVED" in body, "<coroutine object" in body, body[:150])
 
 
-def c2_brain_existing_loop():
+def c2_shared_entry():
+    token = "TOKEN-SHARED"
     CALLS.clear()
-
-    async def main():
-        return _brain_call(FX["add_async"].tool_decl, {"a": 2, "b": 3})
-
-    out = asyncio.run(main())
-    aw = _has_awaitable(out)
-    five = _has_five(out)
-    ok = (not aw) and five
-    return ok, f"in-loop awaitable={aw} has5={five} keys={_keys(out)}"
-
-
-def c3_brain_sync_neighbour():
-    CALLS.clear()
-    out = _brain_call(FX["add_sync"].tool_decl, {"a": 2, "b": 3})
-    aw = _has_awaitable(out)
-    five = _has_five(out)
-    ok = (not aw) and five and CALLS == [("add_sync", 2, 3)]
-    return ok, f"sync calls={CALLS} awaitable={aw} has5={five}"
-
-
-def c4_brain_cancellation_finally():
-    CLEANUP["started"] = False
-    CLEANUP["done"] = False
-    if not hasattr(signal, "SIGALRM"):
-        return False, "SIGALRM unavailable on this platform"
-    old = signal.signal(signal.SIGALRM, _alarm)
-
-    def _alarm(signum, frame):
-        raise KeyboardInterrupt("probe interrupt")
-
-    start = time.monotonic()
-    interrupted = False
-    try:
-        signal.setitimer(signal.ITIMER_REAL, 0.5)
-        try:
-            _brain_call(FX["async_slow"].tool_decl, {"a": 1})
-        except KeyboardInterrupt:
-            interrupted = True
-    finally:
-        signal.setitimer(signal.ITIMER_REAL, 0)
-        signal.signal(signal.SIGALRM, old)
-    elapsed = time.monotonic() - start
-    stop = time.monotonic() + 3.0
-    while not CLEANUP["done"] and time.monotonic() < stop:
-        time.sleep(0.05)
-    ok = bool(CLEANUP["started"]) and bool(CLEANUP["done"])
-    return ok, f"started={CLEANUP['started']} finally_cleanup={CLEANUP['done']} interrupted={interrupted} elapsed={elapsed:.1f}s"
-
-
-def c5_brain_tool_runtime_error():
-    CALLS.clear()
-    out = _brain_call(FX["async_runtime_error"].tool_decl, {"a": 1})
-    text = _text(out)
-    ok = "async runtime error detail" in text and not _has_awaitable(out)
-    return ok, f"detail_in_envelope={'async runtime error detail' in text} awaitable={_has_awaitable(out)} keys={_keys(out)}"
-
-
-def c6_brain_normal_failure():
-    CALLS.clear()
-    out = _brain_call(FX["async_value_error"].tool_decl, {"a": 1})
-    text = _text(out)
-    ok = "async value error detail" in text and not _has_awaitable(out)
-    return ok, f"detail_in_envelope={'async value error detail' in text} awaitable={_has_awaitable(out)} keys={_keys(out)}"
-
-
-def c7_shared_path_async():
-    reg = ToolRegistry()
-    for spec in derive_tool_specs(ToolFamilySpec(module_id="verify", tools=(FX["add_async"].tool_decl,))):
-        reg.add(spec)
-    with warnings.catch_warnings(record=True) as caught:
-        warnings.simplefilter("always")
-        res = execute_tool_spec_call(
-            tool=reg.get("verify.add_async"),
-            arguments={"a": 2, "b": 3},
-            context=ToolExecutionContext(channel="console", target="cli-user", metadata={}),
-        )
-    never = [str(w.message) for w in caught if "never awaited" in str(w.message)]
-    data = getattr(res, "data", None)
-    ok = bool(res.ok) and isinstance(data, dict) and data.get("result") == 5 and not never
-    return ok, f"ok={res.ok} data={data} never_awaited={never}"
-
-
-def c8_shared_path_error_neighbour():
-    reg = ToolRegistry()
-    for spec in derive_tool_specs(ToolFamilySpec(module_id="verify", tools=(FX["async_value_error"].tool_decl,))):
-        reg.add(spec)
-    res = execute_tool_spec_call(
-        tool=reg.get("verify.async_value_error"),
-        arguments={"a": 1},
-        context=ToolExecutionContext(channel="console", target="cli-user", metadata={}),
+    result = execute_tool_spec_call(
+        tool=REGISTRY.get("probe.async_fast"),
+        arguments={"token": token},
+        context=_ctx(),
     )
-    blob = f"{getattr(res, 'error', '')} {getattr(res, 'content', '')} {getattr(res, 'data', '')}"
-    ok = (not res.ok) and "async value error detail" in blob
-    return ok, f"ok={res.ok} error={getattr(res, 'error', None)!r} content={getattr(res, 'content', None)!r}"
+    body = text_of({"content": getattr(result, "content", None), "data": getattr(result, "data", None)})
+    ran = [c for c in CALLS if c[0] == "async_fast"]
+    ok = ("ASYNC_RESOLVED" in body) and ("<coroutine object" not in body) and len(ran) == 1
+    return ok, "ok=%s calls=%d coroutine_leak=%s body=%s" % (
+        getattr(result, "ok", None), len(ran), "<coroutine object" in body, body[:150])
 
 
-def c9_permission_neighbours():
-    return False, ("canonical policy service / approval-and-replay workflow are not available in this "
-                   "environment (no PostgreSQL or policy service, no model-backed approval turn)")
+def c3_sync_regression():
+    token = "TOKEN-SYNC"
+    CALLS.clear()
+    result = resolve(brain_invoke(REGISTRY.get("probe.sync_echo"), {"token": token}, _ctx()))
+    body = text_of(result)
+    ran = [c for c in CALLS if c[0] == "sync_echo"]
+    ok = ("SYNC_RESOLVED" in body) and len(ran) == 1
+    return ok, "calls=%d body=%s" % (len(ran), body[:150])
+
+
+def c4_no_loop():
+    token = "TOKEN-NOLOOP"
+    CALLS.clear()
+    result = resolve(brain_invoke(REGISTRY.get("probe.async_fast"), {"token": token}, _ctx()))
+    body = text_of(result)
+    ok = "ASYNC_RESOLVED" in body and "<coroutine object" not in body
+    return ok, "marker=%s body=%s" % ("ASYNC_RESOLVED" in body, body[:150])
+
+
+def c5_existing_loop():
+    token = "TOKEN-LOOP"
+    CALLS.clear()
+
+    async def inner():
+        res = brain_invoke(REGISTRY.get("probe.async_fast"), {"token": token}, _ctx())
+        if inspect.isawaitable(res):
+            res = await res
+        return res
+
+    try:
+        result = asyncio.run(inner())
+    except BaseException as exc:  # noqa: BLE001
+        return False, "EXC %s: %s" % (type(exc).__name__, exc)
+    body = text_of(result)
+    ok = "ASYNC_RESOLVED" in body and "<coroutine object" not in body
+    return ok, "marker=%s body=%s" % ("ASYNC_RESOLVED" in body, body[:150])
+
+
+def c6_cancel():
+    entry = async_brain_entry()
+    if entry is None:
+        return False, "no awaitable brain entry point exposed by the published package to cancel"
+    token = "TOKEN-CANCEL"
+    CALLS.clear()
+    CLEANUP.clear()
+    kwargs = brain_kwargs(REGISTRY.get("probe.async_slow"), {"token": token}, _ctx())
+
+    async def inner():
+        task = asyncio.create_task(entry(**kwargs))
+        await asyncio.sleep(0.3)
+        task.cancel()
+        try:
+            await task
+        except asyncio.CancelledError:
+            return "cancelled"
+        except BaseException as exc:  # noqa: BLE001
+            return "raised:%s: %s" % (type(exc).__name__, exc)
+        return "completed"
+
+    outcome = asyncio.run(inner())
+    ok = (outcome == "cancelled") and (token in CLEANUP)
+    return ok, "outcome=%s finally_ran=%s" % (outcome, token in CLEANUP)
+
+
+def c7_deadline():
+    entry = async_brain_entry()
+    if entry is None:
+        return False, "no awaitable brain entry point exposed by the published package to time out"
+    token = "TOKEN-DEADLINE"
+    CALLS.clear()
+    CLEANUP.clear()
+    kwargs = brain_kwargs(REGISTRY.get("probe.async_slow"), {"token": token}, _ctx())
+
+    async def inner():
+        task = asyncio.ensure_future(entry(**kwargs))
+        try:
+            await asyncio.wait_for(asyncio.shield(task), timeout=0.3)
+        except asyncio.TimeoutError:
+            return "timeout"
+        except BaseException as exc:  # noqa: BLE001
+            return "raised:%s: %s" % (type(exc).__name__, exc)
+        finally:
+            task.cancel()
+        return "completed"
+
+    outcome = asyncio.run(inner())
+    ok = (outcome == "timeout") and (token in CLEANUP)
+    return ok, "outcome=%s finally_ran=%s" % (outcome, token in CLEANUP)
+
+
+def c8_normal_failure():
+    token = "TOKEN-FAIL"
+    CALLS.clear()
+    result = resolve(brain_invoke(REGISTRY.get("probe.async_fail"), {"token": token}, _ctx()))
+    body = text_of(result)
+    ok = ("boom-normal-failure" in body) and ("ASYNC_RESOLVED" not in body) and ("<coroutine object" not in body)
+    return ok, "error_text=%s body=%s" % ("boom-normal-failure" in body, body[:150])
+
+
+def c9_tool_runtime_error():
+    token = "TOKEN-RTERR"
+    CALLS.clear()
+    result = resolve(brain_invoke(REGISTRY.get("probe.async_fail_rt"), {"token": token}, _ctx()))
+    body = text_of(result)
+    ok = ("boom-tool-runtime-error" in body) and ("ASYNC_RESOLVED" not in body)
+    return ok, "error_text=%s body=%s" % ("boom-tool-runtime-error" in body, body[:150])
+
+
+def c10_permission_neighbour():
+    spec_obj = REGISTRY.get("probe.async_fast")
+    attempts = [
+        ("kwarg", brain_kwargs(spec_obj, {"token": "TOKEN-DENIED"}, _ctx())),
+        ("meta", brain_kwargs(spec_obj, {"token": "TOKEN-DENIED"}, _ctx({"tool_allowlist": []}))),
+        ("meta2", brain_kwargs(spec_obj, {"token": "TOKEN-DENIED"}, _ctx({"allowed_tools": []}))),
+    ]
+    seen = []
+    for label, kwargs in attempts:
+        try:
+            body = text_of(brain_entry()(**kwargs))
+        except BaseException as exc:  # noqa: BLE001
+            seen.append("%s=EXC %s" % (label, type(exc).__name__))
+            continue
+        seen.append("%s=%s" % (label, body[:60]))
+        if ("POLICY_DENIED" in body) or ("not allowed" in body.lower()):
+            return True, "permission denial preserved: %s" % body[:150]
+    return False, "no permission denial reachable: %s" % " | ".join(seen)[:250]
 
 
 def main():
-    if IMPORT_ERROR is not None:
-        emit("c0", "openminion tool API is importable", False, IMPORT_ERROR, False, "here")
+    run_check(
+        "c0",
+        "The installed openminion release reports its published version and its installed import path.",
+        c0_artifact,
+    )
+    if not IMPORTS_OK:
+        run_check("c1", "The ordinary brain tool caller awaits a decorated async handler and returns its resolved output with the nonempty arguments preserved.", lambda: (False, "import failed: " + IMPORT_ERR))
         print("DONE")
         return
-    check("c0", "brain adapter exposes the ordinary brain tool-call entry point", c0_inventory)
-    check("c1", "brain caller resolves an async @tool handler to its output (executed once, args kept)",
-          c1_brain_async_resolved, bug_specific=True)
-    check("c2", "brain caller resolves an async @tool handler inside an existing event loop",
-          c2_brain_existing_loop, bug_specific=True)
-    check("c3", "brain caller keeps synchronous handler behaviour unchanged",
-          c3_brain_sync_neighbour)
-    check("c4", "interrupting the brain caller's await runs the async handler's finally cleanup",
-          c4_brain_cancellation_finally, bug_specific=True)
-    check("c5", "ToolRuntimeError from an async handler keeps its brain-caller error outcome",
-          c5_brain_tool_runtime_error, bug_specific=True)
-    check("c6", "a normal failure from an async handler keeps its brain-caller error outcome",
-          c6_brain_normal_failure, bug_specific=True)
-    check("c7", "shared tool-execution path resolves an async @tool handler (neighbour unchanged)",
-          c7_shared_path_async)
-    check("c8", "shared tool-execution path keeps its normal-failure outcome for an async handler",
-          c8_shared_path_error_neighbour)
-    check("c9", "permission and approval/replay neighbours of the tool path are unchanged",
-          c9_permission_neighbours, scope="env-missing")
+    run_check(
+        "c1",
+        "The ordinary brain tool caller awaits a decorated async handler and returns its resolved output with the nonempty arguments preserved.",
+        c1_brain_async,
+        bug_specific=True,
+    )
+    run_check(
+        "c2",
+        "The shared tool-spec execution entry named in the issue returns the resolved output of a decorated async handler instead of a coroutine object.",
+        c2_shared_entry,
+        bug_specific=True,
+    )
+    run_check(
+        "c3",
+        "The ordinary brain tool caller still returns the resolved output of a synchronous handler.",
+        c3_sync_regression,
+    )
+    run_check(
+        "c4",
+        "A decorated async handler completes through the ordinary brain tool caller when no event loop is running.",
+        c4_no_loop,
+        bug_specific=True,
+    )
+    run_check(
+        "c5",
+        "A decorated async handler completes through the ordinary brain tool caller when an event loop is already running.",
+        c5_existing_loop,
+        bug_specific=True,
+    )
+    run_check(
+        "c6",
+        "Cancelling the brain caller's await interrupts the async handler and runs its finally cleanup.",
+        c6_cancel,
+        bug_specific=True,
+    )
+    run_check(
+        "c7",
+        "An inherited deadline interrupts the brain caller's await and runs the async handler's finally cleanup.",
+        c7_deadline,
+        bug_specific=True,
+    )
+    run_check(
+        "c8",
+        "A normal failure inside an async handler keeps the brain caller's existing error outcome instead of a coroutine object.",
+        c8_normal_failure,
+        bug_specific=True,
+    )
+    run_check(
+        "c9",
+        "A ToolRuntimeError inside an async handler keeps the brain caller's existing error outcome.",
+        c9_tool_runtime_error,
+        bug_specific=True,
+    )
+    run_check(
+        "c10",
+        "The brain caller still refuses a tool that is outside the turn allowlist, leaving the permission neighbour unchanged.",
+        c10_permission_neighbour,
+    )
     print("DONE")
 
 
-main()
+if __name__ == "__main__":
+    main()
