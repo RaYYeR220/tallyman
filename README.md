@@ -88,7 +88,7 @@ Every `REJECTED` verdict was reviewed by hand before anything was reported: 5 we
 
 First pass: 23 accepted. Giving the agent the fix's own diff and tests (`tally_read_fix_diff`) and re-running the unresolved issues raised that to 28; two of the new acceptances had been false rejections.
 
-Cold replay without a model or key: 4 of 4 stored probes reproduced their verdict.
+Cold replay without a model or key: 28 of 28 stored probes reproduced their verdict.
 
 Model spend for everything above, including pilots, failed attempts and the backtest: $24.46, measured as the drop in the provider account balance between 2026-12-14 20:05 CET (balance 42.09; the pilots before it used under 0.5 USD by token count) and 2026-12-15 09:43 CET (balance 17.64) (token counts in `diagnostics.json` cover completed attempts only).
 
