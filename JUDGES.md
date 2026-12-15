@@ -25,11 +25,12 @@
    the second pass, so the improvement is visible.
 
 5. **Check the findings.** [`WHAT_WE_LEARNED.md`](WHAT_WE_LEARNED.md) lists what broke while building, with
-   upstream issue numbers. The two new reports have one-minute reproductions that need no model:
+   upstream issue numbers. The three new reports have one-minute reproductions that need no model:
 
    ```bash
    python repro/storage_path_absolute.py
    python repro/power_user_scope.py
+   python repro/mcp_stdio_windows.py   # on Windows
    ```
 
 6. **See an OpenMinion agent use it.** [`docs/mcp-demo.md`](docs/mcp-demo.md): an OpenMinion agent connects to
@@ -39,5 +40,5 @@
    skipped unless `TALLYMAN_LIVE=1`).
 
 Where the OpenMinion SDK carries the work: `src/tallyman/agent.py` (agent, `subagent()`, `run_stream`),
-`src/tallyman/tools.py` (the six tools and the approval policy), `src/tallyman/publish.py` (the human-approved
+`src/tallyman/tools.py` (the seven tools and the approval policy), `src/tallyman/publish.py` (the human-approved
 `dangerous` tool), `src/tallyman/config.py` (runtime settings an unattended app needs).

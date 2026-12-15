@@ -21,7 +21,7 @@ Every statement Tallyman makes in its README, board and reports, with how strong
 | No `REJECTED` verdict survived review | REVIEWED | `results/<n>/review.json` for every `REJECTED` issue, bound to the probe's sha256 | read the review and the probe; `tallyman replay <n>` |
 | Total model spend | MEASURED | `results/spend.json`: provider balance before and after all runs | — |
 | Token counts | RECORDED | `diagnostics.json` per issue (completed attempts only; attempts cut off by a deadline are not counted) | — |
-| OpenMinion findings (two new reports) | REPRODUCIBLE | `repro/storage_path_absolute.py`, `repro/power_user_scope.py` | run the scripts with `openminion==0.1.26` |
+| OpenMinion findings (three new reports) | REPRODUCIBLE | `repro/storage_path_absolute.py`, `repro/power_user_scope.py`, `repro/mcp_stdio_windows.py` (Windows) | run the scripts with `openminion==0.1.26` |
 | OpenMinion findings already tracked upstream | RECORDED | issue numbers cited in `WHAT_WE_LEARNED.md`; our own run data in `diagnostics.json` | — |
 
 ## Not claimed
