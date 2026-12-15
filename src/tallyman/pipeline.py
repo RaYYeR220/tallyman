@@ -57,7 +57,7 @@ def execute(case: IssueCase, script: str, *, log: Log = _noop, linux: bool = Fal
 def save(case: IssueCase, v: Verdict, script: str | None, extra: dict | None = None) -> Path:
     d = store.results_dir(case.number)
     if script:
-        (d / "probe.py").write_text(script, encoding="utf-8")
+        (d / "probe.py").write_text(script, encoding="utf-8", newline="\n")
     store.write_json(d / "verdict.json", v)
     if extra:
         store.write_json(d / "diagnostics.json", extra)
@@ -97,7 +97,7 @@ def verify(n: int, *, model: str | None = None, reuse_probe: bool = True, parent
         d = store.results_dir(n)
         for i, t in enumerate(res.trials, 1):
             (d / "trials").mkdir(exist_ok=True)
-            (d / "trials" / f"trial-{i}.py").write_text(t["script"], encoding="utf-8")
+            (d / "trials" / f"trial-{i}.py").write_text(t["script"], encoding="utf-8", newline="\n")
         if not script:
             v = decide(case, None, None)
             v.verdict, v.reasons = "PROBE_ERROR", [f"the agent produced no probe ({res.error or 'no submission'})"]

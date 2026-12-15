@@ -31,7 +31,7 @@ def sha256_text(text: str) -> str:
 def write_json(path: Path, data: BaseModel | dict | list) -> Path:
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = data.model_dump(mode="json", by_alias=True) if isinstance(data, BaseModel) else data
-    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    path.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8", newline="\n")
     return path
 
 

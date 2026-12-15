@@ -69,8 +69,8 @@ def run_probe(version: str, script: str, timeout: int = DEFAULT_TIMEOUT) -> Prob
     home = Path(tempfile.mkdtemp(prefix="tallyman-probe-"))
     started = time.time()
     try:
-        (home / "probe.py").write_text(script, encoding="utf-8")
-        (home / "scripted_provider.py").write_text(fixture_source(), encoding="utf-8")
+        (home / "probe.py").write_text(script, encoding="utf-8", newline="\n")
+        (home / "scripted_provider.py").write_text(fixture_source(), encoding="utf-8", newline="\n")
         kw: dict = {"start_new_session": True} if os.name != "nt" else {
             "creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
         proc = subprocess.Popen([str(py), "probe.py"], cwd=home, env=scrubbed_env(home, envs.config_template(version)),

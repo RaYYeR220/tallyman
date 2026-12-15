@@ -21,6 +21,8 @@ def collect_rows() -> list[dict]:
         diag = json.loads((d / "diagnostics.json").read_text(encoding="utf-8")) if (d / "diagnostics.json").exists() else {}
         replay = store.read_model(d / "replay.json", type(v))
         review = json.loads((d / "review.json").read_text(encoding="utf-8")) if (d / "review.json").exists() else None
+        if review and review.get("probe_sha256") != v.probe_sha256:
+            review = None  # the review was about an earlier probe
         thread = store.read_thread(v.issue)
         labels = thread.labels if thread else []
         rows.append({
@@ -70,7 +72,7 @@ def render(out: Path) -> Path:
         "eval": json.loads((store.results_root() / "eval.json").read_text(encoding="utf-8"))
         if (store.results_root() / "eval.json").exists() else None,
     }
-    (out / "data.json").write_text(json.dumps(data, indent=1), encoding="utf-8")
+    (out / "data.json").write_text(json.dumps(data, indent=1), encoding="utf-8", newline="\n")
     ev = out / "r"
     for r in rows:
         n = r["issue"]
@@ -80,8 +82,8 @@ def render(out: Path) -> Path:
         if (src / "probe.py").exists():
             shutil.copyfile(src / "probe.py", dst / "probe.py")
         v, case = store.read_verdict(n), store.read_case(n)
-        (dst / "report.md").write_text(comment_markdown(v, case), encoding="utf-8")
+        (dst / "report.md").write_text(comment_markdown(v, case), encoding="utf-8", newline="\n")
     template = resources.files("tallyman").joinpath("site_template.html").read_text(encoding="utf-8")
     inline = json.dumps(data).replace("</", "<\\/")
-    (out / "index.html").write_text(template.replace("__TALLYMAN_DATA__", inline), encoding="utf-8")
+    (out / "index.html").write_text(template.replace("__TALLYMAN_DATA__", inline), encoding="utf-8", newline="\n")
     return out / "index.html"
