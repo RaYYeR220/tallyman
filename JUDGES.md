@@ -20,7 +20,11 @@
    tallyman replay 857
    ```
 
-4. **Check the findings.** [`WHAT_WE_LEARNED.md`](WHAT_WE_LEARNED.md) lists what broke while building, with
+4. **Check the honesty trail.** Every `REJECTED` issue has a `review.json` saying which check failed and why it was
+   the probe and not the release (or why it stays inconclusive). `results/first-pass.json` is the verdict list before
+   the second pass, so the improvement is visible.
+
+5. **Check the findings.** [`WHAT_WE_LEARNED.md`](WHAT_WE_LEARNED.md) lists what broke while building, with
    upstream issue numbers. The two new reports have one-minute reproductions that need no model:
 
    ```bash
@@ -28,7 +32,10 @@
    python repro/power_user_scope.py
    ```
 
-5. **Run the tests.** `pip install -e .[dev] && pytest` (offline; one test that provisions a real release is
+6. **See an OpenMinion agent use it.** [`docs/mcp-demo.md`](docs/mcp-demo.md): an OpenMinion agent connects to
+   `tallyman mcp` and answers which fixes are proven.
+
+7. **Run the tests.** `pip install -e .[dev] && pytest` (offline; one test that provisions a real release is
    skipped unless `TALLYMAN_LIVE=1`).
 
 Where the OpenMinion SDK carries the work: `src/tallyman/agent.py` (agent, `subagent()`, `run_stream`),

@@ -5,7 +5,9 @@ Every statement Tallyman makes in its README, board and reports, with how strong
 - **REPRODUCIBLE**: anyone can re-run it from this repository without a model or a key.
 - **RECORDED**: produced by a model-backed run; the run's artefacts are committed, and the deterministic part
   can be replayed.
-- **MODELED**: an estimate or a judgement, not a measurement.
+- **MEASURED**: an outside measurement (an account balance, a wall-clock time), not reproducible from the repository.
+- **REVIEWED**: a human judgement recorded next to the evidence it is about.
+- **MODELED**: an estimate, not a measurement.
 - **NOT CLAIMED**: listed so nobody reads it into the results.
 
 | Claim | Tier | Evidence | Reproduce |
@@ -15,8 +17,10 @@ Every statement Tallyman makes in its README, board and reports, with how strong
 | The probe ran against the official wheel, unmodified | REPRODUCIBLE | wheel SHA256 from PyPI and the RECORD check count in `verdict.json` | `tallyman replay <n>` provisions the wheel again |
 | The probe was written by an OpenMinion agent from the acceptance note | RECORDED | `results/<n>/diagnostics.json`: attempts, run ids, session ids, per-purpose call counts, trial tables, approval decisions; `results/<n>/trials/` | `tallyman verify <n> --fresh` (needs a model key; a new run writes a new probe) |
 | Model-backed checks exercise the SDK end to end | RECORDED | checks with scope `provider-scripted` talk to a local scripted endpoint | `tallyman replay <n>` |
-| Backtest agreement with the maintainer's decisions | RECORDED | `results/eval/eval.json` and `results/eval/<n>/` | `tallyman eval …` (needs a model key) |
-| Cost per issue | MODELED | token counts in `diagnostics.json` × the provider's list price at run time | — |
+| Backtest against the maintainer's decisions (small, mostly timed out; reported as a limitation) | RECORDED | `results/eval/eval.json` and `results/eval/<n>/` | `TALLYMAN_RESULTS=results/eval tallyman sweep <ids>` (needs a model key) |
+| No `REJECTED` verdict survived review | REVIEWED | `results/<n>/review.json` for every `REJECTED` issue, bound to the probe's sha256 | read the review and the probe; `tallyman replay <n>` |
+| Total model spend | MEASURED | `results/spend.json`: provider balance before and after all runs | — |
+| Token counts | RECORDED | `diagnostics.json` per issue (completed attempts only; attempts cut off by a deadline are not counted) | — |
 | OpenMinion findings (two new reports) | REPRODUCIBLE | `repro/storage_path_absolute.py`, `repro/power_user_scope.py` | run the scripts with `openminion==0.1.26` |
 | OpenMinion findings already tracked upstream | RECORDED | issue numbers cited in `WHAT_WE_LEARNED.md`; our own run data in `diagnostics.json` | — |
 
