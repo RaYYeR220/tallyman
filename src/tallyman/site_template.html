@@ -70,7 +70,7 @@ tr.row:hover td{background:rgba(255,255,255,.55)}
 .v-ACCEPTED{background:var(--ok-soft);color:var(--ok)}
 .v-REJECTED{background:var(--bad-soft);color:var(--bad)}
 .v-VACUOUS{background:var(--warn-soft);color:var(--warn)}
-.v-NOT_VERIFIABLE_HERE,.v-NOT_SHIPPED,.v-PROBE_ERROR{background:var(--muted-soft);color:var(--muted)}
+.v-NOT_VERIFIABLE_HERE,.v-NOT_SHIPPED,.v-PROBE_ERROR,.v-PROBE_REVIEWED{background:var(--muted-soft);color:var(--muted)}
 .ticks{font-family:var(--mono);font-size:12px;letter-spacing:.06em}
 .ticks .f{color:var(--bad)} .ticks .p{color:var(--ok)}
 tr.detail td{background:var(--paper);padding:0 10px 18px}
@@ -113,9 +113,9 @@ footer{margin:90px 0 0;padding:26px 0 60px;border-top:1px solid var(--hair);font
       <div class="legend">
         <span><i class="dot" style="background:var(--ok)"></i>accepted</span>
         <span><i class="dot" style="background:var(--bad)"></i>rejected</span>
-        <span><i class="dot" style="background:var(--warn)"></i>vacuous</span>
-        <span><i class="dot" style="background:var(--muted)"></i>not verifiable / error</span>
-        <span><i class="dot" style="background:transparent;border:1.5px solid var(--wait)"></i>awaiting</span>
+        <span><i class="dot" style="background:var(--warn)"></i>probe could not see the bug</span>
+        <span><i class="dot" style="background:var(--muted)"></i>not verifiable / probe error</span>
+        <span><i class="dot" style="background:transparent;border:1.5px solid #8a8478"></i>merged, not released</span>
       </div>
     </div>
   </div>
@@ -158,13 +158,15 @@ tallyman verify 857 --show</pre>
 <script>
 (function(){
 const D = JSON.parse(document.getElementById('data').textContent);
-const rows = D.rows || [];
+const rows = (D.rows || []).map(r => Object.assign(r, {
+  shown: (r.verdict === 'REJECTED' && r.review && r.review.outcome === 'probe-error') ? 'PROBE_REVIEWED' : r.verdict }));
 const vkey = v => v ? v.split('.').map(Number) : [9e9];
 const cmp = (a,b) => { const x=vkey(a), y=vkey(b); for (let i=0;i<Math.max(x.length,y.length);i++){ if((x[i]||0)!==(y[i]||0)) return (x[i]||0)-(y[i]||0);} return 0; };
 const color = v => ({ACCEPTED:'var(--ok)',REJECTED:'var(--bad)',VACUOUS:'var(--warn)'}[v] || 'var(--muted)');
+const countShown = v => rows.filter(r => r.shown === v).length;
 const shipped = rows.filter(r => r.r_fix);
 const count = v => rows.filter(r => r.verdict === v).length;
-const acc = count('ACCEPTED'), rej = count('REJECTED');
+const acc = count('ACCEPTED'), rej = countShown('REJECTED'), rejProbe = countShown('PROBE_REVIEWED');
 const defects = r => r.checks.filter(c => c.bug_specific && (c.scope==='here'||c.scope==='provider-scripted'));
 const flipped = r => defects(r).filter(c => c.prev === false && c.fix === true).length;
 
@@ -179,8 +181,8 @@ document.getElementById('proof').textContent = [
   replays.length ? `${sameReplay}/${replays.length} verdicts reproduced by a cold replay` : null,
   'OpenMinion 0.1.26 SDK'].filter(Boolean).join(' · ');
 document.getElementById('stats').innerHTML = [
-  [acc,'accepted'],[rej,'rejected: fix fails on the wheel'],[count('VACUOUS'),'vacuous probes'],
-  [count('NOT_VERIFIABLE_HERE')+count('PROBE_ERROR'),'not verifiable / error'],[count('NOT_SHIPPED'),'merged, not yet released']
+  [acc,'accepted on the published wheel'],[rej,'rejected: a check fails on the published fix'],[count('VACUOUS')+rejProbe,'probe could not see the bug'],
+  [count('NOT_VERIFIABLE_HERE')+count('PROBE_ERROR'),'not verifiable / probe error'],[count('NOT_SHIPPED'),'merged, not yet released']
 ].map(([n,l]) => `<div class="stat"><div class="n">${n}</div><div class="l">${l}</div></div>`).join('');
 document.getElementById('gen').textContent = `rendered from results/ · ${rows.length} rows`;
 
@@ -189,6 +191,8 @@ const svg = document.getElementById('rail'); const NS='http://www.w3.org/2000/sv
 const el = (t,a,p) => { const e=document.createElementNS(NS,t); for (const k in a) e.setAttribute(k,a[k]); (p||svg).appendChild(e); return e; };
 let releases = [...new Set(shipped.flatMap(r => [r.r_prev, r.r_fix]).filter(Boolean))].sort(cmp);
 if (!releases.length) releases = ['0.1.24','0.1.25','0.1.26'];
+const unreleased = rows.filter(r => r.verdict === 'NOT_SHIPPED');
+if (unreleased.length) releases = releases.concat(['dev']);
 const marks = {};
 function draw(){
   svg.innerHTML=''; const W = svg.clientWidth || 1200, H = svg.clientHeight || 330;
@@ -201,6 +205,7 @@ function draw(){
   });
   const byRel = {};
   shipped.forEach(r => { (byRel[r.r_fix] = byRel[r.r_fix] || []).push(r); });
+  if (unreleased.length) byRel['dev'] = unreleased;
   Object.entries(byRel).forEach(([v, list]) => {
     list.sort((a,b)=>a.issue-b.issue);
     const cols = Math.ceil(list.length/9);
@@ -209,7 +214,8 @@ function draw(){
       const cx = X(v) + (col-(cols-1)/2)*13, cy = y+26+row*22;
       const g = el('g',{});
       el('line',{x1:cx,y1:y+6,x2:cx,y2:cy-5,stroke:'rgba(22,20,15,.08)','stroke-width':1},g);
-      const c = el('circle',{cx,cy,r:4.6,fill: r.verdict ? color(r.verdict) : 'none',stroke: r.verdict ? 'none' : '#b9b3a6','stroke-width':1.4},g);
+      const hollow = !r.verdict || r.verdict === 'NOT_SHIPPED';
+      const c = el('circle',{cx,cy,r:4.6,fill: hollow ? 'none' : color(r.shown),stroke: hollow ? '#8a8478' : 'none','stroke-width':1.4},g);
       c.style.transition='r .4s cubic-bezier(.16,1,.3,1)';
       marks[r.issue] = {c, cx, cy};
     });
@@ -217,7 +223,7 @@ function draw(){
   return {X, y};
 }
 let geo = draw(); window.addEventListener('resize', () => { geo = draw(); });
-const featured = shipped.filter(r => r.verdict==='ACCEPTED' || r.verdict==='REJECTED');
+const featured = shipped.filter(r => r.shown==='ACCEPTED' || r.shown==='REJECTED');
 let k = 0;
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 function play(){
@@ -248,15 +254,16 @@ setTimeout(play, 700);
 
 // board ----------------------------------------------------------------------
 const tbody = document.querySelector('#tbl tbody');
-const order = {REJECTED:0,ACCEPTED:1,VACUOUS:2,NOT_VERIFIABLE_HERE:3,PROBE_ERROR:4,NOT_SHIPPED:5};
+const order = {REJECTED:0,ACCEPTED:1,VACUOUS:2,PROBE_REVIEWED:3,NOT_VERIFIABLE_HERE:4,PROBE_ERROR:5,NOT_SHIPPED:6};
+const label = v => v === 'PROBE_REVIEWED' ? 'rejected by the probe · reviewed' : v.replaceAll('_',' ').toLowerCase();
 let filter = 'ALL';
 function renderTable(){
   tbody.innerHTML='';
-  rows.filter(r => filter==='ALL' || r.verdict===filter || (filter==='CORTENSOR' && r.cortensor)).sort((a,b)=>(order[a.verdict]-order[b.verdict])||(b.issue-a.issue)).forEach(r => {
+  rows.filter(r => filter==='ALL' || r.shown===filter || (filter==='CORTENSOR' && r.cortensor)).sort((a,b)=>(order[a.shown]-order[b.shown])||(b.issue-a.issue)).forEach(r => {
     const d = defects(r); const passFix = r.checks.filter(c=>c.fix).length;
     const tr = document.createElement('tr'); tr.className='row';
     const rv = r.review ? `<div class="mono" style="margin-top:6px;color:var(--ink-3)">reviewed: ${r.review.outcome}</div>` : '';
-    tr.innerHTML = `<td><span class="pill v-${r.verdict}">${r.verdict.replaceAll('_',' ').toLowerCase()}</span>${rv}</td>
+    tr.innerHTML = `<td><span class="pill v-${r.shown}">${label(r.shown)}</span>${rv}</td>
       <td><a href="${r.url}" target="_blank" rel="noopener">#${r.issue}</a> ${r.title}</td>
       <td class="mono">${r.r_prev||'—'} → ${r.r_fix||'—'}</td>
       <td class="ticks">${d.map(c => `<span class="${c.prev===false?'f':''}">${c.prev===false?'✕':'·'}</span>→<span class="${c.fix?'p':'f'}">${c.fix?'✓':'✕'}</span>`).join(' ')||'—'}</td>
@@ -274,9 +281,9 @@ function renderTable(){
   });
 }
 const fs = document.getElementById('filters');
-['ALL','ACCEPTED','REJECTED','VACUOUS','NOT_VERIFIABLE_HERE','PROBE_ERROR','NOT_SHIPPED','CORTENSOR'].forEach(v => {
-  const n = v==='ALL' ? rows.length : v==='CORTENSOR' ? rows.filter(r=>r.cortensor).length : count(v); if (v!=='ALL' && !n) return;
-  const b = document.createElement('button'); b.textContent = v==='CORTENSOR' ? `cortensor provider ${n}` : `${v.replaceAll('_',' ').toLowerCase()} ${n}`; b.className = v===filter?'on':'';
+['ALL','ACCEPTED','REJECTED','VACUOUS','PROBE_REVIEWED','NOT_VERIFIABLE_HERE','PROBE_ERROR','NOT_SHIPPED','CORTENSOR'].forEach(v => {
+  const n = v==='ALL' ? rows.length : v==='CORTENSOR' ? rows.filter(r=>r.cortensor).length : countShown(v); if (v!=='ALL' && !n) return;
+  const b = document.createElement('button'); b.textContent = v==='CORTENSOR' ? `cortensor provider ${n}` : v==='ALL' ? `all ${n}` : `${label(v)} ${n}`; b.className = v===filter?'on':'';
   b.onclick = () => { filter=v; [...fs.children].forEach(x=>x.className=''); b.className='on'; renderTable(); };
   fs.appendChild(b);
 });
