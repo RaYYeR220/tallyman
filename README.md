@@ -88,7 +88,9 @@ Every `REJECTED` verdict was reviewed by hand before anything was reported: 5 we
 
 First pass: 23 accepted. Giving the agent the fix's own diff and tests (`tally_read_fix_diff`) and re-running the unresolved issues raised that to 28; two of the new acceptances had been false rejections.
 
-Cold replay without a model or key: 3 of 3 stored probes reproduced their verdict.
+Cold replay without a model or key: 4 of 4 stored probes reproduced their verdict.
+
+Model spend for everything above, including pilots, failed attempts and the backtest: $24.46, measured as the drop in the provider account balance between 2026-12-14 20:05 CET (balance 42.09; the pilots before it used under 0.5 USD by token count) and 2026-12-15 09:43 CET (balance 17.64) (token counts in `diagnostics.json` cover completed attempts only).
 
 A small backtest is reported, not used in the headline. On 9 issues the maintainer had already closed after a published-package run, Tallyman accepted 1, found 2 vacuous probes, contradicted the maintainer on 0, and ran out of its time budget on 6 (mostly the 0.1.17–0.1.20 releases, where a probe turn is slowest). On 3 merged-but-unreleased fixes checked against `dev` it was inconclusive (one is a documentation fix, which the wheel does not contain). Too small and too time-bound to rate accuracy; see `results/eval/`.
 
