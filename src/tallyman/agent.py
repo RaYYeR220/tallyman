@@ -67,9 +67,13 @@ def author_probe(case: IssueCase, thread: Thread, *, model: str | None = None, p
     started = time.time()
     result = AuthorResult(script=None)
     attempts: list[dict[str, Any]] = []
+    compact = False
     for k in range(1, max_attempts + 1):
         sid = f"{session_id_for(case.number)}-a{k}"
-        message = author_task(case.number, case.title, case.r_prev, case.r_fix, case.acceptance_note, thread.body)
+        # After a canned "restate the task" reply (upstream #719) the next attempt drops the quoted issue text from
+        # the message; the agent still reads the thread with tally_read_issue.
+        message = (author_task(case.number, case.title, case.r_prev, case.r_fix) if compact else
+                   author_task(case.number, case.title, case.r_prev, case.r_fix, case.acceptance_note, thread.body))
         if box.trials:
             message += "\n\n" + continue_task(case.number, box.trials[-1]["table"], max_trials - len(box.trials))
             message += "\n\nThe previous attempt's last script:\n```python\n" + box.trials[-1]["script"][:5000] + "\n```"
@@ -98,6 +102,9 @@ def author_probe(case: IssueCase, thread: Thread, *, model: str | None = None, p
                              "stream_events": len(events), "stream_kinds": sorted(set(events)),
                              **{key: md.get(key) for key in DIAG_KEYS if key in md}})
             result.reply = r.text
+            if "could not safely update the task conditions" in (r.text or ""):
+                compact = True
+                log("    tallyman · canned 'restate the task' reply; next attempt uses a compact message")
             rescued = rescue_script(r.text)
             if rescued and not box.submitted and len(box.trials) < max_trials:
                 # The model wrote the probe into its reply instead of calling the runner: run it for it, so the
