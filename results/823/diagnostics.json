@@ -1,0 +1,182 @@
+{
+  "author": {
+    "attempts": [
+      {
+        "attempt": 1,
+        "session_id": "tallyman-issue-823-a1",
+        "run_id": "58b407e5a8454a6da446b30146b49a7e",
+        "thread_id": "tallyman-issue-823-a1:18ca40e55f0c4321893ef350f9c0a218",
+        "run_state": "completed",
+        "stats": {
+          "input_tokens": 275586,
+          "output_tokens": 50848,
+          "cache_read_tokens": 214016,
+          "llm_calls": 14,
+          "tool_calls": 24,
+          "tool_errors": 0,
+          "duration_ms": 241333
+        },
+        "reply": "openminion: The task, messages and tool schemas exceed the remaining token budget. Split the task or increase its budget before continuing.",
+        "stream_events": 148,
+        "stream_kinds": [
+          "PhaseStatus",
+          "budget_event",
+          "tool_completed",
+          "tool_started"
+        ],
+        "provider": "openai",
+        "model": "brain-orchestrator",
+        "llm_calls_count": "14",
+        "tool_calls_count": "24",
+        "llm_call_counts_by_purpose": "{\"act\": 12, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
+        "total_input_tokens_used": "275586",
+        "total_output_tokens_used": "50848",
+        "total_tokens_used": "326434",
+        "elapsed_ms": "241333",
+        "tool_loop_termination_reason": "model_final",
+        "finish_reason": "stop",
+        "respond_kind": "assistant"
+      },
+      {
+        "attempt": 2,
+        "session_id": "tallyman-issue-823-a2",
+        "run_id": "6bf15ff871d348c38a1d29d7dc3deae7",
+        "thread_id": "tallyman-issue-823-a2:bcba8a4eccf648aaafb713f11c81fcfc",
+        "run_state": "completed",
+        "stats": {
+          "input_tokens": 22695,
+          "output_tokens": 2519,
+          "cache_read_tokens": 5632,
+          "llm_calls": 2,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "duration_ms": 13037
+        },
+        "reply": "openminion: This request is too long to start as a task: it has 17,377 characters, and the task context holds a new request word for word only up to 12,000. Please shorten it or split it into smaller requests.",
+        "stream_events": 9,
+        "stream_kinds": [
+          "PhaseStatus"
+        ],
+        "provider": "openai",
+        "model": "brain-orchestrator",
+        "llm_calls_count": "2",
+        "tool_calls_count": "0",
+        "llm_call_counts_by_purpose": "{\"act\": 0, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
+        "total_input_tokens_used": "22695",
+        "total_output_tokens_used": "2519",
+        "total_tokens_used": "25214",
+        "elapsed_ms": "13037",
+        "tool_loop_termination_reason": "model_final",
+        "finish_reason": "stop",
+        "respond_kind": "assistant"
+      },
+      {
+        "attempt": 3,
+        "session_id": "tallyman-issue-823-a3",
+        "run_id": "e3a44a094ddd42d4b7400ec727cb3cb0",
+        "thread_id": "tallyman-issue-823-a3:d5d5b4ec9f724b7293db8afba23563c0",
+        "run_state": "completed",
+        "stats": {
+          "input_tokens": 243169,
+          "output_tokens": 73859,
+          "cache_read_tokens": 167680,
+          "llm_calls": 9,
+          "tool_calls": 16,
+          "tool_errors": 0,
+          "duration_ms": 294747
+        },
+        "reply": "openminion: The task, messages and tool schemas exceed the remaining token budget. Split the task or increase its budget before continuing.",
+        "stream_events": 92,
+        "stream_kinds": [
+          "PhaseStatus",
+          "budget_event",
+          "tool_completed",
+          "tool_started"
+        ],
+        "provider": "openai",
+        "model": "brain-orchestrator",
+        "llm_calls_count": "9",
+        "tool_calls_count": "16",
+        "llm_call_counts_by_purpose": "{\"act\": 7, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
+        "total_input_tokens_used": "243169",
+        "total_output_tokens_used": "73859",
+        "total_tokens_used": "317028",
+        "elapsed_ms": "294747",
+        "tool_loop_termination_reason": "model_final",
+        "finish_reason": "stop",
+        "respond_kind": "assistant"
+      }
+    ],
+    "wall_seconds": 567.5,
+    "requested_model": "minimax-m3-1-flash"
+  },
+  "error": null,
+  "summary": "(not submitted by the agent; last trial-run script)",
+  "reply": "openminion: The task, messages and tool schemas exceed the remaining token budget. Split the task or increase its budget before continuing.",
+  "approvals": [
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_217178d6331b4d96b4f6af80",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_f003c0811fc045cf95d57418",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_fb218b360ee147829a12edd5",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_4ba9aacb572b4190beab8c1a",
+      "allowed": true
+    },
+    {
+      "tool": "tally_trial_run",
+      "approval_id": "call_db228b8ddb2143a584ead8b5",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_7efbe2cd161846ee951e2650",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_180ee08346b543f7988c40d5",
+      "allowed": true
+    },
+    {
+      "tool": "tally_trial_run",
+      "approval_id": "call_7099328d07b740e381e7ec90",
+      "allowed": true
+    },
+    {
+      "tool": "tally_trial_run",
+      "approval_id": "call_2b7179c7afa4454293ab91d3",
+      "allowed": true
+    },
+    {
+      "tool": "tally_trial_run",
+      "approval_id": "call_d0c3a99f936f4e0f8793e763",
+      "allowed": true
+    }
+  ],
+  "trials": [
+    {
+      "table": "| id | bug_specific | scope | 0.1.23 | 0.1.24 |\n|---|---|---|---|---|\n| c1 | True | here | FAIL: installed=0.1.23 unknown_outcome_logic_in_installed_source=True | PASS: installed=0.1.24 unknown_outcome_logic_in_installed_source=True |\n| c2 | True | here | FAIL: Success/missing ResponseCode: returned result rc=0 cancelled=False timed_out=False | PASS: Success/missing ResponseCode: RuntimeError unknown outcome: SSM command terminal status invalid (cmd-probe-1): missing |\n| c3 | True | here | FAIL: Success/boolean ResponseCode: returned result rc=0 cancelled=False timed_out=False | PASS: Success/boolean ResponseCode: RuntimeError unknown outcome: SSM command terminal status invalid (cmd-probe-1): bool |\n| c4 | True | here | FAIL: Success/null ResponseCode: raised TypeError (not RuntimeError): int() argument must be a string, a bytes-like object or a real number, not ' | PASS: Success/null ResponseCode: RuntimeError unknown outcome: SSM command terminal status invalid (cmd-probe-1): missing |\n| c5 | True | here | FAIL: Success/string ResponseCode: returned result rc=0 cancelled=False timed_out=False | PASS: Success/string ResponseCode: RuntimeError unknown outcome: SSM command terminal status invalid (cmd-probe-1): str |\n| c6 | True | here | FAIL: Failed/ResponseCode=0: returned result rc=0 cancelled=False timed_out=False | PASS: Failed/ResponseCode=0: RuntimeError unknown outcome: SSM command outcome is unknown after provider acceptance (cmd-probe-1): Failed (Command |\n| c7 | True | here | FAIL: Failed/ResponseCode=-1: returned result rc=-1 cancelled=False timed_out=False | PASS: Failed/ResponseCode=-1: RuntimeError unknown outcome: SSM command outcome is unknown after provider acceptance (cmd-probe-1): Failed (Undeli |\n| c8 | False | here | PASS: rc=3 cancelled=False timed_out=False | PASS: rc=3 cancelled=False timed_out=False |\n| c9 | False | here | PASS: Cancelled: cancelled=True timed_out=False rc=0 | PASS: Cancelled: cancelled=True timed_out=False rc=0 |\n| c10 | False | here | PASS: TimedOut: cancelled=False timed_out=True rc=0 | PASS: TimedOut: cancelled=False timed_out=True rc=0 |\n| c11 | False | here | PASS: Cancelling: cancelled=True timed_out=False rc=0 | PASS: Cancelling: cancelled=True timed_out=False rc=0 |\n| c12 | True | here | FAIL: raised KeyError (not RuntimeError): 'Command' | PASS: RuntimeError: SSM send_command response invalid: Command |\n| c13 | True | here | FAIL: CommandId=123 accepted without error | PASS: malformed CommandId values (123, True, '   ') all rejected with RuntimeError |\n| c14 | False | here | PASS: openminion.tools.ops.OpsService(self, *, targets: 'TargetRegistry | None' = None, transports: 'Mapping[str, TargetTransport] | None' = None, | PASS: openminion.tools.ops.OpsService(self, *, targets: 'TargetRegistry | None' = None, transports: 'Mapping[str, TargetTransport] | None' = None, |\n| c15 | False | here | PASS: submit(self, request: 'OperationRequest') -> 'OperationJob' | _dispatch_plan(self, *, plan: 'CommandPlan', target: 'OperationTarget', transp | PASS: submit(self, request: 'OperationRequest') -> 'OperationJob' | _dispatch_plan(self, *, plan: 'CommandPlan', target: 'OperationTarget', transp |\n| c16 | False | here | PASS: ops.BreakGlassGrant,ops.ChangePlan,ops.ContainerTransport,ops.EndpointTrust,ops.EvidenceRecord,ops.EvidenceStore,ops.LocalTransport,ops.Oper | PASS: ops.BreakGlassGrant,ops.ChangePlan,ops.ContainerTransport,ops.EndpointTrust,ops.EvidenceRecord,ops.EvidenceStore,ops.LocalTransport,ops.Oper |\n| c17 | False | here | PASS: rc=0 cancelled=False timed_out=False | PASS: rc=0 cancelled=False timed_out=False |\n| c18 | False | here | FAIL: non-terminal status returned rc=124 | FAIL: non-terminal status returned rc=124 |"
+    },
+    {
+      "table": "| id | bug_specific | scope | 0.1.23 | 0.1.24 |\n|---|---|---|---|---|\n| c1 | True | here | FAIL: installed=0.1.23 delivered_fix_markers=['outcome is unknown'] | PASS: installed=0.1.24 delivered_fix_markers=['outcome is unknown', 'terminal status invalid'] |\n| c2 | True | here | FAIL: Success/missing ResponseCode: returned rc=0 cancelled=False timed_out=False (invented outcome) | FAIL: Success/missing ResponseCode: RuntimeError(SSM command terminal status invalid (cmd-probe-1): missing) unknown_marker=False |\n| c3 | True | here | FAIL: Success/boolean ResponseCode: returned rc=0 cancelled=False timed_out=False (invented outcome) | FAIL: Success/boolean ResponseCode: RuntimeError(SSM command terminal status invalid (cmd-probe-1): bool) unknown_marker=False |\n| c4 | True | here | FAIL: Success/null ResponseCode: raised TypeError (not RuntimeError): int() argument must be a string, a bytes-like object or a real number, not ' | FAIL: Success/null ResponseCode: RuntimeError(SSM command terminal status invalid (cmd-probe-1): missing) unknown_marker=False |\n| c5 | True | here | FAIL: Success/string ResponseCode: returned rc=3 cancelled=False timed_out=False (invented outcome) | FAIL: Success/string ResponseCode: RuntimeError(SSM command terminal status invalid (cmd-probe-1): str) unknown_marker=False |\n| c6 | True | here | FAIL: Failed/ResponseCode=0: returned rc=0 cancelled=False timed_out=False (invented outcome) | PASS: Failed/ResponseCode=0: RuntimeError(SSM command outcome is unknown after provider acceptance (cmd-probe-1): Failed with ResponseCode=0) unkn |\n| c7 | True | here | FAIL: Failed/ResponseCode=-1: returned rc=-1 cancelled=False timed_out=False (invented outcome) | PASS: Failed/ResponseCode=-1: RuntimeError(SSM command outcome is unknown after provider acceptance (cmd-probe-1): Failed (Undeliverable) with Res |\n| c8 | False | here | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object |\n| c8 | False | here | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object |\n| c9 | False | here | PASS: Cancelled -> rc=1 cancelled=True timed_out=False | FAIL: EXC RuntimeError: SSM command terminal status invalid (cmd-probe-1): missing |\n| c10 | False | here | PASS: TimedOut -> rc=1 cancelled=False timed_out=True | FAIL: EXC RuntimeError: SSM command terminal status invalid (cmd-probe-1): missing |\n| c11 | False | here | PASS: Cancelling -> rc=1 cancelled=True timed_out=False | FAIL: EXC RuntimeError: SSM command terminal status invalid (cmd-probe-1): missing |\n| c12 | True | here | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object |\n| c12 | True | here | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object |\n| c13 | True | here | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object |\n| c13 | True | here | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object |\n| c14 | False | here | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object |\n| c14 | False | here | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object |\n| c15 | False | here | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object |\n| c15 | False | here | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object |\n| c16 | False | here | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object |\n| c16 | False | here | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object |\n| c17 | False | here | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object |\n| c17 | False | here | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object |\n| c18 | False | here | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object |\n| c18 | False | here | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object |\n| c19 | True | here | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object |\n| c19 | True | here | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object |\n| c20 | False | here | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object |\n| c20 | False | here | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object |\n| c21 | False | here | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object |\n| c21 | False | here | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object | FAIL: EXC TypeError: cannot unpack non-iterable NoneType object |"
+    },
+    {
+      "table": "| id | bug_specific | scope | 0.1.23 | 0.1.24 |\n|---|---|---|---|---|\n| c1 | True | here | FAIL: installed=0.1.23 markers=['outcome is unknown'] | PASS: installed=0.1.24 markers=['outcome is unknown', 'terminal status invalid'] |\n| c2 | True | here | FAIL: submit raised KeyError: 'unknown operation target: probe-node' (plan=ValidationError: 1 validation error for CommandPlan\nplan_hash\n  String  | FAIL: submit raised KeyError: 'unknown operation target: probe-node' (plan=ValidationError: 1 validation error for CommandPlan\nplan_hash\n  String  |\n| c3 | False | here | FAIL: submit raised KeyError: 'unknown operation target: probe-node' (plan=ValidationError: 1 validation error for CommandPlan\nplan_hash\n  String  | FAIL: submit raised KeyError: 'unknown operation target: probe-node' (plan=ValidationError: 1 validation error for CommandPlan\nplan_hash\n  String  |\n| c4 | True | here | FAIL: Success/missing ResponseCode: returned rc=0 cancelled=False timed_out=False (invented outcome) | PASS: Success/missing ResponseCode: RuntimeError SSM command terminal status invalid (cmd-probe-1): missing unknown/invalid=True |\n| c5 | True | here | FAIL: Success/boolean ResponseCode: returned rc=0 cancelled=False timed_out=False (invented outcome) | PASS: Success/boolean ResponseCode: RuntimeError SSM command terminal status invalid (cmd-probe-1): bool unknown/invalid=True |\n| c6 | True | here | FAIL: Success/null ResponseCode: TypeError (not RuntimeError): int() argument must be a string, a bytes-like object or a real number, not 'NoneTyp | PASS: Success/null ResponseCode: RuntimeError SSM command terminal status invalid (cmd-probe-1): missing unknown/invalid=True |\n| c7 | True | here | FAIL: Success/string ResponseCode: returned rc=3 cancelled=False timed_out=False (invented outcome) | PASS: Success/string ResponseCode: RuntimeError SSM command terminal status invalid (cmd-probe-1): str unknown/invalid=True |\n| c8 | True | here | FAIL: Failed/ResponseCode=0: returned rc=0 cancelled=False timed_out=False (invented outcome) | PASS: Failed/ResponseCode=0: RuntimeError SSM command outcome is unknown after provider acceptance (cmd-probe-1): Failed with ResponseCode=0 unkno |\n| c9 | True | here | FAIL: Failed/ResponseCode=-1: returned rc=-1 cancelled=False timed_out=False (invented outcome) | PASS: Failed/ResponseCode=-1: RuntimeError SSM command outcome is unknown after provider acceptance (cmd-probe-1): Failed (Undeliverable) with Res |\n| c10 | True | here | FAIL: KeyError (not RuntimeError): 'Command' | PASS: RuntimeError: SSM send_command response invalid: Command |\n| c11 | True | here | FAIL: accepted malformed CommandId: ['123', 'True', \"'   '\", 'None'] | PASS: accepted malformed CommandId: none |\n| c12 | False | here | PASS: Success/rc=3 -> rc=3 cancelled=False timed_out=False | FAIL: EXC RuntimeError: SSM command outcome is unknown after provider acceptance (cmd-probe-1): Success with ResponseCode=3 |\n| c13 | False | here | PASS: Cancelled -> rc=1 cancelled=True timed_out=False cancel_calls=0 | FAIL: EXC RuntimeError: SSM command terminal status invalid (cmd-probe-1): missing |\n| c14 | False | here | PASS: TimedOut -> rc=1 cancelled=False timed_out=True cancel_calls=0 | FAIL: EXC RuntimeError: SSM command terminal status invalid (cmd-probe-1): missing |\n| c15 | False | here | PASS: Cancelling -> rc=1 cancelled=True timed_out=False cancel_calls=0 | FAIL: EXC RuntimeError: SSM command terminal status invalid (cmd-probe-1): missing |\n| c16 | False | here | PASS: Success/rc=0 -> rc=0 cancelled=False timed_out=False | PASS: Success/rc=0 -> rc=0 cancelled=False timed_out=False |\n| c17 | False | here | PASS: InProgress -> rc=124 cancelled=False timed_out=True polls=4 | PASS: InProgress -> rc=124 cancelled=False timed_out=True polls=4 |\n| c18 | False | here | PASS: catchable PermissionError: AccessDeniedException: not authorized | PASS: catchable RuntimeError: SSM send_command failed: PermissionError |\n| c19 | False | here | PASS: Pending->Success -> rc=0 cancelled=False timed_out=False send_command_calls=1 | PASS: Pending->Success -> rc=0 cancelled=False timed_out=False send_command_calls=1 |"
+    },
+    {
+      "table": "| id | bug_specific | scope | 0.1.23 | 0.1.24 |\n|---|---|---|---|---|\n| c1 | True | here | FAIL: installed=0.1.23 markers=['outcome is unknown'] | PASS: installed=0.1.24 markers=['outcome is unknown', 'terminal status invalid'] |\n| c2 | True | here | FAIL: no persisted attempt observed | job='failed' dicts=0 note= req=ok | FAIL: no persisted attempt observed | job='failed' dicts=0 note= req=ok |\n| c3 | True | here | PASS: job='failed' attempts=0 |  | PASS: job='failed' attempts=0 |  |\n| c4 | False | here | PASS: send_command_calls=0 attempts=0 job='failed' note= | PASS: send_command_calls=0 attempts=0 job='failed' note= |\n| c5 | False | here | PASS: claim_fields=none released=none | PASS: claim_fields=none released=none |\n| c6 | True | here | FAIL: Success/missing ResponseCode: returned rc=0 cancelled=False timed_out=False (invented outcome) | PASS: Success/missing ResponseCode: RuntimeError SSM command terminal status invalid (cmd-probe-1): missing unknown/invalid=True |\n| c7 | True | here | FAIL: Success/boolean ResponseCode: returned rc=0 cancelled=False timed_out=False (invented outcome) | PASS: Success/boolean ResponseCode: RuntimeError SSM command terminal status invalid (cmd-probe-1): bool unknown/invalid=True |\n| c8 | True | here | FAIL: Success/null ResponseCode: TypeError (not RuntimeError): int() argument must be a string, a bytes-like object or a real number, not 'NoneTyp | PASS: Success/null ResponseCode: RuntimeError SSM command terminal status invalid (cmd-probe-1): missing unknown/invalid=True |\n| c9 | True | here | FAIL: Success/string ResponseCode: returned rc=3 cancelled=False timed_out=False (invented outcome) | PASS: Success/string ResponseCode: RuntimeError SSM command terminal status invalid (cmd-probe-1): str unknown/invalid=True |\n| c10 | True | here | FAIL: Failed/ResponseCode=0: returned rc=0 cancelled=False timed_out=False (invented outcome) | PASS: Failed/ResponseCode=0: RuntimeError SSM command outcome is unknown after provider acceptance (cmd-probe-1): Failed with ResponseCode=0 unkno |\n| c11 | True | here | FAIL: Failed/ResponseCode=-1: returned rc=-1 cancelled=False timed_out=False (invented outcome) | PASS: Failed/ResponseCode=-1: RuntimeError SSM command outcome is unknown after provider acceptance (cmd-probe-1): Failed (Undeliverable) with Res |\n| c12 | True | here | FAIL: KeyError (not RuntimeError): 'Command' | PASS: RuntimeError: SSM send_command response invalid: Command |\n| c13 | True | here | FAIL: accepted malformed CommandId: ['123', 'True', \"'   '\", 'None'] | PASS: accepted malformed CommandId: none |\n| c14 | False | here | PASS: Success/rc=3 -> rc=3 cancelled=False timed_out=False | FAIL: EXC RuntimeError: SSM command outcome is unknown after provider acceptance (cmd-probe-1): Success with ResponseCode=3 |\n| c15 | False | here | PASS: Cancelled -> rc=1 cancelled=True timed_out=False cancels=0 | FAIL: EXC RuntimeError: SSM command terminal status invalid (cmd-probe-1): missing |\n| c16 | False | here | PASS: TimedOut -> rc=1 cancelled=False timed_out=True cancels=0 | FAIL: EXC RuntimeError: SSM command terminal status invalid (cmd-probe-1): missing |\n| c17 | False | here | PASS: Cancelling -> rc=1 cancelled=True timed_out=False cancels=0 | FAIL: EXC RuntimeError: SSM command terminal status invalid (cmd-probe-1): missing |\n| c18 | False | here | PASS: Success/rc=0 -> rc=0 cancelled=False timed_out=False | PASS: Success/rc=0 -> rc=0 cancelled=False timed_out=False |\n| c19 | False | here | PASS: InProgress -> rc=124 cancelled=False timed_out=True polls=4 | PASS: InProgress -> rc=124 cancelled=False timed_out=True polls=4 |\n| c20 | False | here | PASS: catchable PermissionError: AccessDeniedException: not authorized | PASS: catchable RuntimeError: SSM send_command failed: PermissionError |\n| c21 | False | here | PASS: Pending->Success -> rc=0 cancelled=False timed_out=False send_command_calls=1 | PASS: Pending->Success -> rc=0 cancelled=False timed_out=False send_command_calls=1 |\n| c22 | False | here | PASS: req[expected_target_revision,idempotency_key,operation_id,parameters,profile_id,session_id,skill_id,target_id,time] svc_params[targets,trans | PASS: req[expected_target_revision,idempotency_key,operation_id,parameters,profile_id,session_id,skill_id,target_id,time] svc_params[targets,trans |\n| c23 | False | here | FAIL: tables=[] srcs=[] keys=[] attempts=0 | FAIL: tables=[] srcs=[] keys=[] attempts=0 |"
+    }
+  ]
+}

@@ -1,0 +1,166 @@
+{
+  "author": {
+    "attempts": [
+      {
+        "attempt": 1,
+        "session_id": "tallyman-issue-612-a1",
+        "run_id": "8dadf20147204cc68c03aeb44f86f6f1",
+        "thread_id": "tallyman-issue-612-a1:b86a2e731ec047d88d0ca5536e8c427f",
+        "run_state": "completed",
+        "stats": {
+          "input_tokens": 16323,
+          "output_tokens": 1685,
+          "cache_read_tokens": 3712,
+          "llm_calls": 2,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "duration_ms": 12109
+        },
+        "reply": "openminion: I could not safely update the task conditions. Please restate the current task and its required conditions.",
+        "stream_events": 9,
+        "stream_kinds": [
+          "PhaseStatus"
+        ],
+        "provider": "openai",
+        "model": "brain-orchestrator",
+        "llm_calls_count": "2",
+        "tool_calls_count": "0",
+        "llm_call_counts_by_purpose": "{\"act\": 0, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
+        "total_input_tokens_used": "16323",
+        "total_output_tokens_used": "1685",
+        "total_tokens_used": "18008",
+        "elapsed_ms": "12109",
+        "tool_loop_termination_reason": "model_final",
+        "finish_reason": "stop",
+        "respond_kind": "assistant"
+      },
+      {
+        "attempt": 2,
+        "session_id": "tallyman-issue-612-a2",
+        "run_id": "6be5279067224911a077782a31adb583",
+        "thread_id": "tallyman-issue-612-a2:f615256331e0459d8339e6bf84de3269",
+        "run_state": "completed",
+        "stats": {
+          "input_tokens": 256154,
+          "output_tokens": 65816,
+          "cache_read_tokens": 197760,
+          "llm_calls": 12,
+          "tool_calls": 20,
+          "tool_errors": 0,
+          "duration_ms": 437933
+        },
+        "reply": "openminion: The task, messages and tool schemas exceed the remaining token budget. Split the task or increase its budget before continuing.",
+        "stream_events": 116,
+        "stream_kinds": [
+          "PhaseStatus",
+          "budget_event",
+          "tool_completed",
+          "tool_started"
+        ],
+        "provider": "openai",
+        "model": "brain-orchestrator",
+        "llm_calls_count": "12",
+        "tool_calls_count": "20",
+        "llm_call_counts_by_purpose": "{\"act\": 10, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
+        "total_input_tokens_used": "256154",
+        "total_output_tokens_used": "65816",
+        "total_tokens_used": "321970",
+        "elapsed_ms": "437933",
+        "tool_loop_termination_reason": "model_final",
+        "finish_reason": "stop",
+        "respond_kind": "assistant"
+      },
+      {
+        "attempt": 3,
+        "session_id": "tallyman-issue-612-a3",
+        "error": "TurnTimeoutError:  Turn execution timed out after 900.00 seconds."
+      }
+    ],
+    "wall_seconds": 1368.6,
+    "requested_model": "minimax-m3-1-flash"
+  },
+  "error": "TurnTimeoutError:  Turn execution timed out after 900.00 seconds.",
+  "summary": "(not submitted by the agent; last trial-run script)",
+  "reply": "openminion: The task, messages and tool schemas exceed the remaining token budget. Split the task or increase its budget before continuing.",
+  "approvals": [
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_2dcc32279abb400ab5d451a5",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_d2ce59df62d94c0694ddfe82",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_38c9b83044294c2695140dfe",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_c3668ca6df964760a14a03e2",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_9068f11fe9204b1597e7c3ea",
+      "allowed": true
+    },
+    {
+      "tool": "tally_trial_run",
+      "approval_id": "call_b57740c96a094606b6a0660a",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_84ea3e66e9b647cba50784ff",
+      "allowed": true
+    },
+    {
+      "tool": "tally_trial_run",
+      "approval_id": "call_879efb7e14754a71adb4c0da",
+      "allowed": true
+    },
+    {
+      "tool": "tally_trial_run",
+      "approval_id": "call_f01f4859e4bc4cf8bf7e255c",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_3da8cc54e21c46b48030241c",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_d3ee9ab3fa7e4c7c8fe9d41d",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_d7e5104adc824cf18459350e",
+      "allowed": true
+    },
+    {
+      "tool": "tally_trial_run",
+      "approval_id": "call_6c33317c4f994d5fb10a2379",
+      "allowed": true
+    }
+  ],
+  "trials": [
+    {
+      "table": "| id | bug_specific | scope | 0.1.24 | 0.1.25 |\n|---|---|---|---|---|\n| c0 | False | here | PASS: run_tool_spec(['spec', 'validated_args', 'context', 'start_time', 'background_write_authorized', 'tool_name']) ctx=RuntimeContext ctxfields= | PASS: run_tool_spec(['spec', 'validated_args', 'context', 'start_time', 'background_write_authorized', 'tool_name']) ctx=RuntimeContext ctxfields= |\n| c1 | True | here | FAIL: calls=[] awaitable=True has5=False keys=['status', 'summary', 'outputs', 'artifact_refs', 'memory_refs', 'metrics'] | PASS: calls=[('add_async', 2, 3)] awaitable=False has5=True keys=['status', 'summary', 'outputs', 'artifact_refs', 'memory_refs', 'metrics'] |\n| c2 | True | here | FAIL: in-loop awaitable=True has5=False keys=['status', 'summary', 'outputs', 'artifact_refs', 'memory_refs', 'metrics'] | PASS: in-loop awaitable=False has5=True keys=['status', 'summary', 'outputs', 'artifact_refs', 'memory_refs', 'metrics'] |\n| c3 | False | here | PASS: sync calls=[('add_sync', 2, 3)] awaitable=False has5=True | PASS: sync calls=[('add_sync', 2, 3)] awaitable=False has5=True |\n| c4 | True | here | FAIL: SIGALRM unavailable on this platform | FAIL: SIGALRM unavailable on this platform |\n| c5 | True | here | FAIL: detail_in_envelope=False awaitable=True keys=['status', 'summary', 'outputs', 'artifact_refs', 'memory_refs', 'metrics'] | FAIL: detail_in_envelope=False awaitable=False keys=['status', 'summary', 'outputs', 'artifact_refs', 'memory_refs', 'metrics', 'error'] |\n| c6 | True | here | FAIL: detail_in_envelope=False awaitable=True keys=['status', 'summary', 'outputs', 'artifact_refs', 'memory_refs', 'metrics'] | FAIL: detail_in_envelope=False awaitable=False keys=['status', 'summary', 'outputs', 'artifact_refs', 'memory_refs', 'metrics', 'error'] |\n| c7 | False | here | PASS: ok=True data={'result': 5} never_awaited=[] | PASS: ok=True data={'result': 5} never_awaited=[] |\n| c8 | False | here | PASS: ok=False error='ValueError: async value error detail' content='' | PASS: ok=False error='ValueError: async value error detail' content='' |\n| c9 | False | env-missing | FAIL: canonical policy service / approval-and-replay workflow are not available in this environment (no PostgreSQL or policy service, no model-bac | FAIL: canonical policy service / approval-and-replay workflow are not available in this environment (no PostgreSQL or policy service, no model-bac |"
+    },
+    {
+      "table": "| id | bug_specific | scope | 0.1.24 | 0.1.25 |\n|---|---|---|---|---|\n| d1 | False | here | PASS: openminion.modules.tool.runtime.context.RuntimeContext ctor=['self', 'policy', 'workspace', 'run_root', 'scope', 'confirm', 'env', 'reposito | PASS: openminion.modules.tool.runtime.context.RuntimeContext ctor=['self', 'policy', 'workspace', 'run_root', 'scope', 'confirm', 'env', 'reposito |\n| d2 | False | here | PASS: 6:from openminion.modules.runtime.sync import raise_if_cancelled || 156:def run_tool_spec( || 173:raise_if_cancelled() || 175:raise_if_cance | PASS: 7:from openminion.modules.runtime.sync import raise_if_cancelled, run_async_compat || 157:def run_tool_spec( || 174:raise_if_cancelled() ||  |\n| d3 | False | here | PASS: api/operations/acp.py:214:asyncio.run_coroutine_threadsafe( || api/operations/acp.py:225:asyncio.run_coroutine_threadsafe( || api/operations | PASS: api/operations/acp.py:214:asyncio.run_coroutine_threadsafe( || api/operations/acp.py:225:asyncio.run_coroutine_threadsafe( || api/operations |\n| d4 | False | here | PASS: services/runtime/ingress/timing.py >> 3:import asyncio | 4:import inspect | 5:import logging | 6:from typing import TYPE_CHECKING | 9:from o | PASS: services/runtime/ingress/timing.py >> 3:import asyncio | 4:import inspect | 5:import logging | 6:from typing import TYPE_CHECKING | 9:from o |\n| c5 | True | here | FAIL: TypeError: RuntimeContext.__init__() missing 5 required positional arguments: 'policy', 'workspace', 'run_root', 'scope', and 'confirm' | FAIL: TypeError: RuntimeContext.__init__() missing 5 required positional arguments: 'policy', 'workspace', 'run_root', 'scope', and 'confirm' |\n| c6 | True | here | FAIL: TypeError: RuntimeContext.__init__() missing 5 required positional arguments: 'policy', 'workspace', 'run_root', 'scope', and 'confirm' | FAIL: TypeError: RuntimeContext.__init__() missing 5 required positional arguments: 'policy', 'workspace', 'run_root', 'scope', and 'confirm' |"
+    },
+    {
+      "table": "| id | bug_specific | scope | 0.1.24 | 0.1.25 |\n|---|---|---|---|---|\n| d_await | False | here | PASS: SIG((coro: collections.abc.Coroutine[typing.Any, typing.Any, ~_T]) -> ~_T)  | PASS: SIG((coro: collections.abc.Coroutine[typing.Any, typing.Any, ~_T]) -> ~_T) 7:from openminion.modules.runtime.sync import raise_if_cancelled, |\n| d_ctx | False | here | PASS: P=policy,workspace,run_root,scope,confirm,env,repositories,logs,artifacts,safety_adapter,policy_adapter,policy_authorization,skill_api,secre | PASS: P=policy,workspace,run_root,scope,confirm,env,repositories,logs,artifacts,safety_adapter,policy_adapter,policy_authorization,skill_api,repos |\n| d_err | False | here | FAIL: TypeError: RuntimeContext.__init__() missing 5 required positional arguments: 'policy', 'workspace', 'run_root', 'scope', and 'confirm' | FAIL: TypeError: RuntimeContext.__init__() missing 5 required positional arguments: 'policy', 'workspace', 'run_root', 'scope', and 'confirm' |"
+    },
+    {
+      "table": "| id | bug_specific | scope | 0.1.24 | 0.1.25 |\n|---|---|---|---|---|\n| c_artifact | False | here | PASS: openminion==0.1.24 dist-info=[] import=C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.24\\Lib\\site-packages\\openminion\\__init__.py | PASS: openminion==0.1.25 dist-info=[] import=C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.25\\Lib\\site-packages\\openminion\\__init__.py |\n| c_surface | False | here | PASS: caller=openminion.modules.brain.adapters.tool.results.run_tool_spec ctx=RuntimeContext fields=['a2a_delegate_api', 'agent_id', 'agent_profil | PASS: caller=openminion.modules.brain.adapters.tool.results.run_tool_spec ctx=RuntimeContext fields=['a2a_delegate_api', 'agent_id', 'agent_profil |\n| c_async_once | True | here | FAIL: caller=openminion.modules.brain.adapters.tool.results.run_tool_spec calls=[] out={\"status\": \"success\", \"summary\": \"Tool executed successfull | PASS: caller=openminion.modules.brain.adapters.tool.results.run_tool_spec calls=[('async', 2, 3)] out={\"status\": \"success\", \"summary\": \"Tool execu |\n| c_sync_noloop | False | here | PASS: caller=openminion.modules.brain.adapters.tool.results.run_tool_spec calls=[('sync', 2, 3)] out={\"status\": \"success\", \"summary\": \"Tool execut | PASS: caller=openminion.modules.brain.adapters.tool.results.run_tool_spec calls=[('sync', 2, 3)] out={\"status\": \"success\", \"summary\": \"Tool execut |\n| c_async_existing_loop | True | here | FAIL: in-existing-loop calls=[] out={\"status\": \"success\", \"summary\": \"Tool executed successfully\", \"outputs\": {\"data\": \"<coroutine object add_asyn | PASS: in-existing-loop calls=[('async', 2, 3)] out={\"status\": \"success\", \"summary\": \"Tool executed successfully\", \"outputs\": {\"data\": 5, \"backgrou |\n| c_sync_existing_loop | False | here | PASS: in-existing-loop calls=[('sync', 2, 3)] out={\"status\": \"success\", \"summary\": \"Tool executed successfully\", \"outputs\": {\"data\": 5, \"backgroun | PASS: in-existing-loop calls=[('sync', 2, 3)] out={\"status\": \"success\", \"summary\": \"Tool executed successfully\", \"outputs\": {\"data\": 5, \"backgroun |\n| c_cancel | True | env-missing | FAIL: no cancellation surface reachable (no cancel field on RuntimeContext) | FAIL: no cancellation surface reachable (no cancel field on RuntimeContext) |\n| c_deadline | True | env-missing | FAIL: no deadline surface on the brain caller signature or RuntimeContext (fields=['a2a_delegate_api', 'agent_id', 'agent_profile', 'agent_query', | FAIL: no deadline surface on the brain caller signature or RuntimeContext (fields=['a2a_delegate_api', 'agent_id', 'agent_profile', 'agent_query', |\n| c_fail_async | True | here | FAIL: async_kind=coroutine sync_kind=error async_out={\"status\": \"success\", \"summary\": \"Tool executed successfully\", \"outputs\": {\"data\": \"<corou sy | PASS: async_kind=error sync_kind=error async_out={\"status\": \"error\", \"summary\": \"Tool execution failed\", \"outputs\": {}, \"artifact_refs\": [] sync_o |\n| c_fail_runtime | True | here | FAIL: async_kind=coroutine sync_kind=error async_out={\"status\": \"success\", \"summary\": \"Tool executed successfully\", \"outputs\": {\"data\": \"<corou sy | PASS: async_kind=error sync_kind=error async_out={\"status\": \"error\", \"summary\": \"Tool execution failed\", \"outputs\": {}, \"artifact_refs\": [] sync_o |\n| c_permission_neighbours | False | env-missing | FAIL: permission / approval / replay neighbours need the model-driven brain turn (tool-call dispatch through openminion.Agent with a provider endp | FAIL: permission / approval / replay neighbours need the model-driven brain turn (tool-call dispatch through openminion.Agent with a provider endp |"
+    }
+  ]
+}

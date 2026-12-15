@@ -1,0 +1,691 @@
+{
+  "issue": 813,
+  "verdict": "VACUOUS",
+  "reasons": [
+    "no bug-specific check fails on 0.1.23; the probe does not detect the original defect",
+    "unconfirmed: ctxnew fail on both releases without discriminating (not defect checks, or the same crash before and after; not evidence about this fix)"
+  ],
+  "r_prev": "0.1.23",
+  "r_fix": "0.1.24",
+  "prev": {
+    "version": "0.1.23",
+    "platform": "Windows 11 (AMD64)",
+    "python": "3.12.11",
+    "import_path": "C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.23\\Lib\\site-packages\\openminion\\__init__.py",
+    "wheel_sha256": "04e5e0a8af9645b74fac1b74adb680508ce3de367739f23eac4ffa220d53affa",
+    "record_ok": 2804,
+    "record_files": 2804,
+    "checks": [
+      {
+        "id": "ver",
+        "claim": "installed openminion version",
+        "pass": true,
+        "observed": "0.1.23",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "pkgdir",
+        "claim": "installed package directory",
+        "pass": true,
+        "observed": "C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.23\\Lib\\site-packages\\openminion",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "ls_tool",
+        "claim": "module listing modules/tool",
+        "pass": true,
+        "observed": "__init__.py,__main__.py,base.py,commands.py,config.py,constants.py,dispatch.py,errors.py,executor.py,exports.py,facade.py,framework.py,interfaces.py,plugin_api.py,refs.py,schema_service.py,sidecars.py",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "ls_rt",
+        "claim": "module listing modules/tool/runtime",
+        "pass": true,
+        "observed": "__init__.py,argument_repair.py,audit.py,blast_radius.py,call_normalization.py,command_patterns.py,context.py,dangerous.py,delegation.py,dependencies.py,dispatch.py,envelopes.py,environment.py,grounding_footer.py,manager.py,memory.py,network.py,plugin.py,plugins.py,policy.py,policy_access.py,policy_b",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "ls_reg",
+        "claim": "module listing modules/tool/registry",
+        "pass": true,
+        "observed": "__init__.py,catalog.py,exposure.py,runtime.py",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "ls_file",
+        "claim": "module listing tools/file",
+        "pass": true,
+        "observed": "__init__.py,config.py,constants.py,interfaces.py,plugin.py,registrar.py",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "ls_con",
+        "claim": "module listing modules/tool/contracts",
+        "pass": true,
+        "observed": "__init__.py,dependencies.py,display_names.py,manifest.py,model_ids.py,normalization.py,provider_types.py,runtime_ids.py,schemas.py",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "hits00",
+        "claim": "source hits for file.mkdir/file.copy",
+        "pass": true,
+        "observed": "modules\\task\\autonomy.py:23: \"file.copy\": \"bypass\", || modules\\tool\\runtime\\policy_checks.py:88: if canonical_name == \"file.copy\": || modules\\tool\\runtime\\policy_defaults.py:156: {\"tool\": \"file.copy\", \"args_match\": {\"overwrite\": True}}, || services\\runtime\\cron\\audit.py:8: \"file.",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "hits01",
+        "claim": "source hits for file.mkdir/file.copy",
+        "pass": true,
+        "observed": "copy\",",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "reg_names",
+        "claim": "public names of openminion.tools.file.registrar",
+        "pass": true,
+        "observed": "Any,FILE_MODEL_TOOLS,FILE_RUNTIME_BINDINGS,FileRegistrar,MODEL_FILE_EDIT,MODEL_FILE_FIND,MODEL_FILE_LIST_DIR,MODEL_FILE_READ,MODEL_FILE_READ_RANGE,MODEL_FILE_SEARCH,MODEL_FILE_TRASH,MODEL_FILE_WRITE,ModelToolDef,REGISTRAR,RUNTIME_FILE_EDIT,RUNTIME_FILE_FIND,RUNTIME_FILE_LIST_DIR,RUNTIME_FILE_READ,RU",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "reg_fn_FileRegistrar_00",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "class FileRegistrar:\n    module_id = \"file\"\n    is_provider_only = False\n\n    def register(self, registry: ToolRegistry, ctx: ToolRegisterContext = None) -> None:\n        from .plugin import register as tool_register\n\n        tool_register(registry)\n\n    def get_manifest(self, ct",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "reg_fn_FileRegistrar_01",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "x: ToolRegisterContext) -> Any:\n        return ToolBindingManifest(\n            module_id=\"file\",\n            model_tools=FILE_MODEL_TOOLS,\n            runtime_bindings=FILE_RUNTIME_BINDINGS,\n        )\n",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "plug_names",
+        "claim": "public names of openminion.tools.file.plugin",
+        "pass": true,
+        "observed": "AliasChoices,Any,BaseModel,ConfigDict,EditOperation,EntryInfo,FILE_BACKEND_LOCAL,FILE_BACKEND_MEMORY,FILE_DEFAULT_MAX_ENTRIES,FILE_DEFAULT_MAX_READ_CHARS,FILE_MAX_ENTRIES,FILE_MAX_READ_CHARS,FILE_MAX_WRITE_CHARS,Field,FileEditArgs,FileEditOperation,FileFindArgs,FileListDirArgs,FileReadArgs,FileReadR",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "ctxfields",
+        "claim": "RuntimeContext dataclass fields",
+        "pass": true,
+        "observed": "policy:Policy,workspace:Path,run_root:Path,scope:Scope,confirm:bool,env:EnvironmentConfig,repositories:RuntimeRepositories,logs:list[LogEntry],artifacts:list[Artifact],safety_adapter:Optional[SafetyAdapter],policy_adapter:Optional[PolicyAdapter],policy_authorization:PolicyAuthorization | None,skill_",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "ctxmod_names",
+        "claim": "context module names",
+        "pass": true,
+        "observed": "A2ADelegateApi,Any,Artifact,Callable,Dict,EnvironmentConfig,LogEntry,Mapping,MemoryAccessContext,MemoryToolRuntimeService,Optional,Path,Policy,PolicyAdapter,PolicyAuthorization,RuntimeContext,RuntimeRepositories,SafetyAdapter,Scope,TYPE_CHECKING,ToolRuntimeError,_LOG,_artifact_log_payload,_context_m",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "ctxnew",
+        "claim": "RuntimeContext() instance",
+        "pass": false,
+        "observed": "TypeError(\"RuntimeContext.__init__() missing 5 required positional arguments: 'policy', 'workspace', 'run_root', 'scope', and 'confirm'\")",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "regmod_names",
+        "claim": "registry module names",
+        "pass": true,
+        "observed": "Any,Callable,ContextVar,Handler,Iterable,Iterator,Literal,Mapping,Path,ProviderToolCall,ProviderToolSpec,RLock,Scope,Sequence,TYPE_CHECKING,Tool,ToolCategoryEntry,ToolCategoryInfo,ToolExecutionBatch,ToolExecutionContext,ToolExecutionResult,ToolPolicyProfile,ToolRegistry,ToolRuntimeError,ToolSpec,_AL",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "regcls_ToolRegistry",
+        "claim": "registry class methods",
+        "pass": true,
+        "observed": "__init__,_binding_manager,_dependency_error_result,_execute_calls_with_dependencies,_execute_single_call,_execute_tool_spec_call,_index_tool_category,_infer_categories_from_index,_invoke_tool_spec_handler,_is_retry_eligible_for_fallback,_normalize_tool_call,_provider_spec_for_runtime_name,_resolve_r",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "specfields",
+        "claim": "ToolSpec fields",
+        "pass": true,
+        "observed": "",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "pc_names",
+        "claim": "policy_checks names",
+        "pass": true,
+        "observed": "Any,Path,Policy,Scope,ToolRuntimeError,ToolSpec,canonical_tool_name,detect_dangerous_command,normalize_cd_prefixed_command,run_policy_preflight,shlex",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "cli_--help",
+        "claim": "CLI --help",
+        "pass": true,
+        "observed": "usage: openminion [-h] [--version] [--home-root HOME_ROOT] [--data-root DATA_ROOT] [--generated-root GENERATED_ROOT] [--config CONFIG] [--no-interactive] [--allow-unsandboxed-exec] [--profile AGENT] [--session SESSION] [--resume RESUME_NAME] [--dir DIR] [--add-dir ADD_DIR] [--the",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "cli_tools_--help",
+        "claim": "CLI tools --help",
+        "pass": true,
+        "observed": "usage: openminion tools [-h] {list,schema,run,exposure} ... positional arguments: {list,schema,run,exposure} list List available tools schema Show tool schema run Execute one tool call exposure Inspect or change explicit tool exposure profiles options: -h, --help show this help m",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "cli_tool_--help",
+        "claim": "CLI tool --help",
+        "pass": true,
+        "observed": "ERRS:usage: openminion [-h] [--version] [--home-root HOME_ROOT] [--data-root DATA_ROOT] [--generated-root GENERATED_ROOT] [--config CONFIG] [--no-interactive] [--allow-unsandboxed-exec] [--profile AGENT] [--session SESSION] [--resume RESUME_NAME] [--dir DIR] [--add-dir ADD_DIR] [",
+        "bug_specific": false,
+        "scope": "here"
+      }
+    ],
+    "exit_code": 0,
+    "seconds": 57.4,
+    "stdout_tail": "observed\": \"AliasChoices,Any,BaseModel,ConfigDict,EditOperation,EntryInfo,FILE_BACKEND_LOCAL,FILE_BACKEND_MEMORY,FILE_DEFAULT_MAX_ENTRIES,FILE_DEFAULT_MAX_READ_CHARS,FILE_MAX_ENTRIES,FILE_MAX_READ_CHARS,FILE_MAX_WRITE_CHARS,Field,FileEditArgs,FileEditOperation,FileFindArgs,FileListDirArgs,FileReadArgs,FileReadR\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"ctxfields\", \"claim\": \"RuntimeContext dataclass fields\", \"pass\": true, \"observed\": \"policy:Policy,workspace:Path,run_root:Path,scope:Scope,confirm:bool,env:EnvironmentConfig,repositories:RuntimeRepositories,logs:list[LogEntry],artifacts:list[Artifact],safety_adapter:Optional[SafetyAdapter],policy_adapter:Optional[PolicyAdapter],policy_authorization:PolicyAuthorization | None,skill_\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"ctxmod_names\", \"claim\": \"context module names\", \"pass\": true, \"observed\": \"A2ADelegateApi,Any,Artifact,Callable,Dict,EnvironmentConfig,LogEntry,Mapping,MemoryAccessContext,MemoryToolRuntimeService,Optional,Path,Policy,PolicyAdapter,PolicyAuthorization,RuntimeContext,RuntimeRepositories,SafetyAdapter,Scope,TYPE_CHECKING,ToolRuntimeError,_LOG,_artifact_log_payload,_context_m\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"ctxnew\", \"claim\": \"RuntimeContext() instance\", \"pass\": false, \"observed\": \"TypeError(\\\"RuntimeContext.__init__() missing 5 required positional arguments: 'policy', 'workspace', 'run_root', 'scope', and 'confirm'\\\")\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"regmod_names\", \"claim\": \"registry module names\", \"pass\": true, \"observed\": \"Any,Callable,ContextVar,Handler,Iterable,Iterator,Literal,Mapping,Path,ProviderToolCall,ProviderToolSpec,RLock,Scope,Sequence,TYPE_CHECKING,Tool,ToolCategoryEntry,ToolCategoryInfo,ToolExecutionBatch,ToolExecutionContext,ToolExecutionResult,ToolPolicyProfile,ToolRegistry,ToolRuntimeError,ToolSpec,_AL\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"regcls_ToolRegistry\", \"claim\": \"registry class methods\", \"pass\": true, \"observed\": \"__init__,_binding_manager,_dependency_error_result,_execute_calls_with_dependencies,_execute_single_call,_execute_tool_spec_call,_index_tool_category,_infer_categories_from_index,_invoke_tool_spec_handler,_is_retry_eligible_for_fallback,_normalize_tool_call,_provider_spec_for_runtime_name,_resolve_r\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"specfields\", \"claim\": \"ToolSpec fields\", \"pass\": true, \"observed\": \"\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"pc_names\", \"claim\": \"policy_checks names\", \"pass\": true, \"observed\": \"Any,Path,Policy,Scope,ToolRuntimeError,ToolSpec,canonical_tool_name,detect_dangerous_command,normalize_cd_prefixed_command,run_policy_preflight,shlex\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"cli_--help\", \"claim\": \"CLI --help\", \"pass\": true, \"observed\": \"usage: openminion [-h] [--version] [--home-root HOME_ROOT] [--data-root DATA_ROOT] [--generated-root GENERATED_ROOT] [--config CONFIG] [--no-interactive] [--allow-unsandboxed-exec] [--profile AGENT] [--session SESSION] [--resume RESUME_NAME] [--dir DIR] [--add-dir ADD_DIR] [--the\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"cli_tools_--help\", \"claim\": \"CLI tools --help\", \"pass\": true, \"observed\": \"usage: openminion tools [-h] {list,schema,run,exposure} ... positional arguments: {list,schema,run,exposure} list List available tools schema Show tool schema run Execute one tool call exposure Inspect or change explicit tool exposure profiles options: -h, --help show this help m\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"cli_tool_--help\", \"claim\": \"CLI tool --help\", \"pass\": true, \"observed\": \"ERRS:usage: openminion [-h] [--version] [--home-root HOME_ROOT] [--data-root DATA_ROOT] [--generated-root GENERATED_ROOT] [--config CONFIG] [--no-interactive] [--allow-unsandboxed-exec] [--profile AGENT] [--session SESSION] [--resume RESUME_NAME] [--dir DIR] [--add-dir ADD_DIR] [\", \"bug_specific\": false, \"scope\": \"here\"}\nDONE\n",
+    "stderr_tail": ""
+  },
+  "fix": {
+    "version": "0.1.24",
+    "platform": "Windows 11 (AMD64)",
+    "python": "3.12.11",
+    "import_path": "C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.24\\Lib\\site-packages\\openminion\\__init__.py",
+    "wheel_sha256": "d93caac70fa0daed97bc32362dd9769ef607a5c75ab34e9c240dc59ce016c2ff",
+    "record_ok": 2812,
+    "record_files": 2812,
+    "checks": [
+      {
+        "id": "ver",
+        "claim": "installed openminion version",
+        "pass": true,
+        "observed": "0.1.24",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "pkgdir",
+        "claim": "installed package directory",
+        "pass": true,
+        "observed": "C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.24\\Lib\\site-packages\\openminion",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "ls_tool",
+        "claim": "module listing modules/tool",
+        "pass": true,
+        "observed": "__init__.py,__main__.py,base.py,commands.py,config.py,constants.py,dispatch.py,errors.py,executor.py,exports.py,facade.py,framework.py,interfaces.py,plugin_api.py,refs.py,schema_service.py,sidecars.py",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "ls_rt",
+        "claim": "module listing modules/tool/runtime",
+        "pass": true,
+        "observed": "__init__.py,argument_repair.py,audit.py,blast_radius.py,call_normalization.py,command_patterns.py,context.py,dangerous.py,delegation.py,dependencies.py,dispatch.py,envelopes.py,environment.py,grounding_footer.py,manager.py,memory.py,network.py,plugin.py,plugins.py,policy.py,policy_access.py,policy_b",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "ls_reg",
+        "claim": "module listing modules/tool/registry",
+        "pass": true,
+        "observed": "__init__.py,catalog.py,exposure.py,runtime.py",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "ls_file",
+        "claim": "module listing tools/file",
+        "pass": true,
+        "observed": "__init__.py,config.py,constants.py,interfaces.py,plugin.py,registrar.py",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "ls_con",
+        "claim": "module listing modules/tool/contracts",
+        "pass": true,
+        "observed": "__init__.py,dependencies.py,display_names.py,manifest.py,model_ids.py,normalization.py,provider_types.py,runtime_ids.py,schemas.py",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "hits00",
+        "claim": "source hits for file.mkdir/file.copy",
+        "pass": true,
+        "observed": "modules\\task\\autonomy.py:23: \"file.copy\": \"bypass\", || modules\\tool\\contracts\\model_ids.py:10: MODEL_FILE_MKDIR = \"file.mkdir\" || modules\\tool\\contracts\\model_ids.py:11: MODEL_FILE_COPY = \"file.copy\" || modules\\tool\\contracts\\runtime_ids.py:9: RUNTIME_FILE_MKDIR = \"runtime.file.m",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "hits01",
+        "claim": "source hits for file.mkdir/file.copy",
+        "pass": true,
+        "observed": "kdir\" || modules\\tool\\contracts\\runtime_ids.py:10: RUNTIME_FILE_COPY = \"runtime.file.copy\" || modules\\tool\\runtime\\policy_checks.py:88: if canonical_name == \"file.copy\": || modules\\tool\\runtime\\policy_defaults.py:156: {\"tool\": \"file.copy\", \"args_match\": {\"overwrite\": True}}, || s",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "hits02",
+        "claim": "source hits for file.mkdir/file.copy",
+        "pass": true,
+        "observed": "ervices\\runtime\\cron\\audit.py:8: \"file.copy\", || tools\\file\\plugin.py:751: \"source_kind\": \"file.copy\", || tools\\file\\registrar.py:135: runtime_candidates=(\"file.mkdir\",), || tools\\file\\registrar.py:140: runtime_candidates=(\"file.copy\",),",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "reg_names",
+        "claim": "public names of openminion.tools.file.registrar",
+        "pass": true,
+        "observed": "Any,FILE_MODEL_TOOLS,FILE_RUNTIME_BINDINGS,FileRegistrar,MODEL_FILE_COPY,MODEL_FILE_EDIT,MODEL_FILE_FIND,MODEL_FILE_LIST_DIR,MODEL_FILE_MKDIR,MODEL_FILE_READ,MODEL_FILE_READ_RANGE,MODEL_FILE_SEARCH,MODEL_FILE_TRASH,MODEL_FILE_WRITE,ModelToolDef,REGISTRAR,RUNTIME_FILE_COPY,RUNTIME_FILE_EDIT,RUNTIME_F",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "reg_const_MODEL_FILE_COPY_00",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "'file.copy'",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "reg_const_MODEL_FILE_MKDIR_00",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "'file.mkdir'",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "reg_const_RUNTIME_FILE_COPY_00",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "'runtime.file.copy'",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "reg_const_RUNTIME_FILE_MKDIR_00",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "'runtime.file.mkdir'",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "reg_const_FILE_MODEL_TOOLS_00",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "(ModelToolDef(model_tool_id='file.list_dir', description='List directory contents', parameters={}, aliases=()), ModelToolDef(model_tool_id='file.read', description='Read file contents. offset is a character offset (not a line number); a truncated read returns next_offset for cont",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "reg_const_FILE_MODEL_TOOLS_01",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "inuation. Use file.read_range for line-based reads.', parameters={}, aliases=()), ModelToolDef(model_tool_id='file.read_range', description='Read a line-numbered inclusive range from a file', parameters={}, aliases=()), ModelToolDef(model_tool_id='file.write', description='Write ",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "reg_const_FILE_MODEL_TOOLS_02",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "a workspace file and create parent directories. Prefer a workspace-relative path; never use device, stream, or shell-redirection paths.', parameters={}, aliases=()), ModelToolDef(model_tool_id='file.find', description='Find files by name pattern', parameters={}, aliases=()), Mode",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "reg_const_FILE_MODEL_TOOLS_03",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "lToolDef(model_tool_id='file.trash', description='Move file to trash', parameters={}, aliases=()), ModelToolDef(model_tool_id='file.mkdir', description='Create a directory', parameters={}, aliases=()), ModelToolDef(model_tool_id='file.copy', description='Copy a file to a new path",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "reg_const_FILE_MODEL_TOOLS_04",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "', parameters={}, aliases=()), ModelToolDef(model_tool_id='file.search', description='Search file contents by query or regex', parameters={}, aliases=()), ModelToolDef(model_tool_id='file.edit', description='Apply structured exact-anchor edits to a file', parameters={}, aliases=(",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "reg_const_FILE_MODEL_TOOLS_05",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": ")))",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "reg_const_FILE_RUNTIME_BINDINGS_00",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "(RuntimeBindingDef(runtime_binding_id='runtime.file.list_dir', model_tool_id='file.list_dir', runtime_candidates=('file.list_dir',)), RuntimeBindingDef(runtime_binding_id='runtime.file.read', model_tool_id='file.read', runtime_candidates=('file.read',)), RuntimeBindingDef(runtime",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "reg_const_FILE_RUNTIME_BINDINGS_01",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "_binding_id='runtime.file.read_range', model_tool_id='file.read_range', runtime_candidates=('file.read_range',)), RuntimeBindingDef(runtime_binding_id='runtime.file.write', model_tool_id='file.write', runtime_candidates=('file.write',)), RuntimeBindingDef(runtime_binding_id='runt",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "reg_const_FILE_RUNTIME_BINDINGS_02",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "ime.file.find', model_tool_id='file.find', runtime_candidates=('file.find',)), RuntimeBindingDef(runtime_binding_id='runtime.file.trash', model_tool_id='file.trash', runtime_candidates=('file.trash',)), RuntimeBindingDef(runtime_binding_id='runtime.file.mkdir', model_tool_id='fil",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "reg_const_FILE_RUNTIME_BINDINGS_03",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "e.mkdir', runtime_candidates=('file.mkdir',)), RuntimeBindingDef(runtime_binding_id='runtime.file.copy', model_tool_id='file.copy', runtime_candidates=('file.copy',)), RuntimeBindingDef(runtime_binding_id='runtime.file.search', model_tool_id='file.search', runtime_candidates=('fi",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "reg_const_FILE_RUNTIME_BINDINGS_04",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "le.search',)), RuntimeBindingDef(runtime_binding_id='runtime.file.edit', model_tool_id='file.edit', runtime_candidates=('file.edit',)))",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "reg_fn_FileRegistrar_00",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "class FileRegistrar:\n    module_id = \"file\"\n    is_provider_only = False\n\n    def register(self, registry: ToolRegistry, ctx: ToolRegisterContext = None) -> None:\n        from .plugin import register as tool_register\n\n        tool_register(registry)\n\n    def get_manifest(self, ct",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "reg_fn_FileRegistrar_01",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "x: ToolRegisterContext) -> Any:\n        return ToolBindingManifest(\n            module_id=\"file\",\n            model_tools=FILE_MODEL_TOOLS,\n            runtime_bindings=FILE_RUNTIME_BINDINGS,\n        )\n",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "plug_names",
+        "claim": "public names of openminion.tools.file.plugin",
+        "pass": true,
+        "observed": "AliasChoices,Any,BaseModel,ConfigDict,EditOperation,EntryInfo,FILE_BACKEND_LOCAL,FILE_BACKEND_MEMORY,FILE_DEFAULT_MAX_ENTRIES,FILE_DEFAULT_MAX_READ_CHARS,FILE_MAX_ENTRIES,FILE_MAX_READ_CHARS,FILE_MAX_WRITE_CHARS,Field,FileCopyArgs,FileEditArgs,FileEditOperation,FileFindArgs,FileListDirArgs,FileMkdir",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "plug_const_MODEL_FILE_COPY_00",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "'file.copy'",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "plug_const_MODEL_FILE_MKDIR_00",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "'file.mkdir'",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "plug_fn_FileMkdirArgs_00",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "class FileMkdirArgs(BaseModel):\n    model_config = ConfigDict(extra=\"forbid\")\n\n    path: str = Field(..., min_length=1, description=\"Directory to create\")\n    parents: bool = Field(\n        default=False, description=\"Create missing parent directories as well\"\n    )\n\n    @field_v",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "plug_fn_FileMkdirArgs_01",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "alidator(\"path\", mode=\"before\")\n    @classmethod\n    def _normalize_path(cls, value: Any) -> Any:\n        normalized = _normalize_path_input(value)\n        if normalized is None or normalized == \"\":\n            raise ValueError(\"path is required\")\n        return normalized\n",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "plug_fn_FileCopyArgs_00",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "class FileCopyArgs(BaseModel):\n    model_config = ConfigDict(extra=\"forbid\")\n\n    source: str = Field(..., min_length=1, description=\"File to copy\")\n    destination: str = Field(..., min_length=1, description=\"Destination file path\")\n    overwrite: bool = Field(\n        default=F",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "plug_fn_FileCopyArgs_01",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "alse, description=\"Replace an existing destination file\"\n    )\n\n    @field_validator(\"source\", \"destination\", mode=\"before\")\n    @classmethod\n    def _normalize_path(cls, value: Any) -> Any:\n        normalized = _normalize_path_input(value)\n        if normalized is None or normal",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "plug_fn_FileCopyArgs_02",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "ized == \"\":\n            raise ValueError(\"path is required\")\n        return normalized\n",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "plug_fn__h_mkdir_00",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "def _h_mkdir(args: dict[str, Any], ctx: RuntimeContext) -> dict[str, Any]:\n    validated = FileMkdirArgs.model_validate(args)\n\n    try:\n        resolved = resolve_path(ctx, validated.path, operation=\"write\")\n    except ToolRuntimeError as e:\n        return _tool_error_result_from",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "plug_fn__h_mkdir_01",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "_exception(e)\n\n    try:\n        created = _get_backend(ctx).mkdir(resolved, parents=validated.parents)\n    except ToolRuntimeError as e:\n        return _tool_error_result_from_exception(e)\n    return {\n        \"ok\": True,\n        \"path\": resolved,\n        \"created\": created,\n    ",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "plug_fn__h_mkdir_02",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "    \"source\": _FILE_TOOL_SOURCE,\n    }\n",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "plug_fn__h_copy_00",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "def _h_copy(args: dict[str, Any], ctx: RuntimeContext) -> dict[str, Any]:\n    validated = FileCopyArgs.model_validate(args)\n\n    try:\n        source = resolve_path(ctx, validated.source, operation=\"read\")\n        destination = resolve_path(ctx, validated.destination, operation=\"w",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "plug_fn__h_copy_01",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "rite\")\n    except ToolRuntimeError as e:\n        return _tool_error_result_from_exception(e)\n\n    try:\n        copied = _get_backend(ctx).copy_file(\n            source, destination, overwrite=validated.overwrite\n        )\n    except ToolRuntimeError as e:\n        return _tool_err",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "plug_fn__h_copy_02",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "or_result_from_exception(e)\n    return {\n        \"ok\": True,\n        \"source\": source,\n        \"destination\": destination,\n        \"bytes\": copied,\n        \"source_kind\": \"file.copy\",\n    }\n",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "plug_const__FILE_TOOL_ROWS_00",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "(('file.list_dir', <class 'openminion.tools.file.plugin.FileListDirArgs'>, 'READ_ONLY', <function _h_list_dir at 0x00000254CE716A20>, False, False, False), ('file.read', <class 'openminion.tools.file.plugin.FileReadArgs'>, 'READ_ONLY', <function _h_read_file at 0x00000254CE716AC0",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "plug_const__FILE_TOOL_ROWS_01",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": ">, False, False, False), ('file.read_range', <class 'openminion.tools.file.plugin.FileReadRangeArgs'>, 'READ_ONLY', <function _h_read_range at 0x00000254CE716B60>, False, False, False), ('file.write', <class 'openminion.tools.file.plugin.FileWriteArgs'>, 'WRITE_SAFE', <function _",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "plug_const__FILE_TOOL_ROWS_02",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "h_write_file at 0x00000254CE716C00>, True, False, True), ('file.find', <class 'openminion.tools.file.plugin.FileFindArgs'>, 'READ_ONLY', <function _h_find_files at 0x00000254CE716CA0>, False, False, False), ('file.trash', <class 'openminion.tools.file.plugin.FileTrashArgs'>, 'WRI",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "plug_const__FILE_TOOL_ROWS_03",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "TE_SAFE', <function _h_trash at 0x00000254CE716D40>, True, False, True), ('file.search', <class 'openminion.tools.file.plugin.FileSearchArgs'>, 'READ_ONLY', <function _h_search_files at 0x00000254CE716F20>, False, True, False), ('file.edit', <class 'openminion.tools.file.plugin.F",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "plug_const__FILE_TOOL_ROWS_04",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "ileEditArgs'>, 'WRITE_SAFE', <function _h_edit_file at 0x00000254CE716FC0>, False, False, True), ('file.mkdir', <class 'openminion.tools.file.plugin.FileMkdirArgs'>, 'WRITE_SAFE', <function _h_mkdir at 0x00000254CE716DE0>, False, True, True), ('file.copy', <class 'openminion.tool",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "plug_const__FILE_TOOL_ROWS_05",
+        "claim": "source chunk",
+        "pass": true,
+        "observed": "s.file.plugin.FileCopyArgs'>, 'WRITE_SAFE', <function _h_copy at 0x00000254CE716E80>, False, False, True))",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "ctxfields",
+        "claim": "RuntimeContext dataclass fields",
+        "pass": true,
+        "observed": "policy:Policy,workspace:Path,run_root:Path,scope:Scope,confirm:bool,env:EnvironmentConfig,repositories:RuntimeRepositories,logs:list[LogEntry],artifacts:list[Artifact],safety_adapter:Optional[SafetyAdapter],policy_adapter:Optional[PolicyAdapter],policy_authorization:PolicyAuthorization | None,skill_",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "ctxmod_names",
+        "claim": "context module names",
+        "pass": true,
+        "observed": "A2ADelegateApi,Any,Artifact,Callable,Dict,EnvironmentConfig,LogEntry,Mapping,MemoryAccessContext,MemoryToolRuntimeService,Optional,Path,Policy,PolicyAdapter,PolicyAuthorization,RuntimeContext,RuntimeRepositories,SafetyAdapter,Scope,TYPE_CHECKING,ToolRuntimeError,_LOG,_artifact_log_payload,_context_m",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "ctxnew",
+        "claim": "RuntimeContext() instance",
+        "pass": false,
+        "observed": "TypeError(\"RuntimeContext.__init__() missing 5 required positional arguments: 'policy', 'workspace', 'run_root', 'scope', and 'confirm'\")",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "regmod_names",
+        "claim": "registry module names",
+        "pass": true,
+        "observed": "Any,Callable,ContextVar,Handler,Iterable,Iterator,Literal,Mapping,Path,ProviderToolCall,ProviderToolSpec,RLock,Scope,Sequence,TYPE_CHECKING,Tool,ToolCategoryEntry,ToolCategoryInfo,ToolExecutionBatch,ToolExecutionContext,ToolExecutionResult,ToolPolicyProfile,ToolRegistry,ToolRuntimeError,ToolSpec,_AL",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "regcls_ToolRegistry",
+        "claim": "registry class methods",
+        "pass": true,
+        "observed": "__init__,_binding_manager,_dependency_error_result,_execute_calls_with_dependencies,_execute_single_call,_execute_tool_spec_call,_index_tool_category,_infer_categories_from_index,_invoke_tool_spec_handler,_is_retry_eligible_for_fallback,_normalize_tool_call,_provider_spec_for_runtime_name,_resolve_r",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "specfields",
+        "claim": "ToolSpec fields",
+        "pass": true,
+        "observed": "",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "pc_names",
+        "claim": "policy_checks names",
+        "pass": true,
+        "observed": "Any,Path,Policy,Scope,ToolRuntimeError,ToolSpec,canonical_tool_name,detect_dangerous_command,normalize_cd_prefixed_command,run_policy_preflight,shlex",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "cli_--help",
+        "claim": "CLI --help",
+        "pass": true,
+        "observed": "usage: openminion [-h] [--version] [--home-root HOME_ROOT] [--data-root DATA_ROOT] [--generated-root GENERATED_ROOT] [--config CONFIG] [--no-interactive] [--allow-unsandboxed-exec] [--profile AGENT] [--session SESSION] [--resume RESUME_NAME] [--dir DIR] [--add-dir ADD_DIR] [--the",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "cli_tools_--help",
+        "claim": "CLI tools --help",
+        "pass": true,
+        "observed": "usage: openminion tools [-h] {list,schema,run,exposure} ... positional arguments: {list,schema,run,exposure} list List available tools schema Show tool schema run Execute one tool call exposure Inspect or change explicit tool exposure profiles options: -h, --help show this help m",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "cli_tool_--help",
+        "claim": "CLI tool --help",
+        "pass": true,
+        "observed": "ERRS:usage: openminion [-h] [--version] [--home-root HOME_ROOT] [--data-root DATA_ROOT] [--generated-root GENERATED_ROOT] [--config CONFIG] [--no-interactive] [--allow-unsandboxed-exec] [--profile AGENT] [--session SESSION] [--resume RESUME_NAME] [--dir DIR] [--add-dir ADD_DIR] [",
+        "bug_specific": false,
+        "scope": "here"
+      }
+    ],
+    "exit_code": 0,
+    "seconds": 59.4,
+    "stdout_tail": "16DE0>, False, True, True), ('file.copy', <class 'openminion.tool\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"plug_const__FILE_TOOL_ROWS_05\", \"claim\": \"source chunk\", \"pass\": true, \"observed\": \"s.file.plugin.FileCopyArgs'>, 'WRITE_SAFE', <function _h_copy at 0x00000254CE716E80>, False, False, True))\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"ctxfields\", \"claim\": \"RuntimeContext dataclass fields\", \"pass\": true, \"observed\": \"policy:Policy,workspace:Path,run_root:Path,scope:Scope,confirm:bool,env:EnvironmentConfig,repositories:RuntimeRepositories,logs:list[LogEntry],artifacts:list[Artifact],safety_adapter:Optional[SafetyAdapter],policy_adapter:Optional[PolicyAdapter],policy_authorization:PolicyAuthorization | None,skill_\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"ctxmod_names\", \"claim\": \"context module names\", \"pass\": true, \"observed\": \"A2ADelegateApi,Any,Artifact,Callable,Dict,EnvironmentConfig,LogEntry,Mapping,MemoryAccessContext,MemoryToolRuntimeService,Optional,Path,Policy,PolicyAdapter,PolicyAuthorization,RuntimeContext,RuntimeRepositories,SafetyAdapter,Scope,TYPE_CHECKING,ToolRuntimeError,_LOG,_artifact_log_payload,_context_m\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"ctxnew\", \"claim\": \"RuntimeContext() instance\", \"pass\": false, \"observed\": \"TypeError(\\\"RuntimeContext.__init__() missing 5 required positional arguments: 'policy', 'workspace', 'run_root', 'scope', and 'confirm'\\\")\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"regmod_names\", \"claim\": \"registry module names\", \"pass\": true, \"observed\": \"Any,Callable,ContextVar,Handler,Iterable,Iterator,Literal,Mapping,Path,ProviderToolCall,ProviderToolSpec,RLock,Scope,Sequence,TYPE_CHECKING,Tool,ToolCategoryEntry,ToolCategoryInfo,ToolExecutionBatch,ToolExecutionContext,ToolExecutionResult,ToolPolicyProfile,ToolRegistry,ToolRuntimeError,ToolSpec,_AL\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"regcls_ToolRegistry\", \"claim\": \"registry class methods\", \"pass\": true, \"observed\": \"__init__,_binding_manager,_dependency_error_result,_execute_calls_with_dependencies,_execute_single_call,_execute_tool_spec_call,_index_tool_category,_infer_categories_from_index,_invoke_tool_spec_handler,_is_retry_eligible_for_fallback,_normalize_tool_call,_provider_spec_for_runtime_name,_resolve_r\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"specfields\", \"claim\": \"ToolSpec fields\", \"pass\": true, \"observed\": \"\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"pc_names\", \"claim\": \"policy_checks names\", \"pass\": true, \"observed\": \"Any,Path,Policy,Scope,ToolRuntimeError,ToolSpec,canonical_tool_name,detect_dangerous_command,normalize_cd_prefixed_command,run_policy_preflight,shlex\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"cli_--help\", \"claim\": \"CLI --help\", \"pass\": true, \"observed\": \"usage: openminion [-h] [--version] [--home-root HOME_ROOT] [--data-root DATA_ROOT] [--generated-root GENERATED_ROOT] [--config CONFIG] [--no-interactive] [--allow-unsandboxed-exec] [--profile AGENT] [--session SESSION] [--resume RESUME_NAME] [--dir DIR] [--add-dir ADD_DIR] [--the\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"cli_tools_--help\", \"claim\": \"CLI tools --help\", \"pass\": true, \"observed\": \"usage: openminion tools [-h] {list,schema,run,exposure} ... positional arguments: {list,schema,run,exposure} list List available tools schema Show tool schema run Execute one tool call exposure Inspect or change explicit tool exposure profiles options: -h, --help show this help m\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"cli_tool_--help\", \"claim\": \"CLI tool --help\", \"pass\": true, \"observed\": \"ERRS:usage: openminion [-h] [--version] [--home-root HOME_ROOT] [--data-root DATA_ROOT] [--generated-root GENERATED_ROOT] [--config CONFIG] [--no-interactive] [--allow-unsandboxed-exec] [--profile AGENT] [--session SESSION] [--resume RESUME_NAME] [--dir DIR] [--add-dir ADD_DIR] [\", \"bug_specific\": false, \"scope\": \"here\"}\nDONE\n",
+    "stderr_tail": ""
+  },
+  "linux_fix": null,
+  "probe_sha256": "948f1226f7cc16510632293fbbe1c6f8ba75e5ee118a665d8ccd3a7ffafa0850",
+  "decided_at": "2026-12-14T22:44:28+00:00"
+}

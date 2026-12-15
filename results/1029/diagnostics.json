@@ -4,20 +4,20 @@
       {
         "attempt": 1,
         "session_id": "tallyman-issue-1029-a1",
-        "run_id": "bb617b1a46f4421fb2d3673250ec184e",
-        "thread_id": "tallyman-issue-1029-a1:9e388d2ee3f64cffae2bc5834d6218c8",
+        "run_id": "36302d44ab034e6ca90ab40308a67b62",
+        "thread_id": "tallyman-issue-1029-a1:c162f566dcb94b1584c8d40045cb7763",
         "run_state": "completed",
         "stats": {
-          "input_tokens": 108313,
-          "output_tokens": 3913,
-          "cache_read_tokens": 67456,
-          "llm_calls": 7,
-          "tool_calls": 10,
+          "input_tokens": 301248,
+          "output_tokens": 45255,
+          "cache_read_tokens": 236544,
+          "llm_calls": 14,
+          "tool_calls": 22,
           "tool_errors": 0,
-          "duration_ms": 72374
+          "duration_ms": 359295
         },
-        "reply": "openminion: Confirmation denied. The action was not run.",
-        "stream_events": 65,
+        "reply": "openminion: The task, messages and tool schemas exceed the remaining token budget. Split the task or increase its budget before continuing.",
+        "stream_events": 130,
         "stream_kinds": [
           "PhaseStatus",
           "budget_event",
@@ -26,13 +26,13 @@
         ],
         "provider": "openai",
         "model": "brain-orchestrator",
-        "llm_calls_count": "7",
-        "tool_calls_count": "10",
-        "llm_call_counts_by_purpose": "{\"act\": 5, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
-        "total_input_tokens_used": "108313",
-        "total_output_tokens_used": "3913",
-        "total_tokens_used": "112226",
-        "elapsed_ms": "72374",
+        "llm_calls_count": "14",
+        "tool_calls_count": "22",
+        "llm_call_counts_by_purpose": "{\"act\": 12, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
+        "total_input_tokens_used": "301248",
+        "total_output_tokens_used": "45255",
+        "total_tokens_used": "346503",
+        "elapsed_ms": "359295",
         "tool_loop_termination_reason": "model_final",
         "finish_reason": "stop",
         "respond_kind": "assistant"
@@ -40,35 +40,32 @@
       {
         "attempt": 2,
         "session_id": "tallyman-issue-1029-a2",
-        "run_id": "af0b8831e1394c73835d1f7b2cca36bd",
-        "thread_id": "tallyman-issue-1029-a2:c13c956c030d47ad9e90855073b5aa64",
+        "run_id": "c34764cb46324d13ba480ee2b7a8dfdb",
+        "thread_id": "tallyman-issue-1029-a2:d7dcd2e7c4b242bc9d55c355cc8b09f5",
         "run_state": "completed",
         "stats": {
-          "input_tokens": 70206,
-          "output_tokens": 3235,
-          "cache_read_tokens": 40960,
-          "llm_calls": 5,
-          "tool_calls": 5,
+          "input_tokens": 22112,
+          "output_tokens": 2047,
+          "cache_read_tokens": 4864,
+          "llm_calls": 2,
+          "tool_calls": 0,
           "tool_errors": 0,
-          "duration_ms": 24874
+          "duration_ms": 12882
         },
-        "reply": "openminion: Confirmation denied. The action was not run.",
-        "stream_events": 42,
+        "reply": "openminion: I could not safely update the task conditions. Please restate the current task and its required conditions.",
+        "stream_events": 9,
         "stream_kinds": [
-          "PhaseStatus",
-          "budget_event",
-          "tool_completed",
-          "tool_started"
+          "PhaseStatus"
         ],
         "provider": "openai",
         "model": "brain-orchestrator",
-        "llm_calls_count": "5",
-        "tool_calls_count": "5",
-        "llm_call_counts_by_purpose": "{\"act\": 3, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
-        "total_input_tokens_used": "70206",
-        "total_output_tokens_used": "3235",
-        "total_tokens_used": "73441",
-        "elapsed_ms": "24874",
+        "llm_calls_count": "2",
+        "tool_calls_count": "0",
+        "llm_call_counts_by_purpose": "{\"act\": 0, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
+        "total_input_tokens_used": "22112",
+        "total_output_tokens_used": "2047",
+        "total_tokens_used": "24159",
+        "elapsed_ms": "12882",
         "tool_loop_termination_reason": "model_final",
         "finish_reason": "stop",
         "respond_kind": "assistant"
@@ -76,20 +73,20 @@
       {
         "attempt": 3,
         "session_id": "tallyman-issue-1029-a3",
-        "run_id": "2ed5872d70224bd2af0e67bb12bf8e55",
-        "thread_id": "tallyman-issue-1029-a3:1b982bb00de3483abeca9c08504b7122",
+        "run_id": "2f140350e7894b4ea859169f9e01f418",
+        "thread_id": "tallyman-issue-1029-a3:d06992e97d0e424396d62b7dfdfefb60",
         "run_state": "completed",
         "stats": {
-          "input_tokens": 51678,
-          "output_tokens": 2323,
-          "cache_read_tokens": 24704,
-          "llm_calls": 4,
-          "tool_calls": 3,
+          "input_tokens": 248512,
+          "output_tokens": 86611,
+          "cache_read_tokens": 167296,
+          "llm_calls": 10,
+          "tool_calls": 14,
           "tool_errors": 0,
-          "duration_ms": 15955
+          "duration_ms": 419574
         },
-        "reply": "openminion: Confirmation denied. The action was not run.",
-        "stream_events": 32,
+        "reply": "openminion: The task, messages and tool schemas exceed the remaining token budget. Split the task or increase its budget before continuing.",
+        "stream_events": 90,
         "stream_kinds": [
           "PhaseStatus",
           "budget_event",
@@ -98,70 +95,101 @@
         ],
         "provider": "openai",
         "model": "brain-orchestrator",
-        "llm_calls_count": "4",
-        "tool_calls_count": "3",
-        "llm_call_counts_by_purpose": "{\"act\": 2, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
-        "total_input_tokens_used": "51678",
-        "total_output_tokens_used": "2323",
-        "total_tokens_used": "54001",
-        "elapsed_ms": "15955",
+        "llm_calls_count": "10",
+        "tool_calls_count": "14",
+        "llm_call_counts_by_purpose": "{\"act\": 8, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
+        "total_input_tokens_used": "248512",
+        "total_output_tokens_used": "86611",
+        "total_tokens_used": "335123",
+        "elapsed_ms": "419574",
         "tool_loop_termination_reason": "model_final",
         "finish_reason": "stop",
         "respond_kind": "assistant"
       }
     ],
-    "wall_seconds": 124.9,
+    "wall_seconds": 802.7,
     "requested_model": "minimax-m3-1-flash"
   },
   "error": null,
-  "summary": "",
-  "reply": "openminion: Confirmation denied. The action was not run.",
+  "summary": "(not submitted by the agent; last trial-run script)",
+  "reply": "openminion: The task, messages and tool schemas exceed the remaining token budget. Split the task or increase its budget before continuing.",
   "approvals": [
     {
       "tool": "tally_explore",
-      "approval_id": "call_fc8f11cdb66f469786192e2c",
+      "approval_id": "call_df5ce83c654e4d929d64b891",
       "allowed": true
     },
     {
       "tool": "tally_explore",
-      "approval_id": "call_a7a65f138d1f4f3d9226f8a7",
+      "approval_id": "call_e265cecb6ac943d7887ad83f",
       "allowed": true
     },
     {
       "tool": "tally_explore",
-      "approval_id": "call_5844b4b3f4264b808c35db1d",
+      "approval_id": "call_ddb42483cde8422fa6f08e52",
       "allowed": true
     },
     {
       "tool": "tally_explore",
-      "approval_id": "call_4b69a4aefc9148c5b2e8aa4d",
-      "allowed": false
+      "approval_id": "call_9570ec120ea84a41adbbb416",
+      "allowed": true
     },
     {
       "tool": "tally_explore",
-      "approval_id": "call_e1889ed7b0d749bf9cdf2b68",
-      "allowed": false
+      "approval_id": "call_4a3f2c5dd6f948edac6e5caf",
+      "allowed": true
+    },
+    {
+      "tool": "tally_trial_run",
+      "approval_id": "call_d5ebcfc37755439aae5ec3d3",
+      "allowed": true
     },
     {
       "tool": "tally_explore",
-      "approval_id": "call_fb17438dca1544ca9474e1c2",
-      "allowed": false
+      "approval_id": "call_8452a52cfe8241719410e5e9",
+      "allowed": true
     },
     {
       "tool": "tally_explore",
-      "approval_id": "call_7d1558597a734ab38f587177",
-      "allowed": false
+      "approval_id": "call_689594a778cb463d95808354",
+      "allowed": true
     },
     {
-      "tool": "tally_explore",
-      "approval_id": "call_b7934b507ece4c6694090170",
-      "allowed": false
+      "tool": "tally_trial_run",
+      "approval_id": "call_c9f053f03a3146788c5fdcc8",
+      "allowed": true
     },
     {
-      "tool": "tally_explore",
-      "approval_id": "call_39b2c151bca845a8ab0392eb",
-      "allowed": false
+      "tool": "tally_trial_run",
+      "approval_id": "call_7112805491b945538c2276cf",
+      "allowed": true
+    },
+    {
+      "tool": "tally_trial_run",
+      "approval_id": "call_ffe87ea0a1404fccaca6c2af",
+      "allowed": true
+    },
+    {
+      "tool": "tally_trial_run",
+      "approval_id": "call_bbf5da1224954ceba03c2ab4",
+      "allowed": true
     }
   ],
-  "trials": []
+  "trials": [
+    {
+      "table": "| id | bug_specific | scope | 0.1.25 | 0.1.26 |\n|---|---|---|---|---|\n| c1 | False | here | PASS: installed artifact openminion==0.1.25 | PASS: installed artifact openminion==0.1.26 |\n| c2 | True | here | FAIL: AssertionError: kind='event' (expected 'approval') | PASS: kind=approval status=pending summary='approval requested for file.write' |\n| c3 | True | here | FAIL: AssertionError: kind='event' (expected 'approval') | PASS: kind=approval status=applied summary='approval applied for file.write (allow_once)' |\n| c4 | True | here | FAIL: AssertionError: applied: kind='event' (expected 'approval') | PASS: status labels: applied->applied, denied->denied, expired->expired, cancelled->cancelled |\n| c5 | True | here | FAIL: AssertionError: event_type=approval.requested actor='' (expected 'policy') | PASS: actor=policy for 2 approval entries |\n| c6 | True | here | PASS: ids=approval:apr-40:requested,approval:apr-40:resolved seq=1,2 | PASS: ids=approval:apr-40:requested,approval:apr-40:resolved seq=1,2 |\n| c7 | True | here | FAIL: AssertionError: approval.requested: summary 'approval.requested' lacks tool name 'file.write' | PASS: summaries carry tool name 'file.write': ['approval requested for file.write', 'approval applied for file.write (allow_once)'] |\n| c8 | True | here | FAIL: AssertionError: json kind='event' | PASS: json kinds=approval,approval statuses=pending,applied ids=approval:apr-10:requested,approval:apr-10:resolved |\n| c9 | True | here | FAIL: AssertionError: rendered kinds=['event', 'event'] | PASS: rendered kinds=['approval', 'approval'] tool name present |\n| c10 | True | here | FAIL: AssertionError: outcome label 'applied' absent from text | PASS: text carries approval labels for requested + 4 outcomes |\n| c11 | False | here | PASS: no consent preview / raw arguments in text or json output | PASS: no consent preview / raw arguments in text or json output |\n| c12 | False | here | PASS: legacy prompt still kind=approval status=pending alongside 1 durable row(s) | PASS: legacy prompt still kind=approval status=pending alongside 1 durable row(s) |\n| c13 | False | here | PASS: neighbour kinds: agent.switched=handoff custom.unrelated=event | PASS: neighbour kinds: agent.switched=handoff custom.unrelated=event |\n| c14 | False | here | PASS: event types in timeline: ['approval.requested'] | PASS: event types in timeline: ['approval.requested'] |\n| c15 | False | here | PASS: approval rows are kind=approval only, no tool-execution wording | PASS: approval rows are kind=approval only, no tool-execution wording |"
+    },
+    {
+      "table": "| id | bug_specific | scope | 0.1.25 | 0.1.26 |\n|---|---|---|---|---|\n| c1 | False | here | PASS: installed artifact openminion==0.1.25 at C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.25\\Lib\\site-packages\\openminion | PASS: installed artifact openminion==0.1.26 at C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.26\\Lib\\site-packages\\openminion |\n| c2 | True | here | FAIL: AssertionError: kind='event' (expected 'approval') | PASS: kind=approval status=pending summary='approval requested for file.write' |\n| c3 | True | here | FAIL: AssertionError: kind='event' (expected 'approval') | PASS: kind=approval status=applied summary='approval applied for file.write (allow_once)' |\n| c4 | True | here | FAIL: AssertionError: applied: kind='event' (expected 'approval') | PASS: status labels: applied->applied, denied->denied, expired->expired, cancelled->cancelled |\n| c5 | True | here | FAIL: AssertionError: kind='event' (expected 'approval') | PASS: actor=policy for 2 approval entries |\n| c6 | True | here | FAIL: AssertionError: kind='event' (expected 'approval') | PASS: ids=approval:apr-40:requested , approval:apr-40:resolved seq=[1, 2] order=requested->resolved |\n| c7 | True | here | FAIL: AssertionError: summary 'approval.requested' lacks tool name 'file.write' | PASS: summaries carry tool name 'file.write': ['approval requested for file.write', 'approval applied for file.write (allow_once)'] |\n| c8 | True | here | FAIL: RuntimeError: no timeline JSON projection found; candidates=timeline_payload errors=timeline_payload: timeline_payload() takes 0 positional  | FAIL: RuntimeError: no timeline JSON projection found; candidates=timeline_payload errors=timeline_payload: timeline_payload() takes 0 positional  |\n| c9 | True | here | FAIL: RuntimeError: no timeline text renderer found (render_timeline: render_timeline() takes 0 positional arguments but 1 was given; render_timel | FAIL: RuntimeError: no timeline text renderer found (render_timeline: render_timeline() takes 0 positional arguments but 1 was given; render_timel |\n| c10 | True | here | FAIL: RuntimeError: no timeline text renderer found (render_timeline: render_timeline() takes 0 positional arguments but 1 was given; render_timel | FAIL: RuntimeError: no timeline text renderer found (render_timeline: render_timeline() takes 0 positional arguments but 1 was given; render_timel |\n| c11 | False | here | FAIL: RuntimeError: no timeline text renderer found (render_timeline: render_timeline() takes 0 positional arguments but 1 was given; render_timel | FAIL: RuntimeError: no timeline text renderer found (render_timeline: render_timeline() takes 0 positional arguments but 1 was given; render_timel |\n| c12 | False | here | PASS: legacy prompt still kind=approval status=pending alongside 2 durable row(s) | PASS: legacy prompt still kind=approval status=pending alongside 2 durable row(s) |\n| c13 | False | here | FAIL: AssertionError: expected exactly 2 approval entries, got 0 | FAIL: AssertionError: neighbour agent.switched missing from timeline |\n| c14 | False | here | FAIL: AssertionError: expected 2 approval entries, got 0 | PASS: durable events projected once each as approval rows (entries=2) |\n| c15 | False | here | PASS: approval rows are kind=approval only, no tool-execution wording (kinds=['event', 'event']) | PASS: approval rows are kind=approval only, no tool-execution wording (kinds=['approval', 'approval']) |"
+    },
+    {
+      "table": "| id | bug_specific | scope | 0.1.25 | 0.1.26 |\n|---|---|---|---|---|\n| c1 | False | here | PASS: installed artifact openminion==0.1.25 at C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.25\\Lib\\site-packages\\openminion | PASS: installed artifact openminion==0.1.26 at C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.26\\Lib\\site-packages\\openminion |\n| c2 | True | here | FAIL: AssertionError: kind='event' (expected 'approval') | PASS: kind=approval status=pending summary='approval requested for file.write' |\n| c3 | True | here | FAIL: AssertionError: kind='event' (expected 'approval') | PASS: kind=approval status=applied summary='approval applied for file.write (allow_once)' |\n| c4 | True | here | FAIL: AssertionError: applied: kind='event' (expected 'approval') | PASS: status labels: applied->applied, denied->denied, expired->expired, cancelled->cancelled |\n| c5 | True | here | FAIL: AssertionError: kind='event' (expected 'approval') | PASS: actor=policy for 2 approval entries |\n| c6 | True | here | FAIL: AssertionError: kind='event' (expected 'approval') | PASS: ids=approval:apr-40:requested , approval:apr-40:resolved seq=[1, 2] order=requested->resolved |\n| c7 | True | here | FAIL: AssertionError: summary 'approval.requested' lacks tool name 'file.write' | PASS: summaries carry tool name 'file.write': ['approval requested for file.write', 'approval applied for file.write (allow_once)'] |\n| c8 | True | here | FAIL: RuntimeError: no timeline JSON projection found; candidates=timeline_payload errors=timeline_payload: timeline_payload() takes 0 positional  | FAIL: RuntimeError: no timeline JSON projection found; candidates=timeline_payload errors=timeline_payload: timeline_payload() takes 0 positional  |\n| c9 | True | here | FAIL: RuntimeError: no timeline text renderer found (_text: _text() got an unexpected keyword argument 'session_id'; _text: _text() got an unexpec | FAIL: RuntimeError: no timeline text renderer found (_text: _text() got an unexpected keyword argument 'session_id'; _text: _text() got an unexpec |\n| c10 | True | here | FAIL: RuntimeError: no timeline text renderer found (_text: _text() got an unexpected keyword argument 'session_id'; _text: _text() got an unexpec | FAIL: RuntimeError: no timeline text renderer found (_text: _text() got an unexpected keyword argument 'session_id'; _text: _text() got an unexpec |\n| c11 | False | here | FAIL: RuntimeError: no timeline text renderer found (_text: _text() got an unexpected keyword argument 'session_id'; _text: _text() got an unexpec | FAIL: RuntimeError: no timeline text renderer found (_text: _text() got an unexpected keyword argument 'session_id'; _text: _text() got an unexpec |\n| c12 | False | here | PASS: legacy prompt still kind=approval status=pending alongside 2 durable row(s) | PASS: legacy prompt still kind=approval status=pending alongside 2 durable row(s) |\n| c13 | False | here | FAIL: AssertionError: expected exactly 2 approval entries, got 0 | FAIL: AssertionError: neighbour agent.switched missing from timeline |\n| c14 | False | here | FAIL: AssertionError: expected 2 approval entries, got 0 | PASS: durable events projected once each as approval rows (entries=2) |\n| c15 | False | here | PASS: approval rows are kind=approval only, no tool-execution wording (kinds=['event', 'event']) | PASS: approval rows are kind=approval only, no tool-execution wording (kinds=['approval', 'approval']) |"
+    },
+    {
+      "table": "| id | bug_specific | scope | 0.1.25 | 0.1.26 |\n|---|---|---|---|---|\n| c1 | False | here | PASS: openminion==0.1.25 at C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.25\\Lib\\site-packages\\openminion | PASS: openminion==0.1.26 at C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.26\\Lib\\site-packages\\openminion |\n| c2 | True | here | FAIL: AssertionError: kind=['event', 'event'] | PASS: kind=approval x2, actor=policy, status=pending/applied, tool=file.write |\n| c3 | True | here | FAIL: AssertionError: applied: kind=event | PASS: labels applied/denied/expired/cancelled -> applied,denied,expired,cancelled |\n| c4 | True | here | FAIL: AssertionError: kind | PASS: ids approval:apr-40:requested,approval:apr-40:resolved seq=[1, 2] |\n| c5 | True | here | FAIL: RuntimeError: no JSON projection (timeline_payload:timeline_payload() takes 0 positional arguments but 1 was given; timeline_payload:timelin | FAIL: RuntimeError: no JSON projection (timeline_payload:timeline_payload() takes 0 positional arguments but 1 was given; timeline_payload:timelin |\n| c6 | True | here | FAIL: RuntimeError: no text renderer (render_timeline:render_timeline() takes 0 positional arguments but 1 was given; render_timeline:render_timel | FAIL: RuntimeError: no text renderer (render_timeline:render_timeline() takes 0 positional arguments but 1 was given; render_timeline:render_timel |\n| c7 | False | here | FAIL: RuntimeError: no text renderer (render_timeline:render_timeline() takes 0 positional arguments but 1 was given; render_timeline:render_timel | FAIL: RuntimeError: no text renderer (render_timeline:render_timeline() takes 0 positional arguments but 1 was given; render_timeline:render_timel |\n| c8 | False | here | PASS: legacy=approval/pending kept beside 2 durable row(s) | PASS: legacy=approval/pending kept beside 2 durable row(s) |\n| c9 | False | here | PASS: neighbours kept out of approval rows (entries=4) | PASS: neighbours kept out of approval rows (entries=4) |\n| c10 | False | here | PASS: kind=event,event, no tool-execution wording | PASS: kind=approval,approval, no tool-execution wording |"
+    },
+    {
+      "table": "| id | bug_specific | scope | 0.1.25 | 0.1.26 |\n|---|---|---|---|---|\n| c1 | False | here | PASS: openminion==0.1.25 at C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.25\\Lib\\site-packages\\openminion | PASS: openminion==0.1.26 at C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.26\\Lib\\site-packages\\openminion |\n| c2 | True | here | FAIL: AssertionError: kind=['event', 'event'] | PASS: kind=approval x2, actor=policy, status=pending/applied, tool=file.write |\n| c3 | True | here | FAIL: AssertionError: applied: kind=event | PASS: labels applied/denied/expired/cancelled -> applied,denied,expired,cancelled |\n| c4 | True | here | FAIL: AssertionError: kind=['event', 'event'] | PASS: ids approval:apr-40:requested,approval:apr-40:resolved seq=[1, 2] |\n| c5 | True | here | FAIL: AssertionError: json kind=['event', 'event'] | PASS: json(timeline_payload) kind=approval x2 status=pending/applied ids ok |\n| c6 | True | here | FAIL: AssertionError: text lacks tool name: 'Session: sess-1\\nEvents: 2\\n2026-03-22 10:00:02  event     approval.requested\\n2026-03-22 10:00:07  e | FAIL: AssertionError: text lacks pending: 'Session: sess-1\\nEvents: 2\\n2026-03-22 10:00:02  approval  approval requested for file.write\\n2026-03-2 |\n| c7 | False | here | PASS: no consent/args in text(render_timeline) or json(timeline_payload) | PASS: no consent/args in text(render_timeline) or json(timeline_payload) |\n| c8 | False | here | PASS: legacy=approval/pending kept beside 2 durable row(s) | PASS: legacy=approval/pending kept beside 2 durable row(s) |\n| c9 | False | here | PASS: neighbours kept out of approval rows (entries=4) | PASS: neighbours kept out of approval rows (entries=4) |\n| c10 | False | here | PASS: kind=event,event, no tool-execution wording | PASS: kind=approval,approval, no tool-execution wording |"
+    }
+  ]
 }

@@ -2,7 +2,7 @@
   "issue": 905,
   "verdict": "PROBE_ERROR",
   "reasons": [
-    "the probe produced no checks on the fixing release: Traceback (most recent call last):\n  File \"C:\\Users\\egori\\AppData\\Local\\Temp\\tallyman-probe-ruujsvve\\probe.py\", line 27, in <module>\n    from dataclasses import MISSING, dataclasses, fields, is_datacl"
+    "the probe produced no checks on the fixing release: Traceback (most recent call last):\n  File \"C:\\Users\\egori\\AppData\\Local\\Temp\\tallyman-probe-_wcc958x\\probe.py\", line 27, in <module>\n    from dataclasses import MISSING, dataclasses, fields, is_datacl"
   ],
   "r_prev": "0.1.24",
   "r_fix": "0.1.25",
@@ -19,15 +19,15 @@
         "id": "crash",
         "claim": "probe reported its checks",
         "pass": false,
-        "observed": "Traceback (most recent call last):\n  File \"C:\\Users\\egori\\AppData\\Local\\Temp\\tallyman-probe-bsc2tnk_\\probe.py\", line 27, in <module>\n    from dataclasses import MISSING, dataclasses, fields, is_dataclass\nImportError: cannot import name 'dataclasses' from 'dataclasses' (C:\\Users\\egori\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\dataclasses.py). Did you mean: 'dataclass'?\n",
+        "observed": "Traceback (most recent call last):\n  File \"C:\\Users\\egori\\AppData\\Local\\Temp\\tallyman-probe-jbdca4os\\probe.py\", line 27, in <module>\n    from dataclasses import MISSING, dataclasses, fields, is_dataclass\nImportError: cannot import name 'dataclasses' from 'dataclasses' (C:\\Users\\egori\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\dataclasses.py). Did you mean: 'dataclass'?\n",
         "bug_specific": false,
         "scope": "here"
       }
     ],
     "exit_code": 1,
-    "seconds": 0.5,
+    "seconds": 1.8,
     "stdout_tail": "",
-    "stderr_tail": "Traceback (most recent call last):\n  File \"C:\\Users\\egori\\AppData\\Local\\Temp\\tallyman-probe-bsc2tnk_\\probe.py\", line 27, in <module>\n    from dataclasses import MISSING, dataclasses, fields, is_dataclass\nImportError: cannot import name 'dataclasses' from 'dataclasses' (C:\\Users\\egori\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\dataclasses.py). Did you mean: 'dataclass'?\n"
+    "stderr_tail": "Traceback (most recent call last):\n  File \"C:\\Users\\egori\\AppData\\Local\\Temp\\tallyman-probe-jbdca4os\\probe.py\", line 27, in <module>\n    from dataclasses import MISSING, dataclasses, fields, is_dataclass\nImportError: cannot import name 'dataclasses' from 'dataclasses' (C:\\Users\\egori\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\dataclasses.py). Did you mean: 'dataclass'?\n"
   },
   "fix": {
     "version": "0.1.25",
@@ -42,17 +42,17 @@
         "id": "crash",
         "claim": "probe reported its checks",
         "pass": false,
-        "observed": "Traceback (most recent call last):\n  File \"C:\\Users\\egori\\AppData\\Local\\Temp\\tallyman-probe-ruujsvve\\probe.py\", line 27, in <module>\n    from dataclasses import MISSING, dataclasses, fields, is_dataclass\nImportError: cannot import name 'dataclasses' from 'dataclasses' (C:\\Users\\egori\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\dataclasses.py). Did you mean: 'dataclass'?\n",
+        "observed": "Traceback (most recent call last):\n  File \"C:\\Users\\egori\\AppData\\Local\\Temp\\tallyman-probe-_wcc958x\\probe.py\", line 27, in <module>\n    from dataclasses import MISSING, dataclasses, fields, is_dataclass\nImportError: cannot import name 'dataclasses' from 'dataclasses' (C:\\Users\\egori\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\dataclasses.py). Did you mean: 'dataclass'?\n",
         "bug_specific": false,
         "scope": "here"
       }
     ],
     "exit_code": 1,
-    "seconds": 0.6,
+    "seconds": 1.9,
     "stdout_tail": "",
-    "stderr_tail": "Traceback (most recent call last):\n  File \"C:\\Users\\egori\\AppData\\Local\\Temp\\tallyman-probe-ruujsvve\\probe.py\", line 27, in <module>\n    from dataclasses import MISSING, dataclasses, fields, is_dataclass\nImportError: cannot import name 'dataclasses' from 'dataclasses' (C:\\Users\\egori\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\dataclasses.py). Did you mean: 'dataclass'?\n"
+    "stderr_tail": "Traceback (most recent call last):\n  File \"C:\\Users\\egori\\AppData\\Local\\Temp\\tallyman-probe-_wcc958x\\probe.py\", line 27, in <module>\n    from dataclasses import MISSING, dataclasses, fields, is_dataclass\nImportError: cannot import name 'dataclasses' from 'dataclasses' (C:\\Users\\egori\\AppData\\Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\dataclasses.py). Did you mean: 'dataclass'?\n"
   },
   "linux_fix": null,
   "probe_sha256": "4062b5ceeac96d4d860c7eba3f43d101c70e327086e6b74f4e8a9c95388010eb",
-  "decided_at": "2026-12-14T20:48:51+00:00"
+  "decided_at": "2026-12-14T22:50:17+00:00"
 }

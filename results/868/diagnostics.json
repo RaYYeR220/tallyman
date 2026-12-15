@@ -1,0 +1,91 @@
+{
+  "author": {
+    "attempts": [
+      {
+        "attempt": 1,
+        "session_id": "tallyman-issue-868-a1",
+        "error": "TurnTimeoutError:  Turn execution timed out after 900.00 seconds."
+      },
+      {
+        "attempt": 2,
+        "session_id": "tallyman-issue-868-a2",
+        "error": "TurnTimeoutError:  Turn execution timed out after 900.00 seconds."
+      },
+      {
+        "attempt": 3,
+        "session_id": "tallyman-issue-868-a3",
+        "run_id": "83bb9eaa882d4d09b0a0b5b151c34627",
+        "thread_id": "tallyman-issue-868-a3:f75a343726494e70bc5632a6cf7425a7",
+        "run_state": "completed",
+        "stats": {
+          "input_tokens": 21960,
+          "output_tokens": 2167,
+          "cache_read_tokens": 5504,
+          "llm_calls": 2,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "duration_ms": 12181
+        },
+        "reply": "openminion: This request is too long to start as a task: it has 16,463 characters, and the task context holds a new request word for word only up to 12,000. Please shorten it or split it into smaller requests.",
+        "stream_events": 9,
+        "stream_kinds": [
+          "PhaseStatus"
+        ],
+        "provider": "openai",
+        "model": "brain-orchestrator",
+        "llm_calls_count": "2",
+        "tool_calls_count": "0",
+        "llm_call_counts_by_purpose": "{\"act\": 0, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
+        "total_input_tokens_used": "21960",
+        "total_output_tokens_used": "2167",
+        "total_tokens_used": "24127",
+        "elapsed_ms": "12181",
+        "tool_loop_termination_reason": "model_final",
+        "finish_reason": "stop",
+        "respond_kind": "assistant"
+      }
+    ],
+    "wall_seconds": 1819.4,
+    "requested_model": "minimax-m3-1-flash"
+  },
+  "error": "TurnTimeoutError:  Turn execution timed out after 900.00 seconds.",
+  "summary": "(not submitted by the agent; last trial-run script)",
+  "reply": "openminion: This request is too long to start as a task: it has 16,463 characters, and the task context holds a new request word for word only up to 12,000. Please shorten it or split it into smaller requests.",
+  "approvals": [
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_fc54dfe7bf3649b7929d3674",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_5432d80fd5e4441c8df00fc2",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_84cce3a3dc5049c9888d97e7",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_ed3ebbc8cdd14bb9814a438e",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_6d3165ccd81344639a97576e",
+      "allowed": true
+    },
+    {
+      "tool": "tally_trial_run",
+      "approval_id": "call_ce671836911c499b8a55954f",
+      "allowed": true
+    }
+  ],
+  "trials": [
+    {
+      "table": "| id | bug_specific | scope | 0.1.25 | 0.1.26 |\n|---|---|---|---|---|\n| d1 | False | here | PASS: ver=0.1.25 file=C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.25\\Lib\\site-packages\\openminion\\__init__.py path=['C:\\\\Users\\\\egori\\\\.cache\\\\tall | PASS: ver=0.1.26 file=C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.26\\Lib\\site-packages\\openminion\\__init__.py path=['C:\\\\Users\\\\egori\\\\.cache\\\\tall |\n| d2 | False | here | PASS: openminion.modules.task.project.policy | PASS: openminion.modules.task.project.policy |\n| d3_0 | False | here | PASS: @contextmanager\ndef security_repair_child_scope(\n    manager: TaskManager,\n    task_id: str,\n    parent_agent_id: str,\n    target_agent_id:  | PASS: @contextmanager\ndef security_repair_child_scope(\n    manager: TaskManager,\n    task_id: str,\n    parent_agent_id: str,\n    target_agent_id:  |\n| d3_1 | False | here | PASS: _checkpoint(task_id)\n    checkpoint = ProjectCheckpoint.model_validate(latest[1])\n    binding_id = uuid4().hex\n    active = {\n        \"bindi | PASS:  ProjectCheckpoint.model_validate(latest[1])\n    binding_id = uuid4().hex\n    active = {\n        \"binding_id\": binding_id,\n        \"checkpoi |\n| d3_2 | False | here | PASS:        \"workspace\": str(workspace.resolve()),\n        \"readonly\": readonly,\n    }\n    manager.update_task_metadata(\n        task_id=task_id, | PASS: olve()),\n        \"readonly\": readonly,\n    }\n    manager.mutate_task_metadata(\n        task_id=task_id,\n        mutate=lambda metadata: {**m |\n| d3_3 | False | here | PASS: sk = manager.get_task(task_id)\n        metadata = dict(task.metadata)\n        if metadata.get(\"security_repair_child\") == active:\n           | PASS: ild\") == active:\n            metadata.pop(\"security_repair_child\")\n        return metadata\n\n    try:\n        yield {\"task_id\": task_id, \"bin |\n| d4_0 | False | here | — | PASS: def security_repair_child_matches(\n    task: TaskLifecycleRecord,\n    checkpoint_id: str,\n    agent_id: str,\n    binding: Mapping[str, str], |\n| d4_1 | False | here | — | PASS: task_id\": task.task_id,\n            \"binding_id\": active[\"binding_id\"],\n            \"parent_agent_id\": active[\"parent_agent_id\"],\n           |\n| d4_2 | False | here | — | PASS: \n    )\n |\n| d5 | False | here | — | PASS: openminion.modules.task.runtime.lifecycle_progress |\n| d6_mutate_task_metadata | False | here | — | FAIL: attribute missing |\n| d6_update_task_metadata | False | here | — | FAIL: attribute missing |\n| d7 | False | here | — | PASS: TaskManagerProgressMixin sig=() file=openminion.modules.task.runtime.lifecycle_progress |\n| d8 | False | here | — | PASS: get_checkpoint,get_latest_checkpoint,list_checkpoints,mutate_task_metadata,save_checkpoint,update_progress,update_task_metadata |\n| dz | False | here | FAIL: _matches))\n                                                                            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nAttributeError: mod | FAIL: Roaming\\uv\\python\\cpython-3.12-windows-x86_64-none\\Lib\\inspect.py\", line 935, in getfile\n    raise TypeError('module, class, method, functio |"
+    }
+  ]
+}

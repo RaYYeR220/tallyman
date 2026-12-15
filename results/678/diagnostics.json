@@ -1,0 +1,158 @@
+{
+  "author": {
+    "attempts": [
+      {
+        "attempt": 1,
+        "session_id": "tallyman-issue-678-a1",
+        "run_id": "6ceb9a4f0e3d4abb9b39624ebe562ef9",
+        "thread_id": "tallyman-issue-678-a1:1f042175372048ecaa3187eca6c3c89b",
+        "run_state": "completed",
+        "stats": {
+          "input_tokens": 280481,
+          "output_tokens": 53849,
+          "cache_read_tokens": 217344,
+          "llm_calls": 14,
+          "tool_calls": 24,
+          "tool_errors": 0,
+          "duration_ms": 774550
+        },
+        "reply": "openminion: The task, messages and tool schemas exceed the remaining token budget. Split the task or increase its budget before continuing.",
+        "stream_events": 148,
+        "stream_kinds": [
+          "PhaseStatus",
+          "budget_event",
+          "tool_completed",
+          "tool_started"
+        ],
+        "provider": "openai",
+        "model": "brain-orchestrator",
+        "llm_calls_count": "14",
+        "tool_calls_count": "24",
+        "llm_call_counts_by_purpose": "{\"act\": 12, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
+        "total_input_tokens_used": "280481",
+        "total_output_tokens_used": "53849",
+        "total_tokens_used": "334330",
+        "elapsed_ms": "774550",
+        "tool_loop_termination_reason": "model_final",
+        "finish_reason": "stop",
+        "respond_kind": "assistant"
+      },
+      {
+        "attempt": 2,
+        "session_id": "tallyman-issue-678-a2",
+        "run_id": "b66a43efed7247a6b38faf068f1709d5",
+        "thread_id": "tallyman-issue-678-a2:89d5550412fc4df28a840b40c7271396",
+        "run_state": "completed",
+        "stats": {
+          "input_tokens": 22128,
+          "output_tokens": 1600,
+          "cache_read_tokens": 5504,
+          "llm_calls": 2,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "duration_ms": 9768
+        },
+        "reply": "openminion: This request is too long to start as a task: it has 16,036 characters, and the task context holds a new request word for word only up to 12,000. Please shorten it or split it into smaller requests.",
+        "stream_events": 9,
+        "stream_kinds": [
+          "PhaseStatus"
+        ],
+        "provider": "openai",
+        "model": "brain-orchestrator",
+        "llm_calls_count": "2",
+        "tool_calls_count": "0",
+        "llm_call_counts_by_purpose": "{\"act\": 0, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
+        "total_input_tokens_used": "22128",
+        "total_output_tokens_used": "1600",
+        "total_tokens_used": "23728",
+        "elapsed_ms": "9768",
+        "tool_loop_termination_reason": "model_final",
+        "finish_reason": "stop",
+        "respond_kind": "assistant"
+      },
+      {
+        "attempt": 3,
+        "session_id": "tallyman-issue-678-a3",
+        "run_id": "1b87ca0c50e44cdeb853434d5902b20d",
+        "thread_id": "tallyman-issue-678-a3:5001f663bb9d4aa09273b8793ff85205",
+        "run_state": "completed",
+        "stats": {
+          "input_tokens": 22135,
+          "output_tokens": 644,
+          "cache_read_tokens": 11776,
+          "llm_calls": 2,
+          "tool_calls": 0,
+          "tool_errors": 0,
+          "duration_ms": 5530
+        },
+        "reply": "openminion: This request is too long to start as a task: it has 16,036 characters, and the task context holds a new request word for word only up to 12,000. Please shorten it or split it into smaller requests.",
+        "stream_events": 9,
+        "stream_kinds": [
+          "PhaseStatus"
+        ],
+        "provider": "openai",
+        "model": "brain-orchestrator",
+        "llm_calls_count": "2",
+        "tool_calls_count": "0",
+        "llm_call_counts_by_purpose": "{\"act\": 0, \"decide\": 0, \"entry\": 1, \"follow_up\": 0, \"freshness_classify\": 1, \"judge\": 0, \"plan\": 0, \"reflect\": 0, \"self_compaction\": 0, \"skill_selection\": 0, \"summarize\": 0, \"tool_shortlist\": 0}",
+        "total_input_tokens_used": "22135",
+        "total_output_tokens_used": "644",
+        "total_tokens_used": "22779",
+        "elapsed_ms": "5530",
+        "tool_loop_termination_reason": "model_final",
+        "finish_reason": "stop",
+        "respond_kind": "assistant"
+      }
+    ],
+    "wall_seconds": 796.3,
+    "requested_model": "minimax-m3-1-flash"
+  },
+  "error": null,
+  "summary": "(not submitted by the agent; last trial-run script)",
+  "reply": "openminion: This request is too long to start as a task: it has 16,036 characters, and the task context holds a new request word for word only up to 12,000. Please shorten it or split it into smaller requests.",
+  "approvals": [
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_297ddaece1ab4e40bd069d8c",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_e9f26f0f39b94ec6a6e70093",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_c78e7d8403804207b03bfcd1",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_701f5230f0cf481c9b65f3b5",
+      "allowed": true
+    },
+    {
+      "tool": "tally_explore",
+      "approval_id": "call_3a28301f2ed240cfb2d964b4",
+      "allowed": true
+    },
+    {
+      "tool": "tally_trial_run",
+      "approval_id": "call_aa0409ea1c274f0cad9d3b7f",
+      "allowed": true
+    },
+    {
+      "tool": "tally_trial_run",
+      "approval_id": "call_c243aac14404412088f73087",
+      "allowed": true
+    }
+  ],
+  "trials": [
+    {
+      "table": "| id | bug_specific | scope | 0.1.20 | 0.1.21 |\n|---|---|---|---|---|\n| c_release | False | here | PASS: openminion==0.1.20 | PASS: openminion==0.1.21 |\n| c_surface | False | here | PASS: all 8 approval exports importable from openminion.modules.brain.runtime.approval | PASS: all 8 approval exports importable from openminion.modules.brain.runtime.approval |\n| c_ownership_doc | False | here | PASS: doc_len=700 mentions_policy_owner=True retained_surface=True | PASS: doc_len=700 mentions_policy_owner=True retained_surface=True |\n| c_registry | True | here | FAIL: FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\egori\\\\.cache\\\\tallyman\\\\envs\\\\om-0.1.20\\\\Lib\\\\site-packages\\\\openminion | PASS: criteria_pairs=4 with_criteria_text=4 sample=[('git', 'branch_force_delete'), ('git', 'reset_hard'), ('git', 'stash_clear')] |\n| c_matrix_16 | True | here | FAIL: FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\egori\\\\.cache\\\\tallyman\\\\envs\\\\om-0.1.20\\\\Lib\\\\site-packages\\\\openminion | FAIL: controls=8 pairs=4 x2 errors=0 first=git/branch_force_delete |\n| c_disabled_bypass | False | here | FAIL: FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\egori\\\\.cache\\\\tallyman\\\\envs\\\\om-0.1.20\\\\Lib\\\\site-packages\\\\openminion | PASS: disabled_controls=4 verifier_calls=[0] decisions=['approve'] |\n| c_enabled_calls_verifier | False | here | FAIL: FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\egori\\\\.cache\\\\tallyman\\\\envs\\\\om-0.1.20\\\\Lib\\\\site-packages\\\\openminion | PASS: enabled_controls=4 verifier_calls=[1] decisions=['approve'] |\n| c_decision_passthrough | False | here | FAIL: FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\egori\\\\.cache\\\\tallyman\\\\envs\\\\om-0.1.20\\\\Lib\\\\site-packages\\\\openminion | PASS: enabled_non_approve=[] reject_passthrough=reject |\n| c_configured_model | False | here | FAIL: FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\egori\\\\.cache\\\\tallyman\\\\envs\\\\om-0.1.20\\\\Lib\\\\site-packages\\\\openminion | FAIL: verdict_models=[''] config_default_model=claude-haiku-3.5 |\n| c_llm_verifier_api | False | here | PASS: fields=[('client', <dataclasses._MISSING_TYPE object at 0x000001973177B650>), ('model_name', 'claude-haiku-3.5'), ('timeout_seconds', 3), (' | PASS: fields=[('client', <dataclasses._MISSING_TYPE object at 0x0000019EAE5EB650>), ('model_name', 'claude-haiku-3.5'), ('timeout_seconds', 3), (' |\n| c_files_inventory | False | here | PASS: approval_files=10 names=['__init__.py', '__pycache__/__init__.cpython-312.pyc', '__pycache__/gate.cpython-312.pyc', '__pycache__/llm.cpython | PASS: approval_files=14 names=['__init__.py', '__pycache__/__init__.cpython-312.pyc', '__pycache__/gate.cpython-312.pyc', '__pycache__/llm.cpython |\n| c_criteria_assets | True | here | FAIL: non_py_assets=[] subdirs=['__pycache__'] | PASS: non_py_assets=['criteria/git_branch_force_delete.md', 'criteria/git_reset_hard.md', 'criteria/git_stash_clear.md', 'criteria/git_stash_drop. |\n| c_policy_owner | False | here | PASS: policy_confirmation_names=['PolicyGrant', 'PolicyGrantInput', 'grants'] | PASS: policy_confirmation_names=['PolicyGrant', 'PolicyGrantInput', 'grants'] |\n| c_artifact_digests | False | env-missing | FAIL: installed package only: the retained wheel/sdist archives and the merge 060ec95d expected digests are not available here; installed tree dig | FAIL: installed package only: the retained wheel/sdist archives and the merge 060ec95d expected digests are not available here; installed tree dig |"
+    },
+    {
+      "table": "| id | bug_specific | scope | 0.1.20 | 0.1.21 |\n|---|---|---|---|---|\n| c_release | False | here | PASS: openminion==0.1.20 | PASS: openminion==0.1.21 |\n| c_surface | False | here | PASS: exports_ok=8/8 missing=[] | PASS: exports_ok=8/8 missing=[] |\n| c_ownership_doc | False | here | PASS: policy_owner=True retained_surface=True | PASS: policy_owner=True retained_surface=True |\n| c_res_files | True | here | FAIL: shipped_resources=[] | PASS: shipped_resources=['git_branch_force_delete.md', 'git_reset_hard.md', 'git_stash_clear.md', 'git_stash_drop.md'] |\n| c_res_raw | True | here | FAIL: no non-python resources shipped in the approval package | PASS: first_resource=git_branch_force_delete.md raw=# git branch --force-delete — approval criteria\n\n## Approve when\n\n- The branch has been merged |\n| c_res_pairs | True | here | FAIL: resource_pairs=0 per_file={} sample=[] | FAIL: resource_pairs=0 per_file={'git_branch_force_delete.md': 0, 'git_reset_hard.md': 0, 'git_stash_clear.md': 0, 'git_stash_drop.md': 0} sample= |\n| c_registry_load | True | here | FAIL: default_criteria_registry raised FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\egori\\\\.cache\\\\tallyman\\\\envs\\\\om-0.1.2 | PASS: registry_loaded_pairs=4 sample=[('git', 'branch_force_delete'), ('git', 'reset_hard'), ('git', 'stash_clear'), ('git', 'stash_drop')] |\n| c_registry_api | False | here | FAIL: FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\egori\\\\.cache\\\\tallyman\\\\envs\\\\om-0.1.20\\\\Lib\\\\site-packages\\\\openminion | PASS: registry_public=['get', 'keys', 'register'] |\n| c_matrix | True | here | FAIL: pairs=0 controls=0 errors=0 first=None | FAIL: pairs=4 controls=8 errors=0 first={'tool': 'git', 'action': 'branch_force_delete', 'enabled': False, 'calls': 0, 'decision': 'approve', 'rat |\n| c_disabled | False | here | FAIL: no disabled controls | PASS: disabled=4 calls=[0] dec=['approve'] |\n| c_enabled | False | here | FAIL: no enabled controls | PASS: enabled=4 calls=[1] dec=['approve'] |\n| c_model | False | here | FAIL: no enabled controls | FAIL: verdict_models=[''] config_default=claude-haiku-3.5 |\n| c_llm_api | False | here | PASS: fields=[('client', <dataclasses._MISSING_TYPE object at 0x000001F387D58740>), ('model_name', 'claude-haiku-3.5'), ('timeout_seconds', 3), (' | PASS: fields=[('client', <dataclasses._MISSING_TYPE object at 0x0000020E601D8740>), ('model_name', 'claude-haiku-3.5'), ('timeout_seconds', 3), (' |\n| c_policy_owner | False | here | PASS: policy_names=['PolicyGrant', 'PolicyGrantInput', 'grants'] | PASS: policy_names=['PolicyGrant', 'PolicyGrantInput', 'grants'] |"
+    }
+  ]
+}

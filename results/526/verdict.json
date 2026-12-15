@@ -1,0 +1,58 @@
+{
+  "issue": 526,
+  "verdict": "PROBE_ERROR",
+  "reasons": [
+    "the probe produced no checks on the fixing release: tructure.py', 'api\\\\core\\\\lifecycle.py', 'api\\\\core\\\\profiles.py', 'api\\\\handoff.py', 'api\\\\operations\\\\cron.py', 'api\\\\operations\\\\tasks.py', 'api\\\\operations\\\\tools.py', 'api\\\\queries\\\\tasks.py', 'a"
+  ],
+  "r_prev": "0.1.20",
+  "r_fix": "0.1.21",
+  "prev": {
+    "version": "0.1.20",
+    "platform": "Windows 11 (AMD64)",
+    "python": "3.12.11",
+    "import_path": "C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.20\\Lib\\site-packages\\openminion\\__init__.py",
+    "wheel_sha256": "afde81e7b3ed086b897b6a5a2850c9d274213f8444cf0a5edeb0f261cfa21e19",
+    "record_ok": 2800,
+    "record_files": 2800,
+    "checks": [
+      {
+        "id": "crash",
+        "claim": "probe reported its checks",
+        "pass": false,
+        "observed": "tructure.py', 'api\\\\core\\\\lifecycle.py', 'api\\\\core\\\\profiles.py', 'api\\\\handoff.py', 'api\\\\operations\\\\cron.py', 'api\\\\operations\\\\tasks.py', 'api\\\\operations\\\\tools.py', 'api\\\\queries\\\\tasks.py', 'api\\\\routes\\\\task_controls.py', 'api\\\\routes\\\\tasks.py', 'api\\\\server\\\\app.py']\nAGENTINIT ['self', 'instructions', 'output_type', 'runtime', 'config_path', 'agent_id', 'model', 'tools', 'forced_tools', 'handoffs', 'name', 'session_id', 'subagent_context', 'delegated_memory_request']\nAGENTRUN ['self', 'message', 'session_id', 'thread_id', 'timeout_seconds', 'approval_callback', 'cancel_event']\nDONE\n",
+        "bug_specific": false,
+        "scope": "here"
+      }
+    ],
+    "exit_code": 0,
+    "seconds": 19.7,
+    "stdout_tail": "CUR om-0.1.20 files 2768\nSIB om-0.1.11 files 2736\nADDED ['cli\\\\interactive\\\\runtime\\\\session_names.py', 'modules\\\\a2a\\\\storage\\\\migrations\\\\versions\\\\0006_call_request_fingerprint.py', 'modules\\\\a2a\\\\transport\\\\http.py', 'modules\\\\a2a\\\\transport\\\\http_server.py', 'modules\\\\artifact\\\\content.py', 'modules\\\\brain\\\\diagnostics\\\\usage.py', 'modules\\\\brain\\\\execution\\\\task_context.py', 'modules\\\\brain\\\\loop\\\\context\\\\task_budget.py', 'modules\\\\brain\\\\loop\\\\context\\\\task_context.py', 'modules\\\\brain\\\\loop\\\\context\\\\task_delta.py']\nREMOVED []\nMODIFIED ['__main__.py', 'api\\\\agent.py', 'api\\\\core\\\\bootstrap.py', 'api\\\\core\\\\infrastructure.py', 'api\\\\core\\\\lifecycle.py', 'api\\\\core\\\\profiles.py', 'api\\\\handoff.py', 'api\\\\operations\\\\cron.py', 'api\\\\operations\\\\tasks.py', 'api\\\\operations\\\\tools.py', 'api\\\\queries\\\\tasks.py', 'api\\\\routes\\\\task_controls.py', 'api\\\\routes\\\\tasks.py', 'api\\\\server\\\\app.py']\nAGENTINIT ['self', 'instructions', 'output_type', 'runtime', 'config_path', 'agent_id', 'model', 'tools', 'forced_tools', 'handoffs', 'name', 'session_id', 'subagent_context', 'delegated_memory_request']\nAGENTRUN ['self', 'message', 'session_id', 'thread_id', 'timeout_seconds', 'approval_callback', 'cancel_event']\nDONE\n",
+    "stderr_tail": ""
+  },
+  "fix": {
+    "version": "0.1.21",
+    "platform": "Windows 11 (AMD64)",
+    "python": "3.12.11",
+    "import_path": "C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.21\\Lib\\site-packages\\openminion\\__init__.py",
+    "wheel_sha256": "6e444c362dbf880e865f278b38370a915297c457cabc145ebdc233ab93aa4833",
+    "record_ok": 2804,
+    "record_files": 2804,
+    "checks": [
+      {
+        "id": "crash",
+        "claim": "probe reported its checks",
+        "pass": false,
+        "observed": "tructure.py', 'api\\\\core\\\\lifecycle.py', 'api\\\\core\\\\profiles.py', 'api\\\\handoff.py', 'api\\\\operations\\\\cron.py', 'api\\\\operations\\\\tasks.py', 'api\\\\operations\\\\tools.py', 'api\\\\queries\\\\tasks.py', 'api\\\\routes\\\\task_controls.py', 'api\\\\routes\\\\tasks.py', 'api\\\\server\\\\app.py']\nAGENTINIT ['self', 'instructions', 'output_type', 'runtime', 'config_path', 'agent_id', 'model', 'tools', 'forced_tools', 'handoffs', 'name', 'session_id', 'subagent_context', 'delegated_memory_request']\nAGENTRUN ['self', 'message', 'session_id', 'thread_id', 'timeout_seconds', 'approval_callback', 'cancel_event']\nDONE\n",
+        "bug_specific": false,
+        "scope": "here"
+      }
+    ],
+    "exit_code": 0,
+    "seconds": 19.3,
+    "stdout_tail": "CUR om-0.1.21 files 2772\nSIB om-0.1.11 files 2736\nADDED ['cli\\\\interactive\\\\runtime\\\\session_names.py', 'modules\\\\a2a\\\\storage\\\\migrations\\\\versions\\\\0006_call_request_fingerprint.py', 'modules\\\\a2a\\\\transport\\\\http.py', 'modules\\\\a2a\\\\transport\\\\http_server.py', 'modules\\\\artifact\\\\content.py', 'modules\\\\brain\\\\diagnostics\\\\usage.py', 'modules\\\\brain\\\\execution\\\\task_context.py', 'modules\\\\brain\\\\loop\\\\context\\\\task_budget.py', 'modules\\\\brain\\\\loop\\\\context\\\\task_context.py', 'modules\\\\brain\\\\loop\\\\context\\\\task_delta.py']\nREMOVED []\nMODIFIED ['__main__.py', 'api\\\\agent.py', 'api\\\\core\\\\bootstrap.py', 'api\\\\core\\\\infrastructure.py', 'api\\\\core\\\\lifecycle.py', 'api\\\\core\\\\profiles.py', 'api\\\\handoff.py', 'api\\\\operations\\\\cron.py', 'api\\\\operations\\\\tasks.py', 'api\\\\operations\\\\tools.py', 'api\\\\queries\\\\tasks.py', 'api\\\\routes\\\\task_controls.py', 'api\\\\routes\\\\tasks.py', 'api\\\\server\\\\app.py']\nAGENTINIT ['self', 'instructions', 'output_type', 'runtime', 'config_path', 'agent_id', 'model', 'tools', 'forced_tools', 'handoffs', 'name', 'session_id', 'subagent_context', 'delegated_memory_request']\nAGENTRUN ['self', 'message', 'session_id', 'thread_id', 'timeout_seconds', 'approval_callback', 'cancel_event']\nDONE\n",
+    "stderr_tail": ""
+  },
+  "linux_fix": null,
+  "probe_sha256": "9d726fd7d4e710c3f58795eee7d5ce277fd6f0b2b4e96f6aca60176830a532a6",
+  "decided_at": "2026-12-15T00:21:21+00:00"
+}

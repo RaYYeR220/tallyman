@@ -1,14 +1,202 @@
 {
   "issue": 1029,
-  "verdict": "PROBE_ERROR",
+  "verdict": "REJECTED",
   "reasons": [
-    "the agent produced no probe (no submission)"
+    "c6 fails on published 0.1.26: The rendered timeline text path projects the durable approval events as approval rows with pending/applied labels and the tool name. — observed: AssertionError: text lacks pending: 'Session: sess-1\\nEvents: 2\\n2026-03-22 10:00:02  approval  approval requested for file.write\\n2026-03-22 10:00:07  approval  approval applied for file.write (allow"
   ],
   "r_prev": "0.1.25",
   "r_fix": "0.1.26",
-  "prev": null,
-  "fix": null,
+  "prev": {
+    "version": "0.1.25",
+    "platform": "Windows 11 (AMD64)",
+    "python": "3.12.11",
+    "import_path": "C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.25\\Lib\\site-packages\\openminion\\__init__.py",
+    "wheel_sha256": "f3afb96cb733505a3a85a8ca1c4bdecf283fd9b33d91e6c21a02fed1ddea21ce",
+    "record_ok": 2818,
+    "record_files": 2818,
+    "checks": [
+      {
+        "id": "c1",
+        "claim": "The installed openminion artifact is identified by version and location.",
+        "pass": true,
+        "observed": "openminion==0.1.25 at C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.25\\Lib\\site-packages\\openminion",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c2",
+        "claim": "Durable approval.requested / approval.resolved events are projected as approval entries (actor policy, pending/applied status, tool name).",
+        "pass": false,
+        "observed": "AssertionError: kind=['event', 'event']",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c3",
+        "claim": "Durable approval.resolved events carry the applied, denied, expired and cancelled status labels.",
+        "pass": false,
+        "observed": "AssertionError: applied: kind=event",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c4",
+        "claim": "Durable approval entries keep their canonical approval ids and requested-before-resolved ordering.",
+        "pass": false,
+        "observed": "AssertionError: kind=['event', 'event']",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c5",
+        "claim": "The timeline JSON path projects the durable approval events as approval rows with pending/applied statuses and canonical ids.",
+        "pass": false,
+        "observed": "AssertionError: json kind=['event', 'event']",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c6",
+        "claim": "The rendered timeline text path projects the durable approval events as approval rows with pending/applied labels and the tool name.",
+        "pass": false,
+        "observed": "AssertionError: text lacks tool name: 'Session: sess-1\\nEvents: 2\\n2026-03-22 10:00:02  event     approval.requested\\n2026-03-22 10:00:07  event     approval.resolved'",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c7",
+        "claim": "No raw consent preview or raw tool arguments leak into the timeline text or JSON output.",
+        "pass": true,
+        "observed": "no consent/args in text(render_timeline) or json(timeline_payload)",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c8",
+        "claim": "The legacy policy_confirmation_prompt neighbour is still projected as a pending approval entry next to durable approval rows.",
+        "pass": true,
+        "observed": "legacy=approval/pending kept beside 2 durable row(s)",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c9",
+        "claim": "Unrelated-event neighbours are not swept into the approval projection.",
+        "pass": true,
+        "observed": "neighbours kept out of approval rows (entries=4)",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c10",
+        "claim": "Approval facts are not presented as proof of tool execution.",
+        "pass": true,
+        "observed": "kind=event,event, no tool-execution wording",
+        "bug_specific": false,
+        "scope": "here"
+      }
+    ],
+    "exit_code": 0,
+    "seconds": 4.9,
+    "stdout_tail": "CHECK {\"id\": \"c1\", \"claim\": \"The installed openminion artifact is identified by version and location.\", \"pass\": true, \"observed\": \"openminion==0.1.25 at C:\\\\Users\\\\egori\\\\.cache\\\\tallyman\\\\envs\\\\om-0.1.25\\\\Lib\\\\site-packages\\\\openminion\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c2\", \"claim\": \"Durable approval.requested / approval.resolved events are projected as approval entries (actor policy, pending/applied status, tool name).\", \"pass\": false, \"observed\": \"AssertionError: kind=['event', 'event']\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c3\", \"claim\": \"Durable approval.resolved events carry the applied, denied, expired and cancelled status labels.\", \"pass\": false, \"observed\": \"AssertionError: applied: kind=event\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c4\", \"claim\": \"Durable approval entries keep their canonical approval ids and requested-before-resolved ordering.\", \"pass\": false, \"observed\": \"AssertionError: kind=['event', 'event']\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c5\", \"claim\": \"The timeline JSON path projects the durable approval events as approval rows with pending/applied statuses and canonical ids.\", \"pass\": false, \"observed\": \"AssertionError: json kind=['event', 'event']\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c6\", \"claim\": \"The rendered timeline text path projects the durable approval events as approval rows with pending/applied labels and the tool name.\", \"pass\": false, \"observed\": \"AssertionError: text lacks tool name: 'Session: sess-1\\\\nEvents: 2\\\\n2026-03-22 10:00:02  event     approval.requested\\\\n2026-03-22 10:00:07  event     approval.resolved'\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c7\", \"claim\": \"No raw consent preview or raw tool arguments leak into the timeline text or JSON output.\", \"pass\": true, \"observed\": \"no consent/args in text(render_timeline) or json(timeline_payload)\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c8\", \"claim\": \"The legacy policy_confirmation_prompt neighbour is still projected as a pending approval entry next to durable approval rows.\", \"pass\": true, \"observed\": \"legacy=approval/pending kept beside 2 durable row(s)\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c9\", \"claim\": \"Unrelated-event neighbours are not swept into the approval projection.\", \"pass\": true, \"observed\": \"neighbours kept out of approval rows (entries=4)\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c10\", \"claim\": \"Approval facts are not presented as proof of tool execution.\", \"pass\": true, \"observed\": \"kind=event,event, no tool-execution wording\", \"bug_specific\": false, \"scope\": \"here\"}\nDONE\n",
+    "stderr_tail": ""
+  },
+  "fix": {
+    "version": "0.1.26",
+    "platform": "Windows 11 (AMD64)",
+    "python": "3.12.11",
+    "import_path": "C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.26\\Lib\\site-packages\\openminion\\__init__.py",
+    "wheel_sha256": "5979610bb7039f402bfa4342901661c106db22bb54736da506723ff53e168d5d",
+    "record_ok": 2818,
+    "record_files": 2818,
+    "checks": [
+      {
+        "id": "c1",
+        "claim": "The installed openminion artifact is identified by version and location.",
+        "pass": true,
+        "observed": "openminion==0.1.26 at C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.26\\Lib\\site-packages\\openminion",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c2",
+        "claim": "Durable approval.requested / approval.resolved events are projected as approval entries (actor policy, pending/applied status, tool name).",
+        "pass": true,
+        "observed": "kind=approval x2, actor=policy, status=pending/applied, tool=file.write",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c3",
+        "claim": "Durable approval.resolved events carry the applied, denied, expired and cancelled status labels.",
+        "pass": true,
+        "observed": "labels applied/denied/expired/cancelled -> applied,denied,expired,cancelled",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c4",
+        "claim": "Durable approval entries keep their canonical approval ids and requested-before-resolved ordering.",
+        "pass": true,
+        "observed": "ids approval:apr-40:requested,approval:apr-40:resolved seq=[1, 2]",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c5",
+        "claim": "The timeline JSON path projects the durable approval events as approval rows with pending/applied statuses and canonical ids.",
+        "pass": true,
+        "observed": "json(timeline_payload) kind=approval x2 status=pending/applied ids ok",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c6",
+        "claim": "The rendered timeline text path projects the durable approval events as approval rows with pending/applied labels and the tool name.",
+        "pass": false,
+        "observed": "AssertionError: text lacks pending: 'Session: sess-1\\nEvents: 2\\n2026-03-22 10:00:02  approval  approval requested for file.write\\n2026-03-22 10:00:07  approval  approval applied for file.write (allow'",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c7",
+        "claim": "No raw consent preview or raw tool arguments leak into the timeline text or JSON output.",
+        "pass": true,
+        "observed": "no consent/args in text(render_timeline) or json(timeline_payload)",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c8",
+        "claim": "The legacy policy_confirmation_prompt neighbour is still projected as a pending approval entry next to durable approval rows.",
+        "pass": true,
+        "observed": "legacy=approval/pending kept beside 2 durable row(s)",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c9",
+        "claim": "Unrelated-event neighbours are not swept into the approval projection.",
+        "pass": true,
+        "observed": "neighbours kept out of approval rows (entries=4)",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c10",
+        "claim": "Approval facts are not presented as proof of tool execution.",
+        "pass": true,
+        "observed": "kind=approval,approval, no tool-execution wording",
+        "bug_specific": false,
+        "scope": "here"
+      }
+    ],
+    "exit_code": 0,
+    "seconds": 4.6,
+    "stdout_tail": "CHECK {\"id\": \"c1\", \"claim\": \"The installed openminion artifact is identified by version and location.\", \"pass\": true, \"observed\": \"openminion==0.1.26 at C:\\\\Users\\\\egori\\\\.cache\\\\tallyman\\\\envs\\\\om-0.1.26\\\\Lib\\\\site-packages\\\\openminion\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c2\", \"claim\": \"Durable approval.requested / approval.resolved events are projected as approval entries (actor policy, pending/applied status, tool name).\", \"pass\": true, \"observed\": \"kind=approval x2, actor=policy, status=pending/applied, tool=file.write\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c3\", \"claim\": \"Durable approval.resolved events carry the applied, denied, expired and cancelled status labels.\", \"pass\": true, \"observed\": \"labels applied/denied/expired/cancelled -> applied,denied,expired,cancelled\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c4\", \"claim\": \"Durable approval entries keep their canonical approval ids and requested-before-resolved ordering.\", \"pass\": true, \"observed\": \"ids approval:apr-40:requested,approval:apr-40:resolved seq=[1, 2]\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c5\", \"claim\": \"The timeline JSON path projects the durable approval events as approval rows with pending/applied statuses and canonical ids.\", \"pass\": true, \"observed\": \"json(timeline_payload) kind=approval x2 status=pending/applied ids ok\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c6\", \"claim\": \"The rendered timeline text path projects the durable approval events as approval rows with pending/applied labels and the tool name.\", \"pass\": false, \"observed\": \"AssertionError: text lacks pending: 'Session: sess-1\\\\nEvents: 2\\\\n2026-03-22 10:00:02  approval  approval requested for file.write\\\\n2026-03-22 10:00:07  approval  approval applied for file.write (allow'\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c7\", \"claim\": \"No raw consent preview or raw tool arguments leak into the timeline text or JSON output.\", \"pass\": true, \"observed\": \"no consent/args in text(render_timeline) or json(timeline_payload)\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c8\", \"claim\": \"The legacy policy_confirmation_prompt neighbour is still projected as a pending approval entry next to durable approval rows.\", \"pass\": true, \"observed\": \"legacy=approval/pending kept beside 2 durable row(s)\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c9\", \"claim\": \"Unrelated-event neighbours are not swept into the approval projection.\", \"pass\": true, \"observed\": \"neighbours kept out of approval rows (entries=4)\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c10\", \"claim\": \"Approval facts are not presented as proof of tool execution.\", \"pass\": true, \"observed\": \"kind=approval,approval, no tool-execution wording\", \"bug_specific\": false, \"scope\": \"here\"}\nDONE\n",
+    "stderr_tail": ""
+  },
   "linux_fix": null,
-  "probe_sha256": null,
-  "decided_at": "2026-12-14T19:41:43+00:00"
+  "probe_sha256": "492c03d1fec85a4f760b5aee49da2394b4ade96952e277be829256e7ab755a2e",
+  "decided_at": "2026-12-14T23:54:26+00:00"
 }

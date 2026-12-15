@@ -1,0 +1,267 @@
+{
+  "issue": 678,
+  "verdict": "REJECTED",
+  "reasons": [
+    "c_res_pairs fails on published 0.1.21: The shipped criteria resources define the destructive-action criteria pairs. — observed: resource_pairs=0 per_file={'git_branch_force_delete.md': 0, 'git_reset_hard.md': 0, 'git_stash_clear.md': 0, 'git_stash_drop.md': 0} sample=[]",
+    "c_matrix fails on published 0.1.21: The complete enabled/disabled approval control matrix of 16 controls runs without error. — observed: pairs=4 controls=8 errors=0 first={'tool': 'git', 'action': 'branch_force_delete', 'enabled': False, 'calls': 0, 'decision': 'approve', 'rationale': 'action_approval_verifier_disabled', 'model': '', '"
+  ],
+  "r_prev": "0.1.20",
+  "r_fix": "0.1.21",
+  "prev": {
+    "version": "0.1.20",
+    "platform": "Windows 11 (AMD64)",
+    "python": "3.12.11",
+    "import_path": "C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.20\\Lib\\site-packages\\openminion\\__init__.py",
+    "wheel_sha256": "afde81e7b3ed086b897b6a5a2850c9d274213f8444cf0a5edeb0f261cfa21e19",
+    "record_ok": 2800,
+    "record_files": 2800,
+    "checks": [
+      {
+        "id": "c_release",
+        "claim": "The probe runs against a published openminion release.",
+        "pass": true,
+        "observed": "openminion==0.1.20",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c_surface",
+        "claim": "The installed package exposes the retained approval import surface.",
+        "pass": true,
+        "observed": "exports_ok=8/8 missing=[]",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c_ownership_doc",
+        "claim": "The approval package documents that policy confirmation owns destructive-action approval.",
+        "pass": true,
+        "observed": "policy_owner=True retained_surface=True",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c_res_files",
+        "claim": "The installed approval package ships its criteria resources.",
+        "pass": false,
+        "observed": "shipped_resources=[]",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c_res_raw",
+        "claim": "A shipped criteria resource is present and readable.",
+        "pass": false,
+        "observed": "no non-python resources shipped in the approval package",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c_res_pairs",
+        "claim": "The shipped criteria resources define the destructive-action criteria pairs.",
+        "pass": false,
+        "observed": "resource_pairs=0 per_file={} sample=[]",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c_registry_load",
+        "claim": "The default criteria registry loads from a clean installed package.",
+        "pass": false,
+        "observed": "default_criteria_registry raised FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\egori\\\\.cache\\\\tallyman\\\\envs\\\\om-0.1.20\\\\Lib\\\\site-packages\\\\openminion\\\\modules\\\\brain\\\\runtime\\\\approval\\\\criteria\\\\git_reset_hard.md'",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c_registry_api",
+        "claim": "The default criteria registry exposes an inspectable API.",
+        "pass": false,
+        "observed": "FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\Users\\\\egori\\\\.cache\\\\tallyman\\\\envs\\\\om-0.1.20\\\\Lib\\\\site-packages\\\\openminion\\\\modules\\\\brain\\\\runtime\\\\approval\\\\criteria\\\\git_reset_hard.md'",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c_matrix",
+        "claim": "The complete enabled/disabled approval control matrix of 16 controls runs without error.",
+        "pass": false,
+        "observed": "pairs=0 controls=0 errors=0 first=None",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c_disabled",
+        "claim": "Disabled approval controls never consult the verifier.",
+        "pass": false,
+        "observed": "no disabled controls",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c_enabled",
+        "claim": "Enabled approval controls consult the verifier exactly once.",
+        "pass": false,
+        "observed": "no enabled controls",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c_model",
+        "claim": "The judge model is the configured one, not a hardcoded vendor id.",
+        "pass": false,
+        "observed": "no enabled controls",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c_llm_api",
+        "claim": "The installed LLM approval verifier exposes an inspectable constructor.",
+        "pass": true,
+        "observed": "fields=[('client', <dataclasses._MISSING_TYPE object at 0x000002A082E78650>), ('model_name', 'claude-haiku-3.5'), ('timeout_seconds', 3), ('escalate_on_timeout', True)] sig=(client: openminion.modules.brain.runtime.approval.llm._SmallModelClient, model_name: str = 'claude-haiku-3.5', timeout_",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c_policy_owner",
+        "claim": "The policy module exposes the confirmation flow that owns destructive-action approval.",
+        "pass": true,
+        "observed": "policy_names=['PolicyGrant', 'PolicyGrantInput', 'grants']",
+        "bug_specific": false,
+        "scope": "here"
+      }
+    ],
+    "exit_code": 0,
+    "seconds": 46.5,
+    "stdout_tail": "CHECK {\"id\": \"c_release\", \"claim\": \"The probe runs against a published openminion release.\", \"pass\": true, \"observed\": \"openminion==0.1.20\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c_surface\", \"claim\": \"The installed package exposes the retained approval import surface.\", \"pass\": true, \"observed\": \"exports_ok=8/8 missing=[]\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c_ownership_doc\", \"claim\": \"The approval package documents that policy confirmation owns destructive-action approval.\", \"pass\": true, \"observed\": \"policy_owner=True retained_surface=True\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c_res_files\", \"claim\": \"The installed approval package ships its criteria resources.\", \"pass\": false, \"observed\": \"shipped_resources=[]\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c_res_raw\", \"claim\": \"A shipped criteria resource is present and readable.\", \"pass\": false, \"observed\": \"no non-python resources shipped in the approval package\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c_res_pairs\", \"claim\": \"The shipped criteria resources define the destructive-action criteria pairs.\", \"pass\": false, \"observed\": \"resource_pairs=0 per_file={} sample=[]\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c_registry_load\", \"claim\": \"The default criteria registry loads from a clean installed package.\", \"pass\": false, \"observed\": \"default_criteria_registry raised FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\\\\\Users\\\\\\\\egori\\\\\\\\.cache\\\\\\\\tallyman\\\\\\\\envs\\\\\\\\om-0.1.20\\\\\\\\Lib\\\\\\\\site-packages\\\\\\\\openminion\\\\\\\\modules\\\\\\\\brain\\\\\\\\runtime\\\\\\\\approval\\\\\\\\criteria\\\\\\\\git_reset_hard.md'\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c_registry_api\", \"claim\": \"The default criteria registry exposes an inspectable API.\", \"pass\": false, \"observed\": \"FileNotFoundError: [Errno 2] No such file or directory: 'C:\\\\\\\\Users\\\\\\\\egori\\\\\\\\.cache\\\\\\\\tallyman\\\\\\\\envs\\\\\\\\om-0.1.20\\\\\\\\Lib\\\\\\\\site-packages\\\\\\\\openminion\\\\\\\\modules\\\\\\\\brain\\\\\\\\runtime\\\\\\\\approval\\\\\\\\criteria\\\\\\\\git_reset_hard.md'\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c_matrix\", \"claim\": \"The complete enabled/disabled approval control matrix of 16 controls runs without error.\", \"pass\": false, \"observed\": \"pairs=0 controls=0 errors=0 first=None\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c_disabled\", \"claim\": \"Disabled approval controls never consult the verifier.\", \"pass\": false, \"observed\": \"no disabled controls\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c_enabled\", \"claim\": \"Enabled approval controls consult the verifier exactly once.\", \"pass\": false, \"observed\": \"no enabled controls\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c_model\", \"claim\": \"The judge model is the configured one, not a hardcoded vendor id.\", \"pass\": false, \"observed\": \"no enabled controls\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c_llm_api\", \"claim\": \"The installed LLM approval verifier exposes an inspectable constructor.\", \"pass\": true, \"observed\": \"fields=[('client', <dataclasses._MISSING_TYPE object at 0x000002A082E78650>), ('model_name', 'claude-haiku-3.5'), ('timeout_seconds', 3), ('escalate_on_timeout', True)] sig=(client: openminion.modules.brain.runtime.approval.llm._SmallModelClient, model_name: str = 'claude-haiku-3.5', timeout_\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c_policy_owner\", \"claim\": \"The policy module exposes the confirmation flow that owns destructive-action approval.\", \"pass\": true, \"observed\": \"policy_names=['PolicyGrant', 'PolicyGrantInput', 'grants']\", \"bug_specific\": false, \"scope\": \"here\"}\nDONE\n",
+    "stderr_tail": ""
+  },
+  "fix": {
+    "version": "0.1.21",
+    "platform": "Windows 11 (AMD64)",
+    "python": "3.12.11",
+    "import_path": "C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.21\\Lib\\site-packages\\openminion\\__init__.py",
+    "wheel_sha256": "6e444c362dbf880e865f278b38370a915297c457cabc145ebdc233ab93aa4833",
+    "record_ok": 2804,
+    "record_files": 2804,
+    "checks": [
+      {
+        "id": "c_release",
+        "claim": "The probe runs against a published openminion release.",
+        "pass": true,
+        "observed": "openminion==0.1.21",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c_surface",
+        "claim": "The installed package exposes the retained approval import surface.",
+        "pass": true,
+        "observed": "exports_ok=8/8 missing=[]",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c_ownership_doc",
+        "claim": "The approval package documents that policy confirmation owns destructive-action approval.",
+        "pass": true,
+        "observed": "policy_owner=True retained_surface=True",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c_res_files",
+        "claim": "The installed approval package ships its criteria resources.",
+        "pass": true,
+        "observed": "shipped_resources=['git_branch_force_delete.md', 'git_reset_hard.md', 'git_stash_clear.md', 'git_stash_drop.md']",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c_res_raw",
+        "claim": "A shipped criteria resource is present and readable.",
+        "pass": true,
+        "observed": "first_resource=git_branch_force_delete.md raw=# git branch --force-delete — approval criteria\n\n## Approve when\n\n- The branch has been merged (rationale references the merge commit).\n- The branch is an obvious throw-away experiment (`scratch/*`,\n  `wip/*` prefix) and",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c_res_pairs",
+        "claim": "The shipped criteria resources define the destructive-action criteria pairs.",
+        "pass": false,
+        "observed": "resource_pairs=0 per_file={'git_branch_force_delete.md': 0, 'git_reset_hard.md': 0, 'git_stash_clear.md': 0, 'git_stash_drop.md': 0} sample=[]",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c_registry_load",
+        "claim": "The default criteria registry loads from a clean installed package.",
+        "pass": true,
+        "observed": "registry_loaded_pairs=4 sample=[('git', 'branch_force_delete'), ('git', 'reset_hard'), ('git', 'stash_clear'), ('git', 'stash_drop')]",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c_registry_api",
+        "claim": "The default criteria registry exposes an inspectable API.",
+        "pass": true,
+        "observed": "registry_public=['get', 'keys', 'register']",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c_matrix",
+        "claim": "The complete enabled/disabled approval control matrix of 16 controls runs without error.",
+        "pass": false,
+        "observed": "pairs=4 controls=8 errors=0 first={'tool': 'git', 'action': 'branch_force_delete', 'enabled': False, 'calls': 0, 'decision': 'approve', 'rationale': 'action_approval_verifier_disabled', 'model': '', 'error': None}",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c_disabled",
+        "claim": "Disabled approval controls never consult the verifier.",
+        "pass": true,
+        "observed": "disabled=4 calls=[0] dec=['approve']",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c_enabled",
+        "claim": "Enabled approval controls consult the verifier exactly once.",
+        "pass": true,
+        "observed": "enabled=4 calls=[1] dec=['approve']",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c_model",
+        "claim": "The judge model is the configured one, not a hardcoded vendor id.",
+        "pass": false,
+        "observed": "verdict_models=[''] config_default=claude-haiku-3.5",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c_llm_api",
+        "claim": "The installed LLM approval verifier exposes an inspectable constructor.",
+        "pass": true,
+        "observed": "fields=[('client', <dataclasses._MISSING_TYPE object at 0x0000014EB9018740>), ('model_name', 'claude-haiku-3.5'), ('timeout_seconds', 3), ('escalate_on_timeout', True)] sig=(client: openminion.modules.brain.runtime.approval.llm._SmallModelClient, model_name: str = 'claude-haiku-3.5', timeout_",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c_policy_owner",
+        "claim": "The policy module exposes the confirmation flow that owns destructive-action approval.",
+        "pass": true,
+        "observed": "policy_names=['PolicyGrant', 'PolicyGrantInput', 'grants']",
+        "bug_specific": false,
+        "scope": "here"
+      }
+    ],
+    "exit_code": 0,
+    "seconds": 52.3,
+    "stdout_tail": "CHECK {\"id\": \"c_release\", \"claim\": \"The probe runs against a published openminion release.\", \"pass\": true, \"observed\": \"openminion==0.1.21\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c_surface\", \"claim\": \"The installed package exposes the retained approval import surface.\", \"pass\": true, \"observed\": \"exports_ok=8/8 missing=[]\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c_ownership_doc\", \"claim\": \"The approval package documents that policy confirmation owns destructive-action approval.\", \"pass\": true, \"observed\": \"policy_owner=True retained_surface=True\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c_res_files\", \"claim\": \"The installed approval package ships its criteria resources.\", \"pass\": true, \"observed\": \"shipped_resources=['git_branch_force_delete.md', 'git_reset_hard.md', 'git_stash_clear.md', 'git_stash_drop.md']\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c_res_raw\", \"claim\": \"A shipped criteria resource is present and readable.\", \"pass\": true, \"observed\": \"first_resource=git_branch_force_delete.md raw=# git branch --force-delete — approval criteria\\n\\n## Approve when\\n\\n- The branch has been merged (rationale references the merge commit).\\n- The branch is an obvious throw-away experiment (`scratch/*`,\\n  `wip/*` prefix) and\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c_res_pairs\", \"claim\": \"The shipped criteria resources define the destructive-action criteria pairs.\", \"pass\": false, \"observed\": \"resource_pairs=0 per_file={'git_branch_force_delete.md': 0, 'git_reset_hard.md': 0, 'git_stash_clear.md': 0, 'git_stash_drop.md': 0} sample=[]\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c_registry_load\", \"claim\": \"The default criteria registry loads from a clean installed package.\", \"pass\": true, \"observed\": \"registry_loaded_pairs=4 sample=[('git', 'branch_force_delete'), ('git', 'reset_hard'), ('git', 'stash_clear'), ('git', 'stash_drop')]\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c_registry_api\", \"claim\": \"The default criteria registry exposes an inspectable API.\", \"pass\": true, \"observed\": \"registry_public=['get', 'keys', 'register']\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c_matrix\", \"claim\": \"The complete enabled/disabled approval control matrix of 16 controls runs without error.\", \"pass\": false, \"observed\": \"pairs=4 controls=8 errors=0 first={'tool': 'git', 'action': 'branch_force_delete', 'enabled': False, 'calls': 0, 'decision': 'approve', 'rationale': 'action_approval_verifier_disabled', 'model': '', 'error': None}\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c_disabled\", \"claim\": \"Disabled approval controls never consult the verifier.\", \"pass\": true, \"observed\": \"disabled=4 calls=[0] dec=['approve']\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c_enabled\", \"claim\": \"Enabled approval controls consult the verifier exactly once.\", \"pass\": true, \"observed\": \"enabled=4 calls=[1] dec=['approve']\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c_model\", \"claim\": \"The judge model is the configured one, not a hardcoded vendor id.\", \"pass\": false, \"observed\": \"verdict_models=[''] config_default=claude-haiku-3.5\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c_llm_api\", \"claim\": \"The installed LLM approval verifier exposes an inspectable constructor.\", \"pass\": true, \"observed\": \"fields=[('client', <dataclasses._MISSING_TYPE object at 0x0000014EB9018740>), ('model_name', 'claude-haiku-3.5'), ('timeout_seconds', 3), ('escalate_on_timeout', True)] sig=(client: openminion.modules.brain.runtime.approval.llm._SmallModelClient, model_name: str = 'claude-haiku-3.5', timeout_\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c_policy_owner\", \"claim\": \"The policy module exposes the confirmation flow that owns destructive-action approval.\", \"pass\": true, \"observed\": \"policy_names=['PolicyGrant', 'PolicyGrantInput', 'grants']\", \"bug_specific\": false, \"scope\": \"here\"}\nDONE\n",
+    "stderr_tail": ""
+  },
+  "linux_fix": null,
+  "probe_sha256": "15637a9308f8cc32f85572147e9f6f31ff9d3a18966fb671ace49cd6c2ae76ff",
+  "decided_at": "2026-12-14T21:45:11+00:00"
+}

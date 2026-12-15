@@ -2,7 +2,8 @@
   "issue": 891,
   "verdict": "VACUOUS",
   "reasons": [
-    "no bug-specific check fails on 0.1.24; the probe does not detect the original defect"
+    "no bug-specific check fails on 0.1.24; the probe does not detect the original defect",
+    "unconfirmed: D2 fail on both releases without discriminating (not defect checks, or the same crash before and after; not evidence about this fix)"
   ],
   "r_prev": "0.1.24",
   "r_fix": "0.1.25",
@@ -27,7 +28,7 @@
         "id": "D2",
         "claim": "discovery: sqlite files, tables and columns for session events",
         "pass": false,
-        "observed": "AssertionError: x",
+        "observed": "TimeoutExpired: Command '['C:\\\\Users\\\\egori\\\\.cache\\\\tallyman\\\\envs\\\\om-0.1.24\\\\Scripts\\\\python.exe', '-m', 'openminion', 'sessions', 'timeline', '--help']' timed out after 120 seconds",
         "bug_specific": false,
         "scope": "here"
       },
@@ -57,8 +58,8 @@
       }
     ],
     "exit_code": 0,
-    "seconds": 90.5,
-    "stdout_tail": "CHECK {\"id\": \"D1\", \"claim\": \"discovery: session store class and event/session method signatures\", \"pass\": false, \"observed\": \"AssertionError: x\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"D2\", \"claim\": \"discovery: sqlite files, tables and columns for session events\", \"pass\": false, \"observed\": \"AssertionError: x\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"D3\", \"claim\": \"discovery: timeline presentation API signatures and store read call\", \"pass\": false, \"observed\": \"AssertionError: x\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"D4\", \"claim\": \"discovery: event type vocabulary and constants in the installed timeline module\", \"pass\": false, \"observed\": \"AssertionError: x\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"D5\", \"claim\": \"discovery: /timeline handler location and top-level CLI commands\", \"pass\": false, \"observed\": \"AssertionError: x\", \"bug_specific\": false, \"scope\": \"here\"}\nDONE\n",
+    "seconds": 415.1,
+    "stdout_tail": "CHECK {\"id\": \"D1\", \"claim\": \"discovery: session store class and event/session method signatures\", \"pass\": false, \"observed\": \"AssertionError: x\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"D2\", \"claim\": \"discovery: sqlite files, tables and columns for session events\", \"pass\": false, \"observed\": \"TimeoutExpired: Command '['C:\\\\\\\\Users\\\\\\\\egori\\\\\\\\.cache\\\\\\\\tallyman\\\\\\\\envs\\\\\\\\om-0.1.24\\\\\\\\Scripts\\\\\\\\python.exe', '-m', 'openminion', 'sessions', 'timeline', '--help']' timed out after 120 seconds\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"D3\", \"claim\": \"discovery: timeline presentation API signatures and store read call\", \"pass\": false, \"observed\": \"AssertionError: x\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"D4\", \"claim\": \"discovery: event type vocabulary and constants in the installed timeline module\", \"pass\": false, \"observed\": \"AssertionError: x\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"D5\", \"claim\": \"discovery: /timeline handler location and top-level CLI commands\", \"pass\": false, \"observed\": \"AssertionError: x\", \"bug_specific\": false, \"scope\": \"here\"}\nDONE\n",
     "stderr_tail": ""
   },
   "fix": {
@@ -81,8 +82,8 @@
       {
         "id": "D2",
         "claim": "discovery: sqlite files, tables and columns for session events",
-        "pass": true,
-        "observed": "",
+        "pass": false,
+        "observed": "TimeoutExpired: Command '['C:\\\\Users\\\\egori\\\\.cache\\\\tallyman\\\\envs\\\\om-0.1.25\\\\Scripts\\\\python.exe', '-m', 'openminion', 'sessions', 'list', '--json']' timed out after 120 seconds",
         "bug_specific": false,
         "scope": "here"
       },
@@ -112,11 +113,11 @@
       }
     ],
     "exit_code": 0,
-    "seconds": 106.5,
-    "stdout_tail": "CHECK {\"id\": \"D1\", \"claim\": \"discovery: session store class and event/session method signatures\", \"pass\": true, \"observed\": \"SessionStore(self, store_or_connection: 'RecordStore | sqlite3.Connection') -> 'None' :: acquire_session_turn_lease(self, session_id: 'str', *, owner: 'str', request_id: 'str', ttl_s: 'int' = 60, now_iso: 'str | None' = None) -> 'Any' | append_event(self, *, s\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"D2\", \"claim\": \"discovery: sqlite files, tables and columns for session events\", \"pass\": true, \"observed\": \"\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"D3\", \"claim\": \"discovery: timeline presentation API signatures and store read call\", \"pass\": true, \"observed\": \"build_timeline(*, messages: 'Iterable[MessageRecord]' = (), events: 'Iterable[EventRecord]' = ()) -> 'list[TimelineEntry]' | render_timeline(*, session_id: 'str', entries: 'Iterable[TimelineEntry]', total: 'int | None' = None) -> 'str' | timeline_payload(*, se\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"D4\", \"claim\": \"discovery: event type vocabulary and constants in the installed timeline module\", \"pass\": true, \"observed\": \"VOC=agent.bound,agent.switched,response.delivered,response.persisted,run.queued,run.responding,run.running,run.waiting_tool,tool.result.reported || CONST=from typing import TYPE_CHECKING, Any, Final ; _ANSI_PATTERN: Final = re.compile( ; _CONTROL_PATTERN: Fina\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"D5\", \"claim\": \"discovery: /timeline handler location and top-level CLI commands\", \"pass\": true, \"observed\": \"slash=cli\\\\interactive\\\\terminal\\\\shell\\\\actions.py:_handle_slash_timeline;cli\\\\interactive\\\\terminal\\\\shell\\\\actions.py:_handle_session_slash || cmds=auto,always,never\", \"bug_specific\": false, \"scope\": \"here\"}\nDONE\n",
+    "seconds": 428.8,
+    "stdout_tail": "CHECK {\"id\": \"D1\", \"claim\": \"discovery: session store class and event/session method signatures\", \"pass\": true, \"observed\": \"SessionStore(self, store_or_connection: 'RecordStore | sqlite3.Connection') -> 'None' :: acquire_session_turn_lease(self, session_id: 'str', *, owner: 'str', request_id: 'str', ttl_s: 'int' = 60, now_iso: 'str | None' = None) -> 'Any' | append_event(self, *, s\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"D2\", \"claim\": \"discovery: sqlite files, tables and columns for session events\", \"pass\": false, \"observed\": \"TimeoutExpired: Command '['C:\\\\\\\\Users\\\\\\\\egori\\\\\\\\.cache\\\\\\\\tallyman\\\\\\\\envs\\\\\\\\om-0.1.25\\\\\\\\Scripts\\\\\\\\python.exe', '-m', 'openminion', 'sessions', 'list', '--json']' timed out after 120 seconds\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"D3\", \"claim\": \"discovery: timeline presentation API signatures and store read call\", \"pass\": true, \"observed\": \"build_timeline(*, messages: 'Iterable[MessageRecord]' = (), events: 'Iterable[EventRecord]' = ()) -> 'list[TimelineEntry]' | render_timeline(*, session_id: 'str', entries: 'Iterable[TimelineEntry]', total: 'int | None' = None) -> 'str' | timeline_payload(*, se\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"D4\", \"claim\": \"discovery: event type vocabulary and constants in the installed timeline module\", \"pass\": true, \"observed\": \"VOC=agent.bound,agent.switched,response.delivered,response.persisted,run.queued,run.responding,run.running,run.waiting_tool,tool.result.reported || CONST=from typing import TYPE_CHECKING, Any, Final ; _ANSI_PATTERN: Final = re.compile( ; _CONTROL_PATTERN: Fina\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"D5\", \"claim\": \"discovery: /timeline handler location and top-level CLI commands\", \"pass\": true, \"observed\": \"slash=cli\\\\interactive\\\\terminal\\\\shell\\\\actions.py:_handle_slash_timeline;cli\\\\interactive\\\\terminal\\\\shell\\\\actions.py:_handle_session_slash || cmds=auto,always,never\", \"bug_specific\": false, \"scope\": \"here\"}\nDONE\n",
     "stderr_tail": ""
   },
   "linux_fix": null,
   "probe_sha256": "f860cccf46370c76dd5204d91c056710bf92ea21c4f166cee68c5b64170e1c6c",
-  "decided_at": "2026-12-14T20:31:17+00:00"
+  "decided_at": "2026-12-14T23:46:35+00:00"
 }

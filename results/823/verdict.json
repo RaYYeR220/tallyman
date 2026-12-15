@@ -1,0 +1,414 @@
+{
+  "issue": 823,
+  "verdict": "REJECTED",
+  "reasons": [
+    "c2 fails on published 0.1.24: A dispatched plan whose SSM outcome is unknown persists exactly one terminal attempt and records no success. — observed: no persisted attempt observed | job='failed' dicts=0 note= req=ok",
+    "c14 fails on published 0.1.24: A genuine nonzero exit code on a documented Success invocation is reported unchanged. — observed: EXC RuntimeError: SSM command outcome is unknown after provider acceptance (cmd-probe-1): Success with ResponseCode=3",
+    "c15 fails on published 0.1.24: A documented Cancelled terminal status is reported as cancelled and never as success. — observed: EXC RuntimeError: SSM command terminal status invalid (cmd-probe-1): missing",
+    "c16 fails on published 0.1.24: A documented TimedOut terminal status is reported as timed out and never as success. — observed: EXC RuntimeError: SSM command terminal status invalid (cmd-probe-1): missing",
+    "c17 fails on published 0.1.24: A documented Cancelling terminal status is reported as cancelled and never as success. — observed: EXC RuntimeError: SSM command terminal status invalid (cmd-probe-1): missing"
+  ],
+  "r_prev": "0.1.23",
+  "r_fix": "0.1.24",
+  "prev": {
+    "version": "0.1.23",
+    "platform": "Windows 11 (AMD64)",
+    "python": "3.12.11",
+    "import_path": "C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.23\\Lib\\site-packages\\openminion\\__init__.py",
+    "wheel_sha256": "04e5e0a8af9645b74fac1b74adb680508ce3de367739f23eac4ffa220d53affa",
+    "record_ok": 2804,
+    "record_files": 2804,
+    "checks": [
+      {
+        "id": "c1",
+        "claim": "The installed openminion release is 0.1.24 and its installed SSM transport source carries the delivered unknown-outcome handling.",
+        "pass": false,
+        "observed": "installed=0.1.23 markers=['outcome is unknown']",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c2",
+        "claim": "A dispatched plan whose SSM outcome is unknown persists exactly one terminal attempt and records no success.",
+        "pass": false,
+        "observed": "no persisted attempt observed | job='failed' dicts=0 note= req=ok",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c3",
+        "claim": "A malformed response fact never leaves the dispatched attempt unfinished with status running.",
+        "pass": true,
+        "observed": "job='failed' attempts=0 | ",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c4",
+        "claim": "Re-submitting the same plan is idempotent: the command is dispatched once and no second attempt is persisted.",
+        "pass": true,
+        "observed": "send_command_calls=0 attempts=0 job='failed' note=",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c5",
+        "claim": "The persisted attempt leaves no claim held; the claim is released once the attempt is terminal.",
+        "pass": true,
+        "observed": "claim_fields=none released=none",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c6",
+        "claim": "A terminal Success invocation without a ResponseCode yields an unknown outcome instead of an invented zero exit.",
+        "pass": false,
+        "observed": "Success/missing ResponseCode: returned rc=0 cancelled=False timed_out=False (invented outcome)",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c7",
+        "claim": "A terminal Success invocation with a boolean ResponseCode yields an unknown outcome instead of an invented zero exit.",
+        "pass": false,
+        "observed": "Success/boolean ResponseCode: returned rc=0 cancelled=False timed_out=False (invented outcome)",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c8",
+        "claim": "A terminal Success invocation with a null ResponseCode yields a catchable unknown outcome instead of leaking TypeError.",
+        "pass": false,
+        "observed": "Success/null ResponseCode: TypeError (not RuntimeError): int() argument must be a string, a bytes-like object or a real number, not 'NoneType'",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c9",
+        "claim": "A terminal Success invocation with a non-integer ResponseCode yields an unknown outcome instead of an invented exit.",
+        "pass": false,
+        "observed": "Success/string ResponseCode: returned rc=3 cancelled=False timed_out=False (invented outcome)",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c10",
+        "claim": "A contradictory Failed invocation with ResponseCode 0 yields an unknown outcome instead of an invented success.",
+        "pass": false,
+        "observed": "Failed/ResponseCode=0: returned rc=0 cancelled=False timed_out=False (invented outcome)",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c11",
+        "claim": "A Failed invocation carrying the documented not-received ResponseCode -1 yields an unknown outcome instead of an invented exit.",
+        "pass": false,
+        "observed": "Failed/ResponseCode=-1: returned rc=-1 cancelled=False timed_out=False (invented outcome)",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c12",
+        "claim": "A send_command response without a Command member raises a catchable RuntimeError instead of leaking KeyError.",
+        "pass": false,
+        "observed": "KeyError (not RuntimeError): 'Command'",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c13",
+        "claim": "Malformed CommandId values in the send_command response are rejected with a catchable RuntimeError.",
+        "pass": false,
+        "observed": "accepted malformed CommandId: ['123', 'True', \"'   '\", 'None']",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c14",
+        "claim": "A genuine nonzero exit code on a documented Success invocation is reported unchanged.",
+        "pass": true,
+        "observed": "Success/rc=3 -> rc=3 cancelled=False timed_out=False",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c15",
+        "claim": "A documented Cancelled terminal status is reported as cancelled and never as success.",
+        "pass": true,
+        "observed": "Cancelled -> rc=1 cancelled=True timed_out=False cancels=0",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c16",
+        "claim": "A documented TimedOut terminal status is reported as timed out and never as success.",
+        "pass": true,
+        "observed": "TimedOut -> rc=1 cancelled=False timed_out=True cancels=0",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c17",
+        "claim": "A documented Cancelling terminal status is reported as cancelled and never as success.",
+        "pass": true,
+        "observed": "Cancelling -> rc=1 cancelled=True timed_out=False cancels=0",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c18",
+        "claim": "A documented Success invocation with ResponseCode 0 is still reported as a successful zero exit.",
+        "pass": true,
+        "observed": "Success/rc=0 -> rc=0 cancelled=False timed_out=False",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c19",
+        "claim": "A non-terminal invocation status never yields an invented success.",
+        "pass": true,
+        "observed": "InProgress -> rc=124 cancelled=False timed_out=True polls=4",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c20",
+        "claim": "A provider-side failure raised by the AWS client surfaces as a catchable error and never as a success.",
+        "pass": true,
+        "observed": "catchable PermissionError: AccessDeniedException: not authorized",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c21",
+        "claim": "Polling a pending invocation before the terminal Success never re-dispatches the command.",
+        "pass": true,
+        "observed": "Pending->Success -> rc=0 cancelled=False timed_out=False send_command_calls=1",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c22",
+        "claim": "The installed ops service exposes the request/plan contracts and dispatch entry point needed to drive one SSM plan.",
+        "pass": true,
+        "observed": "req[expected_target_revision,idempotency_key,operation_id,parameters,profile_id,session_id,skill_id,target_id,time] svc_params[targets,transports,jobs,evidence,plans,redaction_resolver,transport_capabilities,action_policy]",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c23",
+        "claim": "The installed ops package exposes a persistent attempt surface where terminal attempts are recorded.",
+        "pass": false,
+        "observed": "tables=[] srcs=[] keys=[] attempts=0",
+        "bug_specific": false,
+        "scope": "here"
+      }
+    ],
+    "exit_code": 0,
+    "seconds": 7.3,
+    "stdout_tail": " an invented exit.\", \"pass\": false, \"observed\": \"Success/string ResponseCode: returned rc=3 cancelled=False timed_out=False (invented outcome)\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c10\", \"claim\": \"A contradictory Failed invocation with ResponseCode 0 yields an unknown outcome instead of an invented success.\", \"pass\": false, \"observed\": \"Failed/ResponseCode=0: returned rc=0 cancelled=False timed_out=False (invented outcome)\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c11\", \"claim\": \"A Failed invocation carrying the documented not-received ResponseCode -1 yields an unknown outcome instead of an invented exit.\", \"pass\": false, \"observed\": \"Failed/ResponseCode=-1: returned rc=-1 cancelled=False timed_out=False (invented outcome)\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c12\", \"claim\": \"A send_command response without a Command member raises a catchable RuntimeError instead of leaking KeyError.\", \"pass\": false, \"observed\": \"KeyError (not RuntimeError): 'Command'\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c13\", \"claim\": \"Malformed CommandId values in the send_command response are rejected with a catchable RuntimeError.\", \"pass\": false, \"observed\": \"accepted malformed CommandId: ['123', 'True', \\\"'   '\\\", 'None']\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c14\", \"claim\": \"A genuine nonzero exit code on a documented Success invocation is reported unchanged.\", \"pass\": true, \"observed\": \"Success/rc=3 -> rc=3 cancelled=False timed_out=False\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c15\", \"claim\": \"A documented Cancelled terminal status is reported as cancelled and never as success.\", \"pass\": true, \"observed\": \"Cancelled -> rc=1 cancelled=True timed_out=False cancels=0\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c16\", \"claim\": \"A documented TimedOut terminal status is reported as timed out and never as success.\", \"pass\": true, \"observed\": \"TimedOut -> rc=1 cancelled=False timed_out=True cancels=0\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c17\", \"claim\": \"A documented Cancelling terminal status is reported as cancelled and never as success.\", \"pass\": true, \"observed\": \"Cancelling -> rc=1 cancelled=True timed_out=False cancels=0\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c18\", \"claim\": \"A documented Success invocation with ResponseCode 0 is still reported as a successful zero exit.\", \"pass\": true, \"observed\": \"Success/rc=0 -> rc=0 cancelled=False timed_out=False\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c19\", \"claim\": \"A non-terminal invocation status never yields an invented success.\", \"pass\": true, \"observed\": \"InProgress -> rc=124 cancelled=False timed_out=True polls=4\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c20\", \"claim\": \"A provider-side failure raised by the AWS client surfaces as a catchable error and never as a success.\", \"pass\": true, \"observed\": \"catchable PermissionError: AccessDeniedException: not authorized\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c21\", \"claim\": \"Polling a pending invocation before the terminal Success never re-dispatches the command.\", \"pass\": true, \"observed\": \"Pending->Success -> rc=0 cancelled=False timed_out=False send_command_calls=1\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c22\", \"claim\": \"The installed ops service exposes the request/plan contracts and dispatch entry point needed to drive one SSM plan.\", \"pass\": true, \"observed\": \"req[expected_target_revision,idempotency_key,operation_id,parameters,profile_id,session_id,skill_id,target_id,time] svc_params[targets,transports,jobs,evidence,plans,redaction_resolver,transport_capabilities,action_policy]\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c23\", \"claim\": \"The installed ops package exposes a persistent attempt surface where terminal attempts are recorded.\", \"pass\": false, \"observed\": \"tables=[] srcs=[] keys=[] attempts=0\", \"bug_specific\": false, \"scope\": \"here\"}\nDONE\n",
+    "stderr_tail": ""
+  },
+  "fix": {
+    "version": "0.1.24",
+    "platform": "Windows 11 (AMD64)",
+    "python": "3.12.11",
+    "import_path": "C:\\Users\\egori\\.cache\\tallyman\\envs\\om-0.1.24\\Lib\\site-packages\\openminion\\__init__.py",
+    "wheel_sha256": "d93caac70fa0daed97bc32362dd9769ef607a5c75ab34e9c240dc59ce016c2ff",
+    "record_ok": 2812,
+    "record_files": 2812,
+    "checks": [
+      {
+        "id": "c1",
+        "claim": "The installed openminion release is 0.1.24 and its installed SSM transport source carries the delivered unknown-outcome handling.",
+        "pass": true,
+        "observed": "installed=0.1.24 markers=['outcome is unknown', 'terminal status invalid']",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c2",
+        "claim": "A dispatched plan whose SSM outcome is unknown persists exactly one terminal attempt and records no success.",
+        "pass": false,
+        "observed": "no persisted attempt observed | job='failed' dicts=0 note= req=ok",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c3",
+        "claim": "A malformed response fact never leaves the dispatched attempt unfinished with status running.",
+        "pass": true,
+        "observed": "job='failed' attempts=0 | ",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c4",
+        "claim": "Re-submitting the same plan is idempotent: the command is dispatched once and no second attempt is persisted.",
+        "pass": true,
+        "observed": "send_command_calls=0 attempts=0 job='failed' note=",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c5",
+        "claim": "The persisted attempt leaves no claim held; the claim is released once the attempt is terminal.",
+        "pass": true,
+        "observed": "claim_fields=none released=none",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c6",
+        "claim": "A terminal Success invocation without a ResponseCode yields an unknown outcome instead of an invented zero exit.",
+        "pass": true,
+        "observed": "Success/missing ResponseCode: RuntimeError SSM command terminal status invalid (cmd-probe-1): missing unknown/invalid=True",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c7",
+        "claim": "A terminal Success invocation with a boolean ResponseCode yields an unknown outcome instead of an invented zero exit.",
+        "pass": true,
+        "observed": "Success/boolean ResponseCode: RuntimeError SSM command terminal status invalid (cmd-probe-1): bool unknown/invalid=True",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c8",
+        "claim": "A terminal Success invocation with a null ResponseCode yields a catchable unknown outcome instead of leaking TypeError.",
+        "pass": true,
+        "observed": "Success/null ResponseCode: RuntimeError SSM command terminal status invalid (cmd-probe-1): missing unknown/invalid=True",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c9",
+        "claim": "A terminal Success invocation with a non-integer ResponseCode yields an unknown outcome instead of an invented exit.",
+        "pass": true,
+        "observed": "Success/string ResponseCode: RuntimeError SSM command terminal status invalid (cmd-probe-1): str unknown/invalid=True",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c10",
+        "claim": "A contradictory Failed invocation with ResponseCode 0 yields an unknown outcome instead of an invented success.",
+        "pass": true,
+        "observed": "Failed/ResponseCode=0: RuntimeError SSM command outcome is unknown after provider acceptance (cmd-probe-1): Failed with ResponseCode=0 unknown/invalid=True",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c11",
+        "claim": "A Failed invocation carrying the documented not-received ResponseCode -1 yields an unknown outcome instead of an invented exit.",
+        "pass": true,
+        "observed": "Failed/ResponseCode=-1: RuntimeError SSM command outcome is unknown after provider acceptance (cmd-probe-1): Failed (Undeliverable) with ResponseCo unknown/invalid=True",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c12",
+        "claim": "A send_command response without a Command member raises a catchable RuntimeError instead of leaking KeyError.",
+        "pass": true,
+        "observed": "RuntimeError: SSM send_command response invalid: Command",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c13",
+        "claim": "Malformed CommandId values in the send_command response are rejected with a catchable RuntimeError.",
+        "pass": true,
+        "observed": "accepted malformed CommandId: none",
+        "bug_specific": true,
+        "scope": "here"
+      },
+      {
+        "id": "c14",
+        "claim": "A genuine nonzero exit code on a documented Success invocation is reported unchanged.",
+        "pass": false,
+        "observed": "EXC RuntimeError: SSM command outcome is unknown after provider acceptance (cmd-probe-1): Success with ResponseCode=3",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c15",
+        "claim": "A documented Cancelled terminal status is reported as cancelled and never as success.",
+        "pass": false,
+        "observed": "EXC RuntimeError: SSM command terminal status invalid (cmd-probe-1): missing",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c16",
+        "claim": "A documented TimedOut terminal status is reported as timed out and never as success.",
+        "pass": false,
+        "observed": "EXC RuntimeError: SSM command terminal status invalid (cmd-probe-1): missing",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c17",
+        "claim": "A documented Cancelling terminal status is reported as cancelled and never as success.",
+        "pass": false,
+        "observed": "EXC RuntimeError: SSM command terminal status invalid (cmd-probe-1): missing",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c18",
+        "claim": "A documented Success invocation with ResponseCode 0 is still reported as a successful zero exit.",
+        "pass": true,
+        "observed": "Success/rc=0 -> rc=0 cancelled=False timed_out=False",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c19",
+        "claim": "A non-terminal invocation status never yields an invented success.",
+        "pass": true,
+        "observed": "InProgress -> rc=124 cancelled=False timed_out=True polls=4",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c20",
+        "claim": "A provider-side failure raised by the AWS client surfaces as a catchable error and never as a success.",
+        "pass": true,
+        "observed": "catchable RuntimeError: SSM send_command failed: PermissionError",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c21",
+        "claim": "Polling a pending invocation before the terminal Success never re-dispatches the command.",
+        "pass": true,
+        "observed": "Pending->Success -> rc=0 cancelled=False timed_out=False send_command_calls=1",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c22",
+        "claim": "The installed ops service exposes the request/plan contracts and dispatch entry point needed to drive one SSM plan.",
+        "pass": true,
+        "observed": "req[expected_target_revision,idempotency_key,operation_id,parameters,profile_id,session_id,skill_id,target_id,time] svc_params[targets,transports,jobs,evidence,plans,redaction_resolver,transport_capabilities,action_policy]",
+        "bug_specific": false,
+        "scope": "here"
+      },
+      {
+        "id": "c23",
+        "claim": "The installed ops package exposes a persistent attempt surface where terminal attempts are recorded.",
+        "pass": false,
+        "observed": "tables=[] srcs=[] keys=[] attempts=0",
+        "bug_specific": false,
+        "scope": "here"
+      }
+    ],
+    "exit_code": 0,
+    "seconds": 7.6,
+    "stdout_tail": "esponseCode 0 yields an unknown outcome instead of an invented success.\", \"pass\": true, \"observed\": \"Failed/ResponseCode=0: RuntimeError SSM command outcome is unknown after provider acceptance (cmd-probe-1): Failed with ResponseCode=0 unknown/invalid=True\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c11\", \"claim\": \"A Failed invocation carrying the documented not-received ResponseCode -1 yields an unknown outcome instead of an invented exit.\", \"pass\": true, \"observed\": \"Failed/ResponseCode=-1: RuntimeError SSM command outcome is unknown after provider acceptance (cmd-probe-1): Failed (Undeliverable) with ResponseCo unknown/invalid=True\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c12\", \"claim\": \"A send_command response without a Command member raises a catchable RuntimeError instead of leaking KeyError.\", \"pass\": true, \"observed\": \"RuntimeError: SSM send_command response invalid: Command\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c13\", \"claim\": \"Malformed CommandId values in the send_command response are rejected with a catchable RuntimeError.\", \"pass\": true, \"observed\": \"accepted malformed CommandId: none\", \"bug_specific\": true, \"scope\": \"here\"}\nCHECK {\"id\": \"c14\", \"claim\": \"A genuine nonzero exit code on a documented Success invocation is reported unchanged.\", \"pass\": false, \"observed\": \"EXC RuntimeError: SSM command outcome is unknown after provider acceptance (cmd-probe-1): Success with ResponseCode=3\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c15\", \"claim\": \"A documented Cancelled terminal status is reported as cancelled and never as success.\", \"pass\": false, \"observed\": \"EXC RuntimeError: SSM command terminal status invalid (cmd-probe-1): missing\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c16\", \"claim\": \"A documented TimedOut terminal status is reported as timed out and never as success.\", \"pass\": false, \"observed\": \"EXC RuntimeError: SSM command terminal status invalid (cmd-probe-1): missing\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c17\", \"claim\": \"A documented Cancelling terminal status is reported as cancelled and never as success.\", \"pass\": false, \"observed\": \"EXC RuntimeError: SSM command terminal status invalid (cmd-probe-1): missing\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c18\", \"claim\": \"A documented Success invocation with ResponseCode 0 is still reported as a successful zero exit.\", \"pass\": true, \"observed\": \"Success/rc=0 -> rc=0 cancelled=False timed_out=False\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c19\", \"claim\": \"A non-terminal invocation status never yields an invented success.\", \"pass\": true, \"observed\": \"InProgress -> rc=124 cancelled=False timed_out=True polls=4\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c20\", \"claim\": \"A provider-side failure raised by the AWS client surfaces as a catchable error and never as a success.\", \"pass\": true, \"observed\": \"catchable RuntimeError: SSM send_command failed: PermissionError\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c21\", \"claim\": \"Polling a pending invocation before the terminal Success never re-dispatches the command.\", \"pass\": true, \"observed\": \"Pending->Success -> rc=0 cancelled=False timed_out=False send_command_calls=1\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c22\", \"claim\": \"The installed ops service exposes the request/plan contracts and dispatch entry point needed to drive one SSM plan.\", \"pass\": true, \"observed\": \"req[expected_target_revision,idempotency_key,operation_id,parameters,profile_id,session_id,skill_id,target_id,time] svc_params[targets,transports,jobs,evidence,plans,redaction_resolver,transport_capabilities,action_policy]\", \"bug_specific\": false, \"scope\": \"here\"}\nCHECK {\"id\": \"c23\", \"claim\": \"The installed ops package exposes a persistent attempt surface where terminal attempts are recorded.\", \"pass\": false, \"observed\": \"tables=[] srcs=[] keys=[] attempts=0\", \"bug_specific\": false, \"scope\": \"here\"}\nDONE\n",
+    "stderr_tail": ""
+  },
+  "linux_fix": null,
+  "probe_sha256": "171aa71728bbebc695dbbbdba786e3590af6166d0df6421db8d5c7c110b8f4ad",
+  "decided_at": "2026-12-14T22:51:13+00:00"
+}
