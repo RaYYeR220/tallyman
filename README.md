@@ -1,7 +1,7 @@
 # Tallyman
 
 <!-- numbers:headline -->
-**60 OpenMinion fixes had shipped to PyPI and were waiting for someone to prove them on the published wheel. Tallyman's OpenMinion agent proved 28, each with the original bug reproducing on the release before the fix. Of its 6 automated rejections, none survived a manual review.**
+**68 OpenMinion fixes had shipped to PyPI and were waiting for someone to prove them on the published wheel. Tallyman's OpenMinion agent proved 25, each with the original bug reproducing on the release before the fix. Of its 7 automated rejections, none survived a manual review.**
 <!-- /numbers:headline -->
 
 [Release board](https://tallyman-board.vercel.app) · [Demo video, 3 min](https://youtu.be/9nYKlY9iELM) · [Review in five minutes](JUDGES.md) · [What we learned](WHAT_WE_LEARNED.md)
@@ -35,7 +35,7 @@ wheel (SHA256 …), Python 3.11.15 / macOS arm64. Imports were guarded to the cl
 That last step is manual, and it piles up. Releases ship every few days; the fixes ride along; the issues wait.
 
 <!-- numbers:backlog -->
-When Tallyman ran (December 14–15, 2026), 68 open issues carried `status:awaiting-release`. 60 of them had every fix commit inside a published release already; 8 were merged into `dev` only.
+When Tallyman first ran (December 14–15, 2026, with 0.1.26 the latest release), 68 open issues carried `status:awaiting-release`. 60 of them had every fix commit inside a published release already; 8 were merged into `dev` only, and the next release shipped those too (below).
 <!-- /numbers:backlog -->
 
 A merged pull request says the fix is on `dev`. It does not say the fix is in the wheel people install, or that
@@ -53,8 +53,9 @@ the package behaves the way the acceptance note asks. Tallyman runs the check th
 
 1. **Resolve.** Reads the issue thread, keeps the pull requests the maintainer reported as merged or delivered,
    and checks which published releases contain each merge commit. `R_FIX` is the first release that contains all
-   of them; `R_PREV` is the release before it. A fix that is on `dev` but in no release is `NOT_SHIPPED`; no model
-   call is made.
+   of them; `R_PREV` is the release before it. A fix that is on `dev` but in no release is `NOT_SHIPPED`, and a fix
+   whose files are all outside the wheel (docs, tests, contributor files) is `NOT_VERIFIABLE_HERE`; neither needs
+   a model call.
 2. **Probe.** An OpenMinion agent gets the acceptance note and seven tools: read the thread, list/read/grep the
    installed `R_FIX` package, run an exploratory snippet, trial-run a probe on both releases, submit the probe. It must write at least one
    check that reproduces the original defect. Trial runs execute in sandboxes with an empty home and no
@@ -64,10 +65,10 @@ the package behaves the way the acceptance note asks. Tallyman runs the check th
 
 | Verdict | Meaning |
 |---|---|
-| `ACCEPTED` | every runnable check passes on `R_FIX`, and a defect check fails on `R_PREV` |
+| `ACCEPTED` | every runnable check passes on `R_FIX`, and a defect check fails on `R_PREV` (a check whose observations differ only by the version or a file digest does not count) |
 | `REJECTED` | a runnable check fails on the published `R_FIX` |
 | `VACUOUS` | nothing fails on `R_PREV`: the probe does not detect the original defect |
-| `NOT_VERIFIABLE_HERE` | only items that need another environment (PostgreSQL, Kubernetes, old SQLite) remain |
+| `NOT_VERIFIABLE_HERE` | the fix ships nothing in the wheel, or only items that need another environment (PostgreSQL, Kubernetes, old SQLite) remain |
 | `NOT_SHIPPED` | a fix commit is in no published release |
 | `PROBE_ERROR` | the probe crashed or timed out on `R_FIX` |
 
@@ -79,16 +80,22 @@ The negative control is what makes a green result mean something: a probe that a
 <!-- numbers:results -->
 | Verdict | Issues |
 |---|---|
-| `ACCEPTED` | 28 |
-| `REJECTED` | 6 |
-| `VACUOUS` | 20 |
-| `NOT_VERIFIABLE_HERE` | 0 |
+| `ACCEPTED` | 25 |
+| `REJECTED` | 7 |
+| `VACUOUS` | 24 |
+| `NOT_VERIFIABLE_HERE` | 6 |
 | `PROBE_ERROR` | 6 |
-| `NOT_SHIPPED` | 8 |
+| `NOT_SHIPPED` | 0 |
 
-Every `REJECTED` verdict was reviewed by hand before anything was reported: 5 were the probe's mistake (`results/<n>/review.json` says which check and why), 1 inconclusive, 0 confirmed.
+Every `REJECTED` verdict was reviewed by hand before anything was reported: 6 were the probe's mistake (`results/<n>/review.json` says which check and why), 1 inconclusive, 0 confirmed.
 
 First pass: 23 accepted. Giving the agent the fix's own diff and tests (`tally_read_fix_diff`) and re-running the unresolved issues raised that to 28; two of the new acceptances had been false rejections.
+
+A stricter rule then took 3 back (#779, #915, #1051, now `VACUOUS`): in each, the only check that told the releases apart reported which release was installed. A check whose observations on the two releases differ only by the version string or a file digest identifies the release; it does not observe the defect, so it no longer counts.
+
+OpenMinion 0.1.27 (released December 15) shipped the 8 fixes that had been on `dev` only. 6 of them change only documentation, contributor files or tests, none of which is in the wheel; Tallyman now reports those as `NOT_VERIFIABLE_HERE` with the file list, before any model call. The other 2: #1005 `VACUOUS`, #1133 `REJECTED` (reviewed: probe-error).
+
+Regression check on 0.1.27, without a model: every accepted probe ran again on the new release. 24 of 25 still pass every defect check; #941 c12 is flaky, not a regression (passes: 0.1.26 7/7, 0.1.27 5/8; `results/941/regress-0.1.27-review.json`).
 
 Cold replay without a model or key: 28 of 28 stored probes reproduced their verdict.
 
@@ -102,10 +109,11 @@ The release board renders every verdict, check and report: https://tallyman-boar
 ## Run it
 
 Replaying a recorded verdict needs no model and no key. It installs the published wheels again and re-executes
-the stored probe:
+the stored probe from `results/`, so run it from a clone:
 
 ```bash
-pip install git+https://github.com/RaYYeR220/tallyman
+git clone https://github.com/RaYYeR220/tallyman && cd tallyman
+pip install .
 tallyman replay 857              # one issue
 tallyman replay                  # every stored probe
 tallyman show 857                # the closure-ready report
@@ -127,7 +135,7 @@ tallyman post 857                  # asks you before posting anything
 Ask about verdicts from any MCP client, including an OpenMinion agent:
 
 ```bash
-pip install "tallyman[mcp] @ git+https://github.com/RaYYeR220/tallyman"
+pip install ".[mcp]"                # in the clone
 openminion mcp add tallyman --trusted --approval-mode never --cwd /path/to/tallyman --command tallyman mcp
 ```
 

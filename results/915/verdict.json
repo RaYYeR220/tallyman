@@ -1,9 +1,10 @@
 {
   "issue": 915,
-  "verdict": "ACCEPTED",
+  "verdict": "VACUOUS",
   "reasons": [
-    "c1 fails on 0.1.24 and passes on 0.1.25: published openminion identity is 0.1.25",
-    "unconfirmed: c2, c3, c4, c9, c10 fail on both releases without discriminating (not defect checks, or the same crash before and after; not evidence about this fix)"
+    "no bug-specific check fails on 0.1.24; the probe does not detect the original defect",
+    "unconfirmed: c2, c3, c4, c9, c10 fail on both releases without discriminating (not defect checks, or the same crash before and after; not evidence about this fix)",
+    "c1 only identify the release: their observations differ by version or digest alone, so they are not evidence about the defect"
   ],
   "r_prev": "0.1.24",
   "r_fix": "0.1.25",

@@ -79,10 +79,12 @@ def blocks() -> dict[str, str]:
         f"**{len(shipped)} OpenMinion fixes had shipped to PyPI and were waiting for someone to prove them on the "
         f"published wheel. Tallyman's OpenMinion agent proved {c.get('ACCEPTED', 0)}, each with the original bug "
         f"reproducing on the release before the fix. Of its {len(rejected)} automated rejections, {survived}.**")
+    first_unshipped = [int(n) for n, x in first.items() if x == "NOT_SHIPPED"]
     out["backlog"] = (
-        f"When Tallyman ran (December 14–15, 2026), {len(verdicts)} open issues carried `status:awaiting-release`. "
-        f"{len(shipped)} of them had every fix commit inside a published release already; "
-        f"{c.get('NOT_SHIPPED', 0)} were merged into `dev` only.")
+        f"When Tallyman first ran (December 14–15, 2026, with 0.1.26 the latest release), {len(first) or len(verdicts)} "
+        f"open issues carried `status:awaiting-release`. {len(first) - len(first_unshipped)} of them had every fix "
+        f"commit inside a published release already; {len(first_unshipped)} were merged into `dev` only, and the next "
+        f"release shipped those too (below).")
     lines = ["| Verdict | Issues |", "|---|---|"]
     for k in ("ACCEPTED", "REJECTED", "VACUOUS", "NOT_VERIFIABLE_HERE", "PROBE_ERROR", "NOT_SHIPPED"):
         lines.append(f"| `{k}` | {c.get(k, 0)} |")
@@ -90,10 +92,46 @@ def blocks() -> dict[str, str]:
     res.append(f"Every `REJECTED` verdict was reviewed by hand before anything was reported: {rej_probe} were the "
                f"probe's mistake (`results/<n>/review.json` says which check and why), {rej_inc} inconclusive, "
                f"{rej_conf} confirmed.")
+    taken_back = sorted(n for n, r in replays if store.read_verdict(n).verdict != "ACCEPTED"
+                        and any("only identify the release" in x for x in store.read_verdict(n).reasons))
     if first:
         res.append(f"First pass: {first_acc} accepted. Giving the agent the fix's own diff and tests "
                    f"(`tally_read_fix_diff`) and re-running the unresolved issues raised that to "
-                   f"{c.get('ACCEPTED', 0)}; two of the new acceptances had been false rejections.")
+                   f"{c.get('ACCEPTED', 0) + len(taken_back)}; two of the new acceptances had been false rejections.")
+    if taken_back:
+        res.append(f"A stricter rule then took {len(taken_back)} back ({', '.join(f'#{n}' for n in taken_back)}, now "
+                   f"`VACUOUS`): in each, the only check that told the releases apart reported which release was "
+                   f"installed. A check whose observations on the two releases differ only by the version string or a "
+                   f"file digest identifies the release; it does not observe the defect, so it no longer counts.")
+    latest_release = max((v.r_fix for v in verdicts if v.r_fix), key=lambda x: tuple(int(p) for p in x.split(".")))
+    new = [store.read_verdict(n) for n in first_unshipped]
+    new = [v for v in new if v and v.verdict != "NOT_SHIPPED"]
+    if new:
+        docs = [v for v in new if v.reasons and v.reasons[0].startswith("the fix changes no file that ships in the wheel")]
+        rest = [v for v in new if v not in docs]
+        def label(v):
+            r = rv.get(v.issue)
+            return f"#{v.issue} `{v.verdict}`" + (f" (reviewed: {r['outcome']})" if r else "")
+        res.append(f"OpenMinion {latest_release} (released December 15) shipped the {len(new)} fixes that had been on "
+                   f"`dev` only. {len(docs)} of them change only documentation, contributor files or tests, none of which "
+                   f"is in the wheel; Tallyman now reports those as `NOT_VERIFIABLE_HERE` with the file list, before any "
+                   f"model call. The other {len(rest)}: {', '.join(label(v) for v in rest)}.")
+    reg = load(f"regress-{latest_release}.json")
+    if reg:
+        flagged = [r for r in reg["rows"] if r["regressed"]]
+        notes = []
+        for r in flagged:
+            f = ROOT / "results" / str(r["issue"]) / f"regress-{latest_release}-review.json"
+            if f.exists():
+                x = json.loads(f.read_text(encoding="utf-8"))
+                runs = ", ".join(f"{k} {v['pass']}/{v['of']}" for k, v in x["runs"].items())
+                notes.append(f"#{r['issue']} {x['check']} is {x['outcome']}, not a regression (passes: {runs}; "
+                             f"`results/{r['issue']}/regress-{latest_release}-review.json`)")
+            else:
+                notes.append(f"#{r['issue']} flagged: {r['details'][0][:160]}")
+        res.append(f"Regression check on {latest_release}, without a model: every accepted probe ran again on the new "
+                   f"release. {reg['checked'] - len(flagged)} of {reg['checked']} still pass every defect check"
+                   + (f"; {'; '.join(notes)}." if notes else "."))
     if replays:
         res.append(f"Cold replay without a model or key: {same} of {len(replays)} stored probes reproduced their verdict.")
     spend = load("spend.json")

@@ -7,10 +7,10 @@
     {
       "number": 1110,
       "merge_sha": "89c7efdca67ac32e84525d51a2a839b4e387978d",
-      "first_release": null
+      "first_release": "0.1.27"
     }
   ],
-  "r_prev": null,
-  "r_fix": null,
-  "not_shipped_reason": "merged but in no published release: #1110"
+  "r_prev": "0.1.26",
+  "r_fix": "0.1.27",
+  "not_shipped_reason": null
 }

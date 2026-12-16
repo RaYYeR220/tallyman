@@ -1,10 +1,10 @@
 {
   "issue": 1051,
-  "verdict": "ACCEPTED",
+  "verdict": "VACUOUS",
   "reasons": [
-    "c1 fails on 0.1.25 and passes on 0.1.26: A1: the installed published release is the first release containing fix commit 3a2437a8 (PR #1056).",
-    "partial: c2 not verifiable here (A2: the released source fixture for the self-improvement product loop declares the context_llm_call_id field.); c3 not verifiable here (A3: the unchanged targeted self-improvement readiness test passes when run from the released source with its dependencies.); c4 not verifiable here (A4: the targeted readiness test and its readiness/isolation/conflict/cleanup assertions remain in the released source.); c6 not verifiable here (A4: the released source and the installed published package carry identical production code for the adaptive context module.); c8 not verifiable here (A2/A3: the published release provides the targeted self-improvement readiness test source in a published artifact.)",
-    "unconfirmed: c7 fail on both releases without discriminating (not defect checks, or the same crash before and after; not evidence about this fix)"
+    "no bug-specific check fails on 0.1.25; the probe does not detect the original defect",
+    "unconfirmed: c7 fail on both releases without discriminating (not defect checks, or the same crash before and after; not evidence about this fix)",
+    "c1 only identify the release: their observations differ by version or digest alone, so they are not evidence about the defect"
   ],
   "r_prev": "0.1.25",
   "r_fix": "0.1.26",

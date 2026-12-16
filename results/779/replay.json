@@ -1,10 +1,10 @@
 {
   "issue": 779,
-  "verdict": "ACCEPTED",
+  "verdict": "VACUOUS",
   "reasons": [
-    "c1 fails on 0.1.22 and passes on 0.1.23: The release that first publishes merge #781 for #779 is 0.1.23, while 0.1.22 predates it.",
-    "partial: c10 not verifiable here (The published configuration-compatibility page preserves the top-level field names, the parser 0-to-1 qualification, the in-tree-only consumer statement, the historical selector distinction and the effective context-owner limit.); c11 not verifiable here (The relative links of the published configuration-compatibility page resolve to existing sibling pages.); c12 not verifiable here (The published source revision carrying merge #781 is identifiable in the published release artifact.)",
-    "unconfirmed: c3, c4, c5 fail on both releases without discriminating (not defect checks, or the same crash before and after; not evidence about this fix)"
+    "no bug-specific check fails on 0.1.22; the probe does not detect the original defect",
+    "unconfirmed: c3, c4, c5 fail on both releases without discriminating (not defect checks, or the same crash before and after; not evidence about this fix)",
+    "c1 only identify the release: their observations differ by version or digest alone, so they are not evidence about the defect"
   ],
   "r_prev": "0.1.22",
   "r_fix": "0.1.23",
