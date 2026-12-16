@@ -13,6 +13,7 @@
 
 ## Next steps
 
+- A docs leg: check documentation-only fixes against the docs at the release tag (today they are reported as not verifiable on the wheel, with the file list).
 - Run the regression watch from a scheduler once OpenMinion publishes its plugin authoring surface.
 - A container sandbox for the probe runner (currently process-level isolation).
 - More platforms for the second leg (macOS).
@@ -22,3 +23,4 @@
 - Probes are model-written; a probe can cover less than the acceptance note asks (each check's claim is shown next to the note).
 - Model-backed checks use a scripted local endpoint, not a live provider.
 - Items that need PostgreSQL, Kubernetes or an old SQLite are reported as not verifiable here.
+- Checks that depend on what a session's compacted context keeps can be timing-dependent under load (#941 c12).

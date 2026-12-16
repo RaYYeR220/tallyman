@@ -28,7 +28,7 @@ An SDK caller cannot tell a budget stop from an answer without parsing prose.
 #770; add `adaptive_budget` and the token override to `docs/turn-budgets.md`; let `Agent(...)` or the profile set
 the token budget instead of a process-wide environment variable.
 
-## 2. Approving a POWER_USER tool does nothing — new report
+## 2. Approving a POWER_USER tool does nothing — reported as #1225
 
 An SDK `@tool(min_scope="POWER_USER")` triggers the confirmation path; the `approval_callback` returns `True`;
 the policy then denies the call with `missing_tool_scope`, because an `Agent` session's actor scopes do not
@@ -37,7 +37,7 @@ with "repeated identical tool calls detected". Our probe runner executes code, s
 declaration; we had to declare it `WRITE_SAFE` + non-idempotent to make it runnable at all.
 Reproduction (no model): [`repro/power_user_scope.py`](repro/power_user_scope.py).
 
-## 3. `setup` pins an absolute session database path — new report
+## 3. `setup` pins an absolute session database path — reported as #1226
 
 `openminion config init` / `setup` write `storage.path` as an absolute path under the current data root, and
 `OPENMINION_DATA_ROOT` does not override it. Tallyman runs each sweep slot with its own data root; copying the
@@ -45,7 +45,7 @@ generated config made every slot write to the first root's database, and two slo
 id blocked each other with `RuntimeSessionTurnBusyError`. A clean reproduction with the `echo` provider writes
 38 session rows into root A while root B gets no database ([`repro/storage_path_absolute.py`](repro/storage_path_absolute.py)). Our workaround is `config.retarget()`.
 
-## 4. No stdio MCP server works on Windows — new report, fix prepared
+## 4. No stdio MCP server works on Windows — reported as #1224, fix prepared
 
 Tallyman serves its verdicts over MCP. `openminion mcp test tallyman` failed on Windows with
 `OSError: [WinError 10038] An operation was attempted on something that is not a socket`. The stdio transport
@@ -112,8 +112,9 @@ refuse inside the tool, not through the approval path. We learned that by losing
   nothing `REJECTED` is reported upstream without `tallyman review`.
 - **The fix's own tests are the best specification.** Giving the agent the merged pull requests' diff, test files
   first, turned two false rejections into acceptances on the second pass and raised the accepted count from 23 to
-  28. It also made each turn slower: longer context, more tool calls, and more attempts hit the 900 s turn deadline.
-- **A probe that cannot see the bug is the common failure, not a wrong verdict.** Nineteen issues end `VACUOUS`:
+  28 (a stricter rule later took three of those back; see section 9). It also made each turn slower: longer context, more tool calls, and more attempts hit the 900 s turn deadline.
+- **A probe that cannot see the bug is the common failure, not a wrong verdict.** Nineteen issues ended `VACUOUS`
+  in the 0.1.26 sweep:
   the probe passes on both releases. The negative control is what stops those from being reported as proof.
 - **Suggestion for the tracker:** the acceptance notes are already precise. A short machine-readable block in the
   note (the entry point to exercise, the input, the expected observable before and after) would let any agent
@@ -126,3 +127,30 @@ maintainer's published-package acceptance is careful work — wheel hash, interp
 file. That care is what makes the queue grow. The acceptance notes are precise enough that a model can turn them
 into probes, and the negative control catches probes that test nothing. We think this step belongs in the
 release pipeline: run the stored probes of every `awaiting-release` issue against each new wheel.
+
+## 9. The next release, checked the next day (0.1.27)
+
+OpenMinion 0.1.27 came out on December 15, the day the first sweep finished. It contained all eight fixes that had
+been `NOT_SHIPPED`, so on December 16 Tallyman ran on it: those eight issues, and every accepted probe again on the
+new wheel. No model call was needed for any of it, and three things came out of it.
+
+- **A check that names the release proves nothing.** Re-running the accepted probes on 0.1.27 flagged nine
+  "regressions"; eight were checks such as "the installed release is 0.1.24" or "store.py has digest 0214…", which
+  stop passing on any later release by construction. The same pattern sat behind three acceptances (#779, #915,
+  #1051): the only check that told the two releases apart reported which version was installed. The rule now: when a
+  check's observations on two releases differ only by the version string or a file digest, it identifies the release
+  and does not count as evidence, for a verdict or for a regression. The three are `VACUOUS` now, and the accepted
+  count is 25. A probe author (model or person) reaches for those checks because the acceptance notes ask to
+  "identify the release"; that item is bookkeeping, not a test of the defect.
+- **Some fixes never reach the wheel.** Six of the eight newly shipped fixes change only `docs/`, `CONTRIBUTING.md`,
+  `examples/` or `tests/`, and #1133 changes only the getting-started guide; none of those files is in the wheel, so
+  a wheel probe can only fail to see them. #1133's probe came back `REJECTED`; the review found the text at tag
+  v0.1.27 (`docs/getting-started.md`, lines 315–321) and not at v0.1.26. Tallyman now reads the fix's file list
+  first and reports such issues as `NOT_VERIFIABLE_HERE` with the files, before any model call. Across the whole
+  backlog, 12 of the 68 fixes touch no file that ships in the wheel. For those, the published artifact to check is
+  the tagged source or the docs site; the acceptance notes could say which one.
+- **One check is timing-dependent.** #941's c12 (a resumed turn's model request still contains an earlier turn's
+  text) failed on 0.1.27 in three runs made while other probes were running, then passed five times; on 0.1.26 it
+  passed 7 of 7. What reaches the request depends on what the session's compacted memory context keeps within its
+  budget. The resume behaviour itself (which thread a resumed turn joins) passed every time. Recorded in
+  `results/941/regress-0.1.27-review.json`, not reported as a regression.

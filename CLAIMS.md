@@ -21,7 +21,10 @@ Every statement Tallyman makes in its README, board and reports, with how strong
 | No `REJECTED` verdict survived review | REVIEWED | `results/<n>/review.json` for every `REJECTED` issue, bound to the probe's sha256 | read the review and the probe; `tallyman replay <n>` |
 | Total model spend | MEASURED | `results/spend.json`: provider balance before and after all runs | — |
 | Token counts | RECORDED | `diagnostics.json` per issue (completed attempts only; attempts cut off by a deadline are not counted) | — |
-| OpenMinion findings (three new reports) | REPRODUCIBLE | `repro/storage_path_absolute.py`, `repro/power_user_scope.py`, `repro/mcp_stdio_windows.py` (Windows) | run the scripts with `openminion==0.1.26` |
+| OpenMinion findings (three new reports: #1224, #1225, #1226) | REPRODUCIBLE | `repro/storage_path_absolute.py`, `repro/power_user_scope.py`, `repro/mcp_stdio_windows.py` (Windows) | run the scripts with `openminion==0.1.26` or `0.1.27` |
+| A fix that changes no file shipped in the wheel is not verifiable on the wheel | REPRODUCIBLE | the fix's file list (`git diff --name-only <merge>^1 <merge>`), rule `releases.files_outside_wheel`, `tests/test_releases.py` | `tallyman verify <n>` (no model call for such issues) |
+| A check that only identifies the release is not evidence | REPRODUCIBLE | rule `verdict.identifies_release_only`, `tests/test_verdict.py`; #779, #915, #1051 | `tallyman redecide` |
+| 24 of 25 accepted probes still pass on 0.1.27; #941 c12 is flaky, not a regression | REPRODUCIBLE / REVIEWED | `results/regress-0.1.27.json`, `results/<n>/regress-0.1.27.json`, `results/941/regress-0.1.27-review.json` | `tallyman regress 0.1.27` |
 | OpenMinion findings already tracked upstream | RECORDED | issue numbers cited in `WHAT_WE_LEARNED.md`; our own run data in `diagnostics.json` | — |
 
 ## Not claimed

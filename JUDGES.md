@@ -1,7 +1,8 @@
 # Reviewing Tallyman in five minutes
 
 1. **See the result.** Open the [release board](https://tallyman-board.vercel.app) (or watch the
-   [three-minute demo](https://youtu.be/9nYKlY9iELM)). Each row is one `status:awaiting-release`
+   [three-minute demo](https://youtu.be/9nYKlY9iELM), recorded on December 15: it shows 28 accepted, before
+   OpenMinion 0.1.27 and the stricter rule described in the README took three back). Each row is one `status:awaiting-release`
    issue; click it to see the probe's checks on the release before the fix and on the fixing release.
 
 2. **Read one report.** [`results/857`](results/857) is a complete example:
@@ -17,7 +18,8 @@
    probe; no model is called.
 
    ```bash
-   pip install git+https://github.com/RaYYeR220/tallyman
+   git clone https://github.com/RaYYeR220/tallyman && cd tallyman
+   pip install .
    tallyman replay 857
    ```
 

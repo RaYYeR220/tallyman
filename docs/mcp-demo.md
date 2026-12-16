@@ -8,7 +8,7 @@ The same setup does not work on Windows: OpenMinion's stdio MCP transport fails 
 (see `WHAT_WE_LEARNED.md` and `repro/mcp_stdio_windows.py`).
 
 ```bash
-pip install "tallyman[mcp] @ git+https://github.com/RaYYeR220/tallyman"
+git clone https://github.com/RaYYeR220/tallyman && cd tallyman && pip install ".[mcp]"
 openminion setup --no-chat --provider custom-openai-compatible --base-url https://api.venice.ai/api/v1 --model minimax-m3-1-flash
 openminion mcp add tallyman --trusted --approval-mode never --cwd /path/to/tallyman --command tallyman mcp
 openminion mcp test tallyman        # "ok": true
