@@ -82,6 +82,16 @@ def verify(n: int, *, model: str | None = None, reuse_probe: bool = True, parent
         save(case, v, None)
         log(f"#{n}: {v.verdict} — {v.reasons[0]}")
         return v
+    outside = releases.files_outside_wheel(case)
+    if outside:
+        v = decide(case, None, None)
+        listed = ", ".join(outside[:6]) + (f" and {len(outside) - 6} more" if len(outside) > 6 else "")
+        v.verdict, v.reasons = "NOT_VERIFIABLE_HERE", [
+            f"the fix changes no file that ships in the wheel ({listed}); release tag v{case.r_fix} contains it, "
+            "so the published docs or tests at that tag are where to check it"]
+        save(case, v, None)
+        log(f"#{n}: {v.verdict} — {v.reasons[0]} (no model call)")
+        return v
     script = store.read_probe(n) if reuse_probe else None
     diag: dict = {}
     if script:

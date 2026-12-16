@@ -133,6 +133,32 @@ def first_release_containing(sha: str, versions: list[str] | None = None,
 
 # --- case ---------------------------------------------------------------------
 
+# What the published wheel is built from: the package source and its metadata. Docs, tests and contributor files
+# change the repository and the release tag, but nothing a wheel probe can observe.
+WHEEL_SOURCES = (f"src/{PACKAGE}/", "pyproject.toml")
+DIFF_FILE = re.compile(r"^diff --git a/\S+ b/(\S+)$", re.M)
+
+
+def changed_files(diff: str) -> list[str]:
+    return sorted(set(DIFF_FILE.findall(diff)))
+
+
+def files_outside_wheel(case: IssueCase, fetch: Callable[[int], str] = github.pr_diff) -> list[str] | None:
+    """The fix's files when none of them ships in the wheel; None when one does or a diff can't be read."""
+    files: set[str] = set()
+    for pr in case.merged_prs:
+        try:
+            found = changed_files(fetch(pr.number))
+        except github.GitHubError:
+            return None
+        if not found:
+            return None
+        files.update(found)
+    if not files or any(f.startswith(WHEEL_SOURCES) for f in files):
+        return None
+    return sorted(files)
+
+
 def acceptance_note(thread: Thread) -> str:
     maint = [c for c in thread.comments if c.author in github.MAINTAINERS]
     for c in reversed(maint):

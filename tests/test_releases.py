@@ -60,3 +60,48 @@ def test_delivered_phrasings():
     for text, n in [("#728 is now merged into dev as `9482`", 728), ("PR #800 by @LBCron is delivered to dev", 800),
                     ("Merged #565 into dev", 565), ("#871 is merged into dev", 871), ("#942 is delivered to dev", 942)]:
         assert releases.delivered_pr_numbers(thread([("wireindevice", text)])) == {n}
+
+
+DOCS_DIFF = """diff --git a/docs/system-operations.md b/docs/system-operations.md
+index 1..2 100644
+--- a/docs/system-operations.md
++++ b/docs/system-operations.md
+@@ -1 +1 @@
+-old
++new
+diff --git a/tests/cli/test_operator_contract.py b/tests/cli/test_operator_contract.py
+index 3..4 100644
+"""
+CODE_DIFF = DOCS_DIFF + """diff --git a/src/openminion/cli/debug.py b/src/openminion/cli/debug.py
+index 5..6 100644
+"""
+
+
+def shipped_case(*prs):
+    from tallyman.models import IssueCase, MergedPR
+    return IssueCase(number=9, title="t", url="u", acceptance_note="n", r_prev="0.1.26", r_fix="0.1.27",
+                     merged_prs=[MergedPR(number=p, merge_sha="abc", first_release="0.1.27") for p in prs])
+
+
+def test_changed_files_from_a_unified_diff():
+    assert releases.changed_files(CODE_DIFF) == [
+        "docs/system-operations.md", "src/openminion/cli/debug.py", "tests/cli/test_operator_contract.py"]
+
+
+def test_fix_outside_the_wheel_is_named():
+    diffs = {1: DOCS_DIFF}
+    assert releases.files_outside_wheel(shipped_case(1), diffs.__getitem__) == [
+        "docs/system-operations.md", "tests/cli/test_operator_contract.py"]
+
+
+def test_fix_touching_the_package_or_its_metadata_is_not_skipped():
+    assert releases.files_outside_wheel(shipped_case(1, 2), {1: DOCS_DIFF, 2: CODE_DIFF}.__getitem__) is None
+    meta = "diff --git a/pyproject.toml b/pyproject.toml\n"
+    assert releases.files_outside_wheel(shipped_case(1), {1: meta}.__getitem__) is None
+
+
+def test_unavailable_diff_never_skips_a_case():
+    def boom(pr):
+        raise releases.github.GitHubError("rate limited")
+    assert releases.files_outside_wheel(shipped_case(1), boom) is None
+    assert releases.files_outside_wheel(shipped_case(1), {1: ""}.__getitem__) is None
