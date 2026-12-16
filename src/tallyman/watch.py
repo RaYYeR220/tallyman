@@ -11,6 +11,7 @@ from typing import Callable
 
 from . import releases, sandbox, store
 from .models import ProbeRun
+from .verdict import identifies_release_only
 
 Log = Callable[[str], None]
 
@@ -19,8 +20,12 @@ def regressions_between(fix: ProbeRun, later: ProbeRun) -> list[str]:
     later_by = {c.id: c for c in later.checks}
     out = []
     for c in fix.checks:
-        if c.passed and c.scope != "env-missing":
+        # The defect checks are the ones that say whether the bug is back; a check pinned to the release it was
+        # written for (its version or a file digest) changes on every later release and says nothing about the bug.
+        if c.passed and c.bug_specific and c.scope != "env-missing":
             now = later_by.get(c.id)
+            if identifies_release_only(c, now, (fix.version, later.version)):
+                continue
             if now is None or not now.passed:
                 out.append(f"{c.id}: {c.claim} — {now.observed[:160] if now else 'not reported'}")
     if later.crashed and not fix.crashed:
@@ -28,7 +33,7 @@ def regressions_between(fix: ProbeRun, later: ProbeRun) -> list[str]:
     return out
 
 
-def regress(version: str, *, log: Log, issues: list[int] | None = None) -> dict:
+def regress(version: str, *, log: Log, issues: list[int] | None = None, stored: bool = False) -> dict:
     rows = []
     for v in store.all_verdicts():
         if issues and v.issue not in issues:
@@ -38,8 +43,12 @@ def regress(version: str, *, log: Log, issues: list[int] | None = None) -> dict:
             continue
         if releases.vkey(version) <= releases.vkey(v.r_fix):
             continue
-        log(f"#{v.issue}: re-running the stored probe on {version} (fix shipped in {v.r_fix})")
-        run = sandbox.run_probe(version, script)
+        recorded = store.results_dir(v.issue) / f"regress-{version}.json"
+        if stored and recorded.exists():
+            run = ProbeRun.model_validate_json(recorded.read_text(encoding="utf-8"))
+        else:
+            log(f"#{v.issue}: re-running the stored probe on {version} (fix shipped in {v.r_fix})")
+            run = sandbox.run_probe(version, script)
         found = regressions_between(v.fix, run)
         store.write_json(store.results_dir(v.issue) / f"regress-{version}.json", run)
         rows.append({"issue": v.issue, "r_fix": v.r_fix, "regressed": bool(found), "details": found})

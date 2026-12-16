@@ -105,8 +105,9 @@ def cmd_eval(a: argparse.Namespace) -> int:
 
 def cmd_regress(a: argparse.Namespace) -> int:
     from .watch import regress
-    s = regress(a.version, log=_log, issues=a.issues or None)
-    print(f"\n{s['checked']} stored probes re-run on {a.version}; {s['regressed']} regressed")
+    s = regress(a.version, log=_log, issues=a.issues or None, stored=a.stored)
+    print(f"\n{s['checked']} stored probes {'re-checked' if a.stored else 're-run'} on {a.version}; "
+          f"{s['regressed']} regressed")
     return 1 if s["regressed"] else 0
 
 
@@ -135,6 +136,7 @@ def cmd_review(a: argparse.Namespace) -> int:
 def cmd_redecide(a: argparse.Namespace) -> int:
     """Apply the current verdict rules to the stored runs (no probe is re-run)."""
     from . import store
+    from .models import Verdict
     from .verdict import decide
     changed = 0
     for v in store.all_verdicts():
@@ -148,6 +150,14 @@ def cmd_redecide(a: argparse.Namespace) -> int:
             if nv.verdict != v.verdict:
                 print(f"#{v.issue}: {v.verdict} -> {nv.verdict}")
             store.write_json(store.results_dir(v.issue) / "verdict.json", nv)
+        replay_path = store.results_dir(v.issue) / "replay.json"
+        if replay_path.exists():  # a replay is judged by the same rules as the run it reproduces
+            rp = Verdict.model_validate_json(replay_path.read_text(encoding="utf-8"))
+            if rp.fix is not None:
+                nr = decide(case, rp.prev, rp.fix, probe_sha256=rp.probe_sha256)
+                nr.linux_fix, nr.decided_at = rp.linux_fix, rp.decided_at
+                if nr.verdict != rp.verdict or nr.reasons != rp.reasons:
+                    store.write_json(replay_path, nr)
     print(f"{changed} verdicts changed")
     return 0
 
@@ -233,6 +243,7 @@ def main(argv: list[str] | None = None) -> int:
     rg = sub.add_parser("regress", help="re-run every accepted issue's stored probe on a later release (no model)")
     rg.add_argument("version")
     rg.add_argument("issues", type=int, nargs="*")
+    rg.add_argument("--stored", action="store_true", help="re-decide from the runs already recorded for this release")
     rg.set_defaults(fn=cmd_regress)
 
     w = sub.add_parser("watch", help="poll PyPI; on a new release verify newly shipped fixes and check regressions")

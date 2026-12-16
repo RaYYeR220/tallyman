@@ -28,6 +28,25 @@ def same_crash(before, after) -> bool:
     return bool(a) and a == b and bool(_CRASH.search(a))
 
 
+_DIGEST = re.compile(r"\b[0-9a-f]{7,64}\b")
+
+
+def _sans_release(text: str, versions) -> str:
+    t = text or ""
+    for ver in sorted({v for v in versions if v}, key=len, reverse=True):
+        t = re.sub(r"(?<![\d.])v?" + re.escape(ver) + r"(?!\d)", "<release>", t)
+    return _DIGEST.sub("<digest>", t)
+
+
+def identifies_release_only(before, after, versions) -> bool:
+    """The two observations differ only by the release version or a file digest: the check says which release is
+    installed, it does not observe the defect."""
+    if before is None or after is None:
+        return False
+    a, b = _sans_release(before.observed, versions), _sans_release(after.observed, versions)
+    return bool(a) and a == b
+
+
 def _ids(run: ProbeRun | None) -> dict:
     return {c.id: c for c in run.checks} if run else {}
 
@@ -74,15 +93,20 @@ def decide(case: IssueCase, prev: ProbeRun | None, fix: ProbeRun | None, probe_s
     note = ([f"unconfirmed: {', '.join(c.id for c in unconfirmed)} fail on both releases without discriminating "
              "(not defect checks, or the same crash before and after; not evidence about this fix)"]
             if unconfirmed else [])
-    discriminating = []
+    discriminating, release_only = [], []
     for c in runnable:
         if not c.bug_specific or not c.passed:
             continue
         before = prev_by_id.get(c.id)
         # A check that could not even run on the older release (crash, missing API, timeout) counts as failing there.
         failed_before = before is None or not before.passed
-        if failed_before:
+        if failed_before and identifies_release_only(before, c, (case.r_prev, case.r_fix)):
+            release_only.append(c)
+        elif failed_before:
             discriminating.append(c)
+    if release_only:
+        note.append(f"{', '.join(c.id for c in release_only)} only identify the release: their observations differ "
+                    "by version or digest alone, so they are not evidence about the defect")
 
     if prev is None:
         v.verdict = "ACCEPTED" if runnable else "NOT_VERIFIABLE_HERE"

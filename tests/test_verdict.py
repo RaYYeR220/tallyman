@@ -77,10 +77,10 @@ def test_timeout_on_fix_is_not_accepted():
 
 def test_regressions_between_flags_checks_that_stop_passing():
     from tallyman.watch import regressions_between
-    fix = run("0.1.25", chk("c1", True), chk("c2", True, bug=False), chk("c3", False, scope="env-missing"))
-    later = run("0.1.27", chk("c1", True), chk("c2", False, bug=False), chk("c3", False, scope="env-missing"))
+    fix = run("0.1.25", chk("c1", True), chk("c2", True), chk("c3", False, scope="env-missing"))
+    later = run("0.1.27", chk("c1", True), chk("c2", False), chk("c3", False, scope="env-missing"))
     assert [r.split(":")[0] for r in regressions_between(fix, later)] == ["c2"]
-    assert regressions_between(fix, run("0.1.27", chk("c1", True), chk("c2", True, bug=False))) == []
+    assert regressions_between(fix, run("0.1.27", chk("c1", True), chk("c2", True))) == []
 
 
 
@@ -100,3 +100,36 @@ def test_missing_file_in_the_probes_own_sandbox_is_a_probe_error():
     v = decide(CASE, run("0.1.25", {"id": "d1", "pass": False, "bug_specific": True, "observed": "ModuleNotFoundError"}),
                run("0.1.26", setup))
     assert v.verdict == "VACUOUS"
+
+
+def obs(i, ok, observed, bug=True):
+    return {**chk(i, ok, bug=bug), "observed": observed}
+
+
+def test_a_check_that_only_identifies_the_release_does_not_accept_the_fix():
+    v = decide(CASE, run("0.1.25", obs("c1", False, "installed openminion==0.1.25; fix first in 0.1.26")),
+               run("0.1.26", obs("c1", True, "installed openminion==0.1.26; fix first in 0.1.26")))
+    assert v.verdict == "VACUOUS"
+    assert any("only identify the release" in r for r in v.reasons)
+
+
+def test_a_digest_pinned_to_the_release_does_not_accept_the_fix():
+    v = decide(CASE, run("0.1.25", obs("c1", False, "v0.1.25 store.py sha256=02148187592b44d1")),
+               run("0.1.26", obs("c1", True, "v0.1.26 store.py sha256=83f78bf3f448ed53")))
+    assert v.verdict == "VACUOUS"
+
+
+def test_behaviour_that_differs_besides_the_version_still_accepts():
+    v = decide(CASE, run("0.1.25", obs("c1", False, "openminion 0.1.25 leaked_dirs=1")),
+               run("0.1.26", obs("c1", True, "openminion 0.1.26 leaked_dirs=0")))
+    assert v.verdict == "ACCEPTED"
+
+
+def test_regress_ignores_version_pins_and_non_defect_checks():
+    from tallyman.watch import regressions_between
+    fix = run("0.1.26", obs("c1", True, "installed=0.1.26 guard=True"), obs("c2", True, "sha prefix ok", bug=False),
+              obs("c3", True, "leaked_dirs=0"))
+    later = run("0.1.27", obs("c1", False, "installed=0.1.27 guard=True"), obs("c2", False, "unexpected", bug=False),
+                obs("c3", False, "leaked_dirs=1"))
+    found = regressions_between(fix, later)
+    assert len(found) == 1 and found[0].startswith("c3")
