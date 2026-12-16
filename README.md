@@ -4,6 +4,8 @@
 **60 OpenMinion fixes had shipped to PyPI and were waiting for someone to prove them on the published wheel. Tallyman's OpenMinion agent proved 28, each with the original bug reproducing on the release before the fix. Of its 6 automated rejections, none survived a manual review.**
 <!-- /numbers:headline -->
 
+[Release board](https://tallyman-board.vercel.app) · [Demo video, 3 min](https://youtu.be/9nYKlY9iELM) · [Review in five minutes](JUDGES.md) · [What we learned](WHAT_WE_LEARNED.md)
+
 Tallyman checks OpenMinion fixes that have already shipped. For each issue labelled
 `status:awaiting-release`, it installs the **published PyPI wheel** of the release that first contains the fix,
 turns the maintainer's acceptance note into an executable probe with an OpenMinion agent, and runs that probe on

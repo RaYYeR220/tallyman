@@ -1,6 +1,7 @@
 # Reviewing Tallyman in five minutes
 
-1. **See the result.** Open the release board (link in the README). Each row is one `status:awaiting-release`
+1. **See the result.** Open the [release board](https://tallyman-board.vercel.app) (or watch the
+   [three-minute demo](https://youtu.be/9nYKlY9iELM)). Each row is one `status:awaiting-release`
    issue; click it to see the probe's checks on the release before the fix and on the fixing release.
 
 2. **Read one report.** [`results/857`](results/857) is a complete example:
